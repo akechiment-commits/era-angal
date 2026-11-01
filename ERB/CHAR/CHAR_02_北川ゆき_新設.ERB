@@ -1555,10 +1555,9 @@ RETURN 0
 ;---------------------------------------------------------
 ; キャラ別ボイス上書き: EVENT_K の汎用 VOICE_A-D で足りるため任意。
 ; 喘ぎ声パターンをキャラ専用にしたい場合のみ用意する。
-@VOICE_K2_A
+;@VOICE_K2_A
 ; ◆書き方: 喘ぎ声の音韻パターン。キャラの声の癖（高い/低い、語尾の崩し方）を音で表現する。
-PRINTS 
-RETURN 0
+;RETURN 0
 
 ;=========================================================
 ; 第8部 校内定期戦（新規ディスパッチ）
@@ -1919,7 +1918,6 @@ ENDIF
 ENDIF
 ENDIF
 RETURN 0
-[SKIPEND]
 
 ;=========================================================
 ; SELF_KOJO 追補分岐 @SELF_KOJO_ADD_K2
@@ -4252,7 +4250,7 @@ PRINTFORMW 「……っ！　触んな。……即時除染したいんだけど」
 ENDIF
 RETURN 1
 
-@KOJO_HATED_FAINT_K2
+@KOJO_HATED_FAINT_K2, ARG
 SELECTCASE ARG
 CASE 1
 PRINTFORMW 「……わたしが、寝てる間に……？　……最低。……本当に、最低……」
@@ -4360,5 +4358,55 @@ ELSEIF A == 1
 PRINTFORMW 「……できない……。……先輩の言うこと、聞けない……」
 ELSE
 PRINTFORMW 「……アンタの指図なんて聞くわけないじゃん。……消えて」
+ENDIF
+RETURN 1
+
+;=========================================================
+; 記憶消去薬使用時口上 @KOJO_MEMORY_ERASE_K2
+; ITEM:98 使用時に呼ばれる口上。
+; 呼び出し時点では消去前の素質（恋慕・親愛・相愛・恋人・淫乱・服従・隷属・反発刻印等）が保持されている。
+; 口上を出力した場合は RETURN 1、未執筆や地文のみの場合は RETURN 0 を返す。
+;=========================================================
+@KOJO_MEMORY_ERASE_K2
+RETURN 0
+; 【執筆テンプレート】
+; 実際に口上を執筆する際は上記の RETURN 0 を削除またはコメントアウトしてください。
+;
+;--- 親愛・相愛 ---
+IF TALENT:TARGET:88 || TALENT:TARGET:89
+	PRINTFORMW 「」
+	RETURN 1
+;--- 恋慕・恋人 ---
+ELSEIF TALENT:TARGET:85 || TALENT:TARGET:153
+	PRINTFORMW 「」
+	RETURN 1
+;--- 服従・隷属 ---
+ELSEIF TALENT:TARGET:74 || TALENT:TARGET:75
+	PRINTFORMW 「」
+	RETURN 1
+;--- 淫乱 ---
+ELSEIF TALENT:TARGET:76
+	PRINTFORMW 「」
+	RETURN 1
+;--- 反発刻印Lv3 ---
+ELSEIF MARK:TARGET:3 >= 3
+	PRINTFORMW 「」
+	RETURN 1
+;--- その他・通常 ---
+ELSE
+	PRINTFORMW 「」
+	RETURN 1
+ENDIF
+
+;---------------------------------------------------------
+; Part 14: 次回行動の予約が実行される時（嫌悪時）
+;---------------------------------------------------------
+@KOJO_HATED_NEXTPLAY_K2
+; ◆書き方: 予約されていた行動がこれから実行される時の一言。冷たく、あるいは怯えて。
+A = RAND:2
+IF A == 0
+PRINTFORMW 「……つぎ、あれを、するの……？　……やだ……やだよ……」
+ELSE
+PRINTFORMW 「……先輩の、決めたこと……。……わたし、逆らえない……」
 ENDIF
 RETURN 1
