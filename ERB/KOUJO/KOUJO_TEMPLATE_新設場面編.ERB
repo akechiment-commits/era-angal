@@ -38,6 +38,7 @@
 SELECTCASE ARG
 
 CASE 0
+CASE 1
 ;--- 破産宣告・担保として差し出される瞬間 ---
 ; ▼ 状況: 借金が返済不能となり、支配人からパートナーを担保として預かると宣告された直後。
 ;   本人の意思ではなく契約で連行される場面。ここが本人の最後の能動的な反応になる。
@@ -249,6 +250,7 @@ PRINTFORMW 「」
 ENDIF
 ENDIF
 
+CASE 5
 ;--- 生贄ステージ 第5段階以降（リピート深化） ---
 ; ▼ 状況: Level 5 超過、または生贄リピート（CFLAG:786 が蓄積）。REPEAT_TIER で深度が上がる。
 ;   もはや通常の反応は薄く、壊れかけの反応が中心。
@@ -282,6 +284,7 @@ PRINTFORMW 「」
 ENDIF
 ENDIF
 
+CASE 6
 ;--- 廃棄処分・生贄執行（壊れきったパートナー） ---
 ; ▼ 状況: WAS_BROKEN 状態での追加執行。意識は朦朧としており、台詞は呻き・断片のみ。
 ;   能動的な台詞は書かず、反応の断片に留めるのが本体の描写と合う。
@@ -1187,65 +1190,10 @@ ENDIF
 RETURN 0
 ENDIF
 
-;--- ふたなり発生 (TFLAG:13 == 48) ---
-; ※到達経路は EVENT_FUTA_F/G（翌日処理でふた化した直後）のみ。助手がふた化する側の経路（@ASSI_CHANGE）は処理ごとコメントアウト済み
-; ※ただし前提素質 [不思議の根](120)/[具現](127) は定義のみで、所持キャラはおらずパートナーへの付与経路もないため、現状では発火しない。素質側が実装された場合に備えた枠
-; ▼ EVENT_FUTA_F・G: 体にペニスが生えた直後。本人がそれに気づいた場面。
-; ◆書き方: 生えてしまった直後の困惑と羞恥が中心。本人の体の変化への率直な反応を。
-IF TFLAG:13 == 48
-IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
-A = RAND:3
-IF A == 0
-PRINTFORMW 「」
-ELSEIF A == 1
-PRINTFORMW 「」
-ELSE
-PRINTFORMW 「」
-ENDIF
-ELSE
-A = RAND:3
-IF A == 0
-PRINTFORMW 「」
-ELSEIF A == 1
-PRINTFORMW 「」
-ELSE
-PRINTFORMW 「」
-ENDIF
-ENDIF
-RETURN 0
-ENDIF
-
 ;--- おねしょ (TFLAG:13 == 49) ---
 ; ▼ EVENT_MORASI: 朝、発覚直後。恥ずかしさが中心。
 ; ◆書き方: 朝の発覚直後。恥ずかしさと弁解が軸。恋慕があるほど甘えた言い訳になる。
 IF TFLAG:13 == 49
-IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
-A = RAND:3
-IF A == 0
-PRINTFORMW 「」
-ELSEIF A == 1
-PRINTFORMW 「」
-ELSE
-PRINTFORMW 「」
-ENDIF
-ELSE
-A = RAND:3
-IF A == 0
-PRINTFORMW 「」
-ELSEIF A == 1
-PRINTFORMW 「」
-ELSE
-PRINTFORMW 「」
-ENDIF
-ENDIF
-RETURN 0
-ENDIF
-
-;--- 主人公出産時の、父親キャラの立ち会い (TFLAG:13 == 102) ---
-; ※コード内コメントでも「通常仕様では使用しない主人公出産経路」と明記された経路。到達は稀
-; ▼ CHILD_BIRTH で出産するのが MASTER 本人（C == MASTER）の場合のみ。口上を喋るのは母親ではなく、TARGET に据えられた父親キャラ（Y）の方。通常のパートナー出産は ID21 → KOJO_NINSIN（全キャラ実装済）が担当
-; ◆書き方: 主人公が産む場面に立ち会う側の台詞。子の父親としての感慨・動揺を書く。母親本人の出産口上（ID21）と混同しない
-IF TFLAG:13 == 102
 IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
 A = RAND:3
 IF A == 0
@@ -2047,6 +1995,7 @@ PRINTFORMW 「」
 ENDIF
 ENDIF
 
+CASE 1
 ;--- 目覚め・処女喪失の発覚 ---
 ; ▼ 状況: 目覚めた後、意識のない間に純潔が奪われていたと気づいた場面（AFTERTRA の分岐1）。
 ;   好感度が大きく下がる場面。恋慕があっても動揺が勝つ書き分けを。
@@ -2153,6 +2102,7 @@ PRINTFORMW 「」
 ENDIF
 ENDIF
 
+CASE 5
 ;--- 衰弱療養入り ---
 ; ▼ 状況: 体力が尽きて衰弱療養（お休み）に入る別れ際の一言。
 ; ◆書き方: 別れ際の一言。無理をした謝罪か、心配をかけまいとする虚勢のどちらかが軸。
@@ -2176,6 +2126,7 @@ PRINTFORMW 「」
 ENDIF
 ENDIF
 
+CASE 6
 ;--- 療養から復帰 ---
 ; ▼ 状況: 体力が回復して復帰した直後の挨拶。久しぶりの能動的な台詞になる。
 ; ◆書き方: 久しぶりに能動的に喋る場面。回復の報告と、待っていてくれた相手への感謝・甘え。
@@ -2674,76 +2625,8 @@ ENDIF
 ENDIF
 RETURN 0
 
-;---------------------------------------------------------
-; 操作キャラ交代時: EVENT_K @KOJO_MESSAGE_PLAYERCHANGE
-; 助手（ASSI）の視点で呼ばれる。交代直後の一言。
-@KOJO_MESSAGE_PLAYERCHANGE_1
-; ◆書き方: 助手に操作が替わった直後の一言。主人公への意識を残した言い回しが軸。
-IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
-A = RAND:3
-IF A == 0
-PRINTFORMW 「」
-ELSEIF A == 1
-PRINTFORMW 「」
-ELSE
-PRINTFORMW 「」
-ENDIF
-ELSE
-A = RAND:3
-IF A == 0
-PRINTFORMW 「」
-ELSEIF A == 1
-PRINTFORMW 「」
-ELSE
-PRINTFORMW 「」
-ENDIF
-ENDIF
-RETURN 0
 
-;---------------------------------------------------------
-; パラメータ変動時: SOURCE → EVENT_K @KOJO_MESSAGE_PALAMCNG
-; 引数は渡らない。そのターンの絶頂（EX）や PALAM の状態を自前で判定する。
-@KOJO_MESSAGE_PALAMCNG_1
-; ◆書き方: パラメータが跳ねた瞬間の声・反応。絶頂時は短く乱れる台詞が合う。
-IF EX:TARGET:0 + EX:TARGET:1 + EX:TARGET:2 + EX:TARGET:3 > 0	; 【絶頂あり（部位別 EX の合計で判定する例）】
-IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
-A = RAND:3
-IF A == 0
-PRINTFORMW 「」
-ELSEIF A == 1
-PRINTFORMW 「」
-ELSE
-PRINTFORMW 「」
-ENDIF
-ELSE
-A = RAND:3
-IF A == 0
-PRINTFORMW 「」
-ELSEIF A == 1
-PRINTFORMW 「」
-ELSE
-PRINTFORMW 「」
-ENDIF
-ENDIF
-ENDIF
-RETURN 0
 
-;---------------------------------------------------------
-; 刻印変動時: SOURCE → EVENT_K @KOJO_MESSAGE_MARKCNG
-; 引数は渡らない。取得した刻印は MARK の現在値から自前で判定する（下は代表例）。
-@KOJO_MESSAGE_MARKCNG_1
-; ◆書き方: 刻印が付くほどの体験への反応。重い刻印ほど台詞も重く、軽いものは照れで。
-IF MARK:3 >= 3	; 【刻印の代表例: レベル3到達時】
-A = RAND:3
-IF A == 0
-PRINTFORMW 「」
-ELSEIF A == 1
-PRINTFORMW 「」
-ELSE
-PRINTFORMW 「」
-ENDIF
-ENDIF
-RETURN 0
 
 ;---------------------------------------------------------
 ; コマンド処理の最後: EVENT_K @KOJO_EVENT_COM（口上OFFでも実行される）
@@ -2853,18 +2736,6 @@ ENDIF
 ENDIF
 RETURN 0
 
-@MAEKOJO_LUNCH_EXERCISE_K1
-; 食後運動の前口上（地の文カット用・短文）
-; ◆書き方: 食後の運動前の短い一言。前口上なので長くしない。
-A = RAND:3
-IF A == 0
-PRINTFORMW 「」
-ELSEIF A == 1
-PRINTFORMW 「」
-ELSE
-PRINTFORMW 「」
-ENDIF
-RETURN 0
 
 @KOJO_LUNCH_EXERCISE_K1
 ; ◆書き方: 食後の運動での彼女らしい反応。部活口上と差別化し、食後ならではの軽い運動の空気で。
@@ -2889,20 +2760,6 @@ ENDIF
 ENDIF
 RETURN 0
 
-;---------------------------------------------------------
-; ユーザーコマンド別口上: USERCOM から KOJO_USERCOM_{NO}_{コマンド番号} の形で呼ばれる
-; 関数名そのものにコマンド番号が入る。下は例（番号は対象コマンドに置き換える）。
-@KOJO_USERCOM_1_0
-; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
-A = RAND:3
-IF A == 0
-PRINTFORMW 「」
-ELSEIF A == 1
-PRINTFORMW 「」
-ELSE
-PRINTFORMW 「」
-ENDIF
-RETURN 0
 
 ;---------------------------------------------------------
 ; デート先の存在判定: EVENT_K @DATE_DATE（口上ではなく対応宣言に近い）
@@ -3015,6 +2872,7 @@ PRINTFORMW 「」
 ENDIF
 ENDIF
 
+CASE 1
 ;--- 圧勝 ---
 ; ▼ 状況: 圧倒的勝利。単発戦・月次・学期末で共通。好感度が大きく上がる結果。
 ; ◆書き方: 大勝の喜び。好感度が大きく上がる結果に相応しい高揚感。
@@ -4920,9 +4778,6 @@ RETURN 1
 ; ◆書き方: コマンドを拒んだ時の一言。SELECTCOM で分ける。CASEELSE は全コマンド共通の拒絶。
 RETURN 0
 
-@KOJO_HATED_PALAM_K1
-; ◆書き方: パラメータが跳ねた瞬間の声。通常版（KOJO_MESSAGE_PALAMCNG）と同じく EX:0-3 の合計で絶頂を判定できる。
-RETURN 0
 
 @KOJO_HATED_ORGASM_K1
 ; ◆書き方: 絶頂した瞬間の一言。短く、乱れた声で。
@@ -4936,9 +4791,6 @@ RETURN 0
 ; ◆書き方: 噴乳した瞬間の一言。
 RETURN 0
 
-@KOJO_HATED_MARK_K1
-; ◆書き方: 刻印が付くほどの体験への反応。MARK:0（苦痛）/1（快楽）/2（屈服）の到達度で分ける。
-RETURN 0
 
 @KOJO_HATED_LEAVE_K1
 ; ◆書き方: パートナーを外された時の一言。

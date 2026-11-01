@@ -1,0 +1,188 @@
+=== LEZ RAW (lines 845-930) ===
+846: 				; 生レズ時の性交・中出し・妊娠判定
+847: 				; ※相手が非処女(TALENT:0 == 0)の場合のみ挿入・中出しを実行し処女を完全保護
+848: 				;-------------------------------------------------------------
+849: 				IF LOCAL:53 == 1
+850: 					;COUNT(ふたなり)から相手(LOCAL:52/非処女)への射精判定
+851: 					IF TALENT:COUNT:121 && TALENT:(LOCAL:52):0 == 0
+852: 						EXP:(LOCAL:52):0 += N	; Ｖ経験
+853: 						EXP:(LOCAL:52):24 += N	; 膣射経験
+854: 						EXP:(LOCAL:52):20 += N * 10	; 精液経験
+855: 						CFLAG:(LOCAL:52):1220 += N	; 射精数
+856: 						CFLAG:(LOCAL:52):1222 += N	; 膣内射精数
+857: 						LOCAL:91 = N * (4 + RAND:3)
+858: 						CFLAG:(LOCAL:52):1221 += LOCAL:91
+859: 						CFLAG:(LOCAL:52):1223 += LOCAL:91
+860: 
+861: 						IF (FLAG:23 & 1p25)
+862: 							LOCAL:99 = COUNT
+863: 							COUNT = LOCAL:52
+864: 							CALL TURNEND_COM_PRINT, "EXP", 0, N
+865: 							CALL TURNEND_COM_PRINT, "EXP", 24, N
+866: 							CALL TURNEND_COM_PRINT, "EXP", 20, N * 10
+867: 							COUNT = LOCAL:99
+868: 						ENDIF
+869: 
+870: 						;妊娠判定
+871: 						IF (FLAG:62 & 1) && TALENT:(LOCAL:52):134 == 0
+872: 							CFLAG:(LOCAL:52):101 += N
+873: 							T = LOCAL:52
+874: 							P = 1
+875: 							CALL NAKADASHI_CHECK
+876: 							IF CFLAG:(LOCAL:52):104 == 1
+877: 								PRINTL
+878: 								DRAWLINE
+879: 								PRINTFORMW 待機中の%CALLNAME:(LOCAL:52)%の様子が……
+880: 								PRINTFORML %CALLNAME:(LOCAL:52)%はどうやら%CALLNAME:COUNT%の子を身籠もったようだ！
+881: 								CALL PREGNANCY_FEEL, LOCAL:52, COUNT, 1
+882: 								PRINTFORMW %NAME:(LOCAL:52)%は[%TALENTNAME:134%]した
+883: 								TALENT:(LOCAL:52):134 = 1
+884: 
+885: 								T = LOCAL:52
+886: 								CALL CHANGE_N_STATUS
+887: 								CFLAG:(LOCAL:52):111 = NO:COUNT	; 父親をCOUNTに設定！
+888: 
+889: 								;妊娠口上呼び出し
+890: 								LOCAL:99 = TARGET
+891: 								TARGET = LOCAL:52
+892: 								TFLAG:13 = 20
+893: 								CALL SELF_KOJO
+894: 								TARGET = LOCAL:99
+895: 
+896: 								CFLAG:(LOCAL:52):101 = 0
+897: 								CFLAG:(LOCAL:52):104 = 0
+898: 								DRAWLINE
+899: 							ENDIF
+900: 						ENDIF
+901: 					ENDIF
+902: 
+903: 					;相手(LOCAL:52/ふたなり)からCOUNT(非処女)への射精判定
+904: 					IF TALENT:(LOCAL:52):121 && TALENT:COUNT:0 == 0
+905: 						EXP:COUNT:0 += N	; Ｖ経験
+906: 						EXP:COUNT:24 += N	; 膣射経験
+907: 						EXP:COUNT:20 += N * 10	; 精液経験
+908: 						CFLAG:COUNT:1220 += N
+909: 						CFLAG:COUNT:1222 += N
+910: 						LOCAL:91 = N * (4 + RAND:3)
+911: 						CFLAG:COUNT:1221 += LOCAL:91
+912: 						CFLAG:COUNT:1223 += LOCAL:91
+913: 
+914: 						IF (FLAG:23 & 1p25)
+915: 							CALL TURNEND_COM_PRINT, "EXP", 0, N
+916: 							CALL TURNEND_COM_PRINT, "EXP", 24, N
+917: 							CALL TURNEND_COM_PRINT, "EXP", 20, N * 10
+918: 						ENDIF
+919: 
+920: 						;妊娠判定
+921: 						IF (FLAG:62 & 1) && TALENT:COUNT:134 == 0
+922: 							CFLAG:COUNT:101 += N
+923: 							T = COUNT
+924: 							P = 1
+925: 							CALL NAKADASHI_CHECK
+926: 							IF CFLAG:COUNT:104 == 1
+927: 								PRINTL
+928: 								DRAWLINE
+929: 								PRINTFORMW 待機中の%CALLNAME:COUNT%の様子が……
+930: 								PRINTFORML %CALLNAME:COUNT%はどうやら%CALLNAME:(LOCAL:52)%の子を身籠もったようだ！
+
+=== H RAW (lines 1220-1320) ===
+1221: 			S *= 3/2
+1222: 		ELSEIF TALENT:COUNT:71	; 【COUNT:[快感の否定]】
+1223: 			S /= 2
+1224: 		ENDIF
+1225: 		
+1226: 		IF TALENT:COUNT:76	; 【COUNT:[淫乱]】
+1227: 			S *= 2
+1228: 		ENDIF
+1229: 	
+1230: 		SIF S <= 0
+1231: 			S = 1
+1232: 
+1233: 		;ソフトキャップ補正（極限育成時の過剰インフレ防止と自然な飽和）
+1234: 		IF TALENT:COUNT:76	; 【COUNT:[親愛]】
+1235: 			IF S > 50
+1236: 				S = 50 + SQRT((S - 50) * 3)
+1237: 			ENDIF
+1238: 			SIF S > 65
+1239: 				S = 65
+1240: 		ELSE
+1241: 			IF S > 30
+1242: 				S = 30 + SQRT((S - 30) * 3)
+1243: 			ENDIF
+1244: 			SIF S > 45
+1245: 				S = 45
+1246: 		ENDIF
+1247: 
+1248: 		;自然な振れ幅（85%～110%＋微小ブレ）によりカンスト張り付き感を解消
+1249: 		S = S * (85 + RAND:26) / 100
+1250: 		S += RAND:5 - 2
+1251: 		SIF S <= 0
+1252: 			S = 1
+1253: 		;相手の経験加算
+1254: 		EXP:COUNT:0 += S	; Ｖ経験
+1255: 		CALL TURNEND_COM_PRINT, "EXP", 0, S
+1256: 		EXP:COUNT:2 += S	; 絶頂経験
+1257: 		CALL TURNEND_COM_PRINT, "EXP", 2, S
+1258: 		EXP:COUNT:24 += S	; 膣射経験（中出しされている）
+1259: 		CALL TURNEND_COM_PRINT, "EXP", 24, S
+1260: 		EXP:COUNT:23 += S * 2	; 愛情経験（愛し合う性行為）
+1261: 		CALL TURNEND_COM_PRINT, "EXP", 23, S * 2
+1262: 
+1263: 		;ふたなりの射精経験
+1264: 		IF TALENT:COUNT:121
+1265: 			EXP:COUNT:3 += S
+1266: 			CALL TURNEND_COM_PRINT, "EXP", 3, S
+1267: 		ENDIF
+1268: 
+1269: 		;母乳体質の噴乳経験
+1270: 		IF TALENT:COUNT:130
+1271: 			EXP:COUNT:54 += S
+1272: 			CALL TURNEND_COM_PRINT, "EXP", 54, S
+1273: 		ENDIF
+1274: 
+1275: 		;おもらし癖の放尿経験
+1276: 		IF TALENT:COUNT:57
+1277: 			EXP:COUNT:31 += S
+1278: 			CALL TURNEND_COM_PRINT, "EXP", 31, S
+1279: 		ENDIF
+1280: 		;キス未経験でない場合のみキス経験を加算
+1281: 		IF TALENT:COUNT:151 == 0 && TALENT:MASTER:151 == 0
+1282: 			EXP:COUNT:96 += S * 2
+1283: 			EXP:MASTER:96 += S * 2
+1284: 			CFLAG:COUNT:1231 += S * 2
+1285: 			CALL TURNEND_COM_PRINT, "EXP", 96, S * 2
+1286: 		ENDIF
+1287: 
+1288: 		;主人公側の経験加算
+1289: 		CFLAG:MASTER:2 += S	; 主人公好感度
+1290: 		EXP:MASTER:3 += S	; 主人公射精経験
+1291: 		IF (FLAG:23 & 1p25)
+1292: 			PRINTFORML %CALLNAME:MASTER%は射精経験を{S}だけ得ることができた。
+1293: 		ENDIF
+1294: 
+1295: 		CFLAG:COUNT:2 += S * 5	; 好感度ボーナス
+1296: 		CALL TURNEND_COM_PRINT, "CFLAG", 2, LOCAL + S * 5
+1297: 
+1298: 		IF TALENT:MASTER:121 || TALENT:MASTER:122	; 【MASTER:[ふたなり] / MASTER:[オトコ]】
+1299: 			EXP:COUNT:20 += S * 10	; 精液経験
+1300: 			CALL TURNEND_COM_PRINT, "EXP", 20, S * 10
+1301: 		ENDIF
+1302: 
+1303: 		;射精量・個人記録の加算（生中出し）
+1304: 		CFLAG:COUNT:1220 += S	; 総射精回数
+1305: 		CFLAG:COUNT:1222 += S	; 膣内射精回数
+1306: 		CFLAG:COUNT:1230 += S	; 主人公を射精させた回数
+1307: 		CFLAG:COUNT:1232 += S	; 絶頂させた総回数
+1308: 		CFLAG:COUNT:1238 += 1	; 同時絶頂回数
+1309: 		LOCAL:91 = S * (4 + RAND:3)	; 射精量(mL)
+1310: 		CFLAG:COUNT:1221 += LOCAL:91	; 総射精量
+1311: 		CFLAG:COUNT:1223 += LOCAL:91	; 膣内射精量
+1312: 		SIF LOCAL:91 > CFLAG:COUNT:1240
+1313: 			CFLAG:COUNT:1240 = LOCAL:91
+1314: 		FLAG:5040 += LOCAL:91
+1315: 		FLAG:(5800 + NO:COUNT) += LOCAL:91
+1316: 
+1317: 		;妊娠判定およびその場での即時発覚
+1318: 		IF (FLAG:62 & 1) && TALENT:COUNT:134 == 0	; 【妊娠機能ON && 未妊娠】
+1319: 			CFLAG:COUNT:101 += S
+1320: 			T = COUNT

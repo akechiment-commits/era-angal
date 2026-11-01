@@ -1,0 +1,1064 @@
+===== @EVENTEND (AFTERTRA_調教後処理.ERB:5)
+@EVENTEND
+#LATER
+;倒れフラグONまたは体力0以下ならパートナー休止
+IF TFLAG:51 == 2 || (TARGET >= 0 && BASE:TARGET:0 <= 0)	; 【[押し倒され]==2 / TARGET:[体力]<=0】
+	;衰弱・休止時は通常の別れメッセージを抑制
+;通常
+ELSE
+	PRINTFORML %CALLNAME:TARGET%と一旦別れました。
+ENDIF
+
+;衣装を着用していた場合は普段着に戻す
+IF TARGET >= 0 && TEQUIP:TARGET:65 > 0	; 【[コスプレ]>0】
+	PRINTFORML （%CALLNAME:TARGET%は衣装を着替え、元の普段着に戻りました）
+	TEQUIP:TARGET:65 = 0
+ENDIF
+
+;ビデオ撮影中フラグを確実に解除
+IF TARGET >= 0 && TARGET < CHARANUM
+	TEQUIP:TARGET:53 = 0
+ENDIF
+
+;体力が正で倒れ・強制終了でない場合のみ終了時口上を呼び出す
+IF TARGET >= 0 && BASE:TARGET:0 > 0 && TFLAG:301 == 0 && TFLAG:51 != 2	; 【無[体力限界終了] / [押し倒され]!=2 / TARGET:[体力]>0】
+	IF CFLAG:TARGET:2 <= -100
+	TRYCALLFORM KOJO_HATED_END_K{NO:TARGET}
+	SIF RESULT == 0
+		TRYCALLFORM CHAR_SESSION_END_{NO:TARGET}
+ELSE
+	TRYCALLFORM CHAR_SESSION_END_{NO:TARGET}
+ENDIF
+ENDIF
+
+;調教終了に伴い、助手調教状態を解除して操作者をMASTERに復帰
+ASSIPLAY = 0
+PLAYER = MASTER
+
+;-------------------------------------------------
+; 意識喪失・気絶中の不本意行為に対する好感度一括低下処理
+;-------------------------------------------------
+IF TARGET >= 0 && TARGET < CHARANUM && TFLAG:895 > 0
+	DRAWLINE
+	IF TFLAG:896 == 1
+		PRINTFORML 目を覚ました%CALLNAME:TARGET%は、自らの純潔が意識のない間に奪われていたという取り返しのつかない現実に気づき、激しいショックと絶望に青ざめている…！
+		TRYCALLFORM KOJO_FAINT_K{NO:TARGET}, 1
+	ELSEIF TFLAG:897 > 0
+		PRINTFORML 意識を取り戻した%CALLNAME:TARGET%は、胎内に残る身に覚えのない熱と注ぎ込まれた精液の感触に気づき、不信と嫌悪で身体を震わせている…！
+		TRYCALLFORM KOJO_FAINT_K{NO:TARGET}, 2
+	ELSE
+		PRINTFORML 意識を取り戻した%CALLNAME:TARGET%は、気を失っている間に不本意な行為を重ねられた身体の痕跡に気づき、強い不快感と不信感を抱いたようだ…
+		TRYCALLFORM KOJO_FAINT_K{NO:TARGET}, 3
+--- USERCOM call (USERCOM_コマンド一覧表示.ERB:735)
+	ENDIF
+	
+	RETURN 1
+ELSEIF RESULT == 852 && TFLAG:34 == 0	; 【無[主導権全委任]】
+	CALL AUTO_TRAIN_SELECT
+	RETURN 1
+ELSEIF RESULT == 860
+	;コンフィグ
+	CALL START_CONFIGURE
+ELSEIF (RESULT >= 870 && RESULT < 880) && GETBIT(CFLAG:TARGET:独自コマンド使用判定, (RESULT-860))
+	TRYCALLFORM KOJO_USERCOM_{NO:TARGET}_{RESULT}
+ELSEIF RESULT == 900 && TEQUIP:90 == 0 && ASSI > 0 && TEQUIP:2 == 0 && (TFLAG:44 == 0 || TALENT:152)	; 【[合意] / 無[触手プレイ] / 無[デート中] / 無[ウフフ中]】
+	CALL KOJO_MESSAGE_PLAYERCHANGE
+===== @EVENTEND (YU-SYS_次回行動予約システム.ERB:30)
+@EVENTEND
+CALL PREV_RECORD_EVENTEND
+
+@PREV_RECORD_EVENTTRAIN
+;初期状態の調整
+IF PREVCOM:996 == 0
+	REPEAT 998
+		PREVCOM:COUNT = -1
+	REND
+PREVCOM:680 = 0
+PREVCOM:700 = 0
+PREVCOM:720 = 0
+PREVCOM:740 = 0
+PREVCOM:760 = 0
+PREVCOM:780 = 0
+ENDIF
+;調教開始からのコマンド実行回数
+PREVCOM:998 = 0
+;サーチ条件の初期化
+I = 981
+REPEAT 13
+	PREVCOM:I = -2
+	I += 1
+REND
+PREVCOM:617 = -2
+PREVCOM:618 = -2
+PREVCOM:619 = -2
+PREVCOM:637 = -2
+PREVCOM:638 = -2
+PREVCOM:639 = -2
+PREVCOM:679 = -2
+;SELECTCOM属性を初期化
+SELECTCOM:997 = -1
+;PREVCOM属性を初期か
+PREVCOM:997 = -1
+;存在判定
+SIF CFLAG:70 == 0	; 【[ゆーしす存在判定]==0】
+	CFLAG:70 = 1
+@PREV_RECORD_EVENTEND
+SIF TARGET < 0
+	RETURN 0
+;PREVCOMを上から50づつひいていく。
+;ただし、150~101の間は100づつひいていく
+I = 600
+REPEAT 500
+	IF I <= 150
+		PREVCOM:I = PREVCOM:(I-100)
+	ELSE
+		PREVCOM:I = PREVCOM:(I-50)
+	ENDIF
+===== @KOJO_USERCOM_1_0 (CHAR_01_三善かなえ_新設.ERB:1493)
+@KOJO_USERCOM_1_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……私に、ですか？　……承知しました」
+ELSEIF A == 1
+PRINTFORMW 「ふふ、あなたの指示なら、従います♪」
+ELSE
+PRINTFORMW 「（率直な感想を言えば……）……悪くない、選択です」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_2_0 (CHAR_02_北川ゆき_新設.ERB:1493)
+@KOJO_USERCOM_2_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……わたしに、ですか？　……承知しました」
+ELSEIF A == 1
+PRINTFORMW 「先輩の指示なら、従うよ」
+ELSE
+PRINTFORMW 「（感想なら、一言で言うね）……悪くないと思うよ」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_3_0 (CHAR_03_小野ちよ_新設.ERB:1500)
+@KOJO_USERCOM_3_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_4_0 (CHAR_04_早川きこ_新設.ERB:1500)
+@KOJO_USERCOM_4_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_5_0 (CHAR_05_桃智あすか_新設.ERB:1500)
+@KOJO_USERCOM_5_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_6_0 (CHAR_06_藍乃あいか_新設.ERB:1500)
+@KOJO_USERCOM_6_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_7_0 (CHAR_07_高原ちあき_新設.ERB:1500)
+@KOJO_USERCOM_7_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_8_0 (CHAR_08_丸子みさき_新設.ERB:1500)
+@KOJO_USERCOM_8_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_9_0 (CHAR_09_月永るか_新設.ERB:1500)
+@KOJO_USERCOM_9_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_10_0 (CHAR_10_木之下ゆゆ_新設.ERB:1500)
+@KOJO_USERCOM_10_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_11_0 (CHAR_11_氷野くるみ_新設.ERB:1500)
+@KOJO_USERCOM_11_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_12_0 (CHAR_12_神樹いちか_新設.ERB:1500)
+@KOJO_USERCOM_12_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_13_0 (CHAR_13_羽森つばさ_新設.ERB:1500)
+@KOJO_USERCOM_13_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_14_0 (CHAR_14_花音ことり_新設.ERB:1500)
+@KOJO_USERCOM_14_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_15_0 (CHAR_15_長町やえ_新設.ERB:1500)
+@KOJO_USERCOM_15_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_16_0 (CHAR_16_大虎いさみ_新設.ERB:1500)
+@KOJO_USERCOM_16_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_17_0 (CHAR_17_小鳩あずさ_新設.ERB:1500)
+@KOJO_USERCOM_17_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_18_0 (CHAR_18_熊沢ひめの_新設.ERB:1500)
+@KOJO_USERCOM_18_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_19_0 (CHAR_19_猫塚みけ_新設.ERB:1500)
+@KOJO_USERCOM_19_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_20_0 (CHAR_20_藤猪しずく_新設.ERB:1500)
+@KOJO_USERCOM_20_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_21_0 (CHAR_21_雉子すみれ_新設.ERB:1500)
+@KOJO_USERCOM_21_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_22_0 (CHAR_22_鯱いかり_新設.ERB:1500)
+@KOJO_USERCOM_22_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_23_0 (CHAR_23_鶯木こはる_新設.ERB:1500)
+@KOJO_USERCOM_23_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_24_0 (CHAR_24_三波なつみ_新設.ERB:1500)
+@KOJO_USERCOM_24_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_25_0 (CHAR_25_八朔つゆり_新設.ERB:1500)
+@KOJO_USERCOM_25_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_26_0 (CHAR_26_堀田さあや_新設.ERB:1500)
+@KOJO_USERCOM_26_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_27_0 (CHAR_27_夏野ゆり_新設.ERB:1500)
+@KOJO_USERCOM_27_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_28_0 (CHAR_28_星海こよい_新設.ERB:1500)
+@KOJO_USERCOM_28_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_29_0 (CHAR_29_春風なな_新設.ERB:1500)
+@KOJO_USERCOM_29_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_30_0 (CHAR_30_長居ゆう_新設.ERB:1500)
+@KOJO_USERCOM_30_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_31_0 (CHAR_31_夢路まりあ_新設.ERB:1500)
+@KOJO_USERCOM_31_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_32_0 (CHAR_32_安条まい_新設.ERB:1500)
+@KOJO_USERCOM_32_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_33_0 (CHAR_33_柊るな_新設.ERB:1500)
+@KOJO_USERCOM_33_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_34_0 (CHAR_34_桐島かいり_新設.ERB:1500)
+@KOJO_USERCOM_34_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_35_0 (CHAR_35_梅園かな_新設.ERB:1500)
+@KOJO_USERCOM_35_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_36_0 (CHAR_36_遠見ちか_新設.ERB:1500)
+@KOJO_USERCOM_36_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_37_0 (CHAR_37_龍泉寺レンレン_新設.ERB:1500)
+@KOJO_USERCOM_37_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_38_0 (CHAR_38_クー・カロア_新設.ERB:1500)
+@KOJO_USERCOM_38_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_39_0 (CHAR_39_冴木もも_新設.ERB:1500)
+@KOJO_USERCOM_39_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_40_0 (CHAR_40_夜霧はやて_新設.ERB:1500)
+@KOJO_USERCOM_40_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_41_0 (CHAR_41_悠木ともこ_新設.ERB:1500)
+@KOJO_USERCOM_41_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_42_0 (CHAR_42_榊むつみ_新設.ERB:1500)
+@KOJO_USERCOM_42_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_43_0 (CHAR_43_砂賀みどり_新設.ERB:1500)
+@KOJO_USERCOM_43_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_44_0 (CHAR_44_笹芽ひよの_新設.ERB:1500)
+@KOJO_USERCOM_44_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_45_0 (CHAR_45_円城寺れいか_新設.ERB:1500)
+@KOJO_USERCOM_45_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_46_0 (CHAR_46_双葉みづき_新設.ERB:1500)
+@KOJO_USERCOM_46_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_47_0 (CHAR_47_双葉みなづき_新設.ERB:1500)
+@KOJO_USERCOM_47_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_48_0 (CHAR_48_四方みつる_新設.ERB:1500)
+@KOJO_USERCOM_48_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_49_0 (CHAR_49_小松ぼたん_新設.ERB:1500)
+@KOJO_USERCOM_49_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_50_0 (CHAR_50_山條ぎん_新設.ERB:1500)
+@KOJO_USERCOM_50_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_51_0 (CHAR_51_御影かすみ_新設.ERB:1500)
+@KOJO_USERCOM_51_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_52_0 (CHAR_52_湖南やこ_新設.ERB:1500)
+@KOJO_USERCOM_52_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_53_0 (CHAR_53_花丘まり_新設.ERB:1500)
+@KOJO_USERCOM_53_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_54_0 (CHAR_54_久坂あやめ_新設.ERB:1500)
+@KOJO_USERCOM_54_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_55_0 (CHAR_55_伊藤さくら_新設.ERB:1500)
+@KOJO_USERCOM_55_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_56_0 (CHAR_56_八壁ひかる_新設.ERB:1500)
+@KOJO_USERCOM_56_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_57_0 (CHAR_57_岩戸サン_新設.ERB:1500)
+@KOJO_USERCOM_57_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_58_0 (CHAR_58_天宮るり_新設.ERB:1500)
+@KOJO_USERCOM_58_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_59_0 (CHAR_59_水嶌うしお_新設.ERB:1500)
+@KOJO_USERCOM_59_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_60_0 (CHAR_60_瀬川かえで_新設.ERB:1500)
+@KOJO_USERCOM_60_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_61_0 (CHAR_61_鶴海ひまり_新設.ERB:1500)
+@KOJO_USERCOM_61_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_62_0 (CHAR_62_黒森すず_新設.ERB:1500)
+@KOJO_USERCOM_62_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_63_0 (CHAR_63_八雲ちづる_新設.ERB:1500)
+@KOJO_USERCOM_63_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_64_0 (CHAR_64_峰山しおん_新設.ERB:1500)
+@KOJO_USERCOM_64_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_65_0 (CHAR_65_時国そら_新設.ERB:1500)
+@KOJO_USERCOM_65_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_66_0 (CHAR_66_曽根セイラ_新設.ERB:1500)
+@KOJO_USERCOM_66_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_67_0 (CHAR_67_日滝ましろ_新設.ERB:1500)
+@KOJO_USERCOM_67_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_68_0 (CHAR_68_深鳥ふみ_新設.ERB:1500)
+@KOJO_USERCOM_68_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_69_0 (CHAR_69_神樹はじめ_新設.ERB:1500)
+@KOJO_USERCOM_69_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_70_0 (CHAR_70_神無月ほとり_新設.ERB:1500)
+@KOJO_USERCOM_70_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_71_0 (CHAR_71_棗ひびき_新設.ERB:1500)
+@KOJO_USERCOM_71_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_72_0 (CHAR_72_あんず_新設.ERB:1500)
+@KOJO_USERCOM_72_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
+
+===== @KOJO_USERCOM_1_0 (KOUJO_TEMPLATE_新設場面編.ERB:3300)
+@KOJO_USERCOM_1_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+RETURN 0
