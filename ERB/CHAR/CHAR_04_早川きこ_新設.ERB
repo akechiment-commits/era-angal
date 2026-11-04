@@ -36,10 +36,10 @@
 ;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, ARG
 ;  ・廃棄処分: @UNDERGROUND_DISPOSAL_STAGE_EVENT の壇上連行地の文の直後に
 ;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 6
-;  ・精算: @UNDERGROUND_SETTLEMENT の帰還描写の直後に
-;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 7
+;  ・精算: @UNDERGROUND_SETTLEMENT の帰還描写の直後に、今回の訪問で生贄が執行されて
+;      いれば 7、無事なら 8 で呼ぶ（振り分けは本体側。ステージ執行の有無で判定）
 ; ARG: 0=破産宣告・担保差し出し 1-4=ステージ1-4 5=Phase5儀式（初回）/Phase5+リピート（壊れた後）
-;      6=廃棄処分・生贄執行 7=精算・帰還（裏カジノ退出のたび）
+;      6=廃棄処分・生贄執行 7=精算・帰還（生贄にされた後） 8=精算・帰還（無事だった場合）
 ; 関係性の目安（本体の判定に合わせる）:
 ;  相愛/親愛 = TALENT:89/88。完璧な愛（本体の IS_PERFECT_LOVE）は 相愛/親愛 かつ
 ;   好感度 CFLAG:2>=8000 かつ 親密 ABL:0>=5 かつ（欲望 ABL:1>=5 または 奉仕精神 ABL:6>=5）。
@@ -374,12 +374,11 @@ PRINTFORMW 「（……あ……）」
 ENDIF
 ENDIF
 
-CASEELSE
-;--- 精算・帰還（ARG=7 で呼ぶ想定） ---
-; ▼ 状況: 裏カジノの精算・退出のたびに呼ばれる（@UNDERGROUND_SETTLEMENT の最後）。
-;   生贄にされた直後の退出では、ボロボロになった彼女を主人公が抱き起こして帰る場面。
-;   ただし生贄にされなかった通常の退出でも同じ口上が呼ばれるので、「壊された直後」と
-;   決めつけた台詞にすると通常退出で破綻する。帰還の安堵と疲労に留め、温度は控えめに。
+CASE 7
+;--- 精算・帰還（ARG=7: 今回の訪問で生贄にされた場合） ---
+; ▼ 状況: 今回の訪問で身代わりステージが執行された後の精算・帰還（@UNDERGROUND_SETTLEMENT
+;   の最後に ARG=7 で呼ばれる）。ボロボロになった彼女を主人公が抱き起こして帰る場面。
+;   無事に退出する場合の台詞は ARG=8 側に書く。
 ; ◆書き方: 終わった直後の安堵と疲労。抱き起こされる場面。関係性が深いほど主人公への依存と甘えが出る。
 IF TALENT:89 || TALENT:88	; 【相愛/親愛】
 A = RAND:3
@@ -410,6 +409,43 @@ PRINTFORMW 「も、もう、あんなところ、やだ……。せんぱい、離れないで……」
 ENDIF
 ENDIF
 
+CASE 8
+;--- 精算・帰還（ARG=8: 今回の訪問で無事だった場合） ---
+; ▼ 状況: 身代わりが執行されず、無事に裏カジノを退出する場面。同伴したパートナーとして
+;   カジノを後にする一言。勝ち負けへの反応や、遊び疲れ・見学の感想など、日常の温度で書く。
+; ◆書き方: 生贄の事後（ARG=7）とは切り替えた、カジノ帰りの軽い一言。関係性が深いほど
+;   他愛ない甘えや感想が出る。借金が残っている場合は精算時に強制執行されるため、
+;   この場面は借金の心配がない（または返済が済んだ）退出になる。
+; ※未執筆の間は下の RETURN 0 で無言にする。執筆する時は RETURN 0 を外すこと。
+RETURN 0
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ENDIF
 ENDSELECT
 RETURN 0
 
