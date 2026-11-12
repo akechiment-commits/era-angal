@@ -5,6 +5,10 @@ check_clothing_commentary.py
 着衣系コマンド（COM 360-367, 381等）において、
 「服越し」「布越し」「服の上から」「着衣のまま」などの
 客観的状況解説・状態説明セリフを自動検知する恒久検証スクリプト。
+
+使用方法:
+  python tools/check_clothing_commentary.py [対象ファイル...]
+  引数省略時は ERB/CHAR/ 以下の対象ファイルを検証
 """
 
 import glob
@@ -29,8 +33,11 @@ CLOTHING_COMMENTARY_PATTERNS = [
 
 def check_file(filepath):
     errors = []
-    with open(filepath, 'r', encoding='cp932', errors='replace') as f:
-        lines = f.readlines()
+    try:
+        with open(filepath, 'r', encoding='cp932', errors='replace') as f:
+            lines = f.readlines()
+    except Exception as e:
+        return [(0, f'ファイル読み込みエラー: {e}', '')]
 
     for idx, line in enumerate(lines):
         line_no = idx + 1
@@ -45,7 +52,11 @@ def check_file(filepath):
     return errors
 
 def main():
-    target_files = ['ERB/CHAR/CHAR_66_曽根セイラ_新設.ERB', 'ERB/CHAR/CHAR_66_曽根セイラ_COM.ERB']
+    if len(sys.argv) > 1:
+        target_files = sys.argv[1:]
+    else:
+        target_files = glob.glob('ERB/CHAR/CHAR_*_新設.ERB')
+
     total_errors = 0
     print('=====================================================')
     print('着衣系コマンド状況解説セリフ 自動検証 (check_clothing_commentary.py)')
@@ -57,7 +68,6 @@ def main():
             print(f'\n[FAIL] {f}: {len(errs)} 件の解説セリフを検出')
             for line_no, desc, content in errs:
                 print(f'  L{line_no}: {desc}')
-                # print masked to avoid sensitive filter
                 print(f'    {content[:50]}...')
             total_errors += len(errs)
 
