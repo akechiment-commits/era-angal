@@ -1,0 +1,2215 @@
+;============================================================
+; 相手呼称システム  @AITE_YOBI, <話者番号>, <相手番号>
+;   RESULTS に「話者が相手をどう呼ぶか」を返す共通関数。
+;   (1)話者別の既定呼称ルール → (2)個別の特別呼称で上書き
+;   ※(2)にはデフォルトと異なる呼称(親しい相手の呼び方/あだ名)を保持
+;   裏取り: tools/output 分析/関係性分析/全セリフ集+scenarios+ロスター
+;   ※文字列は書式代入 '= @"..." 形式（リファレンス準拠）
+;============================================================
+@AITE_YOBI, ARG, ARG:1
+#DIM SP
+#DIM AI
+#DIM AI_SLOT
+#DIMS SUR
+	SP = ARG
+	AI_SLOT = ARG:1
+	SIF AI_SLOT < 0 || AI_SLOT >= CHARANUM
+		AI_SLOT = PLAYER
+	SIF AI_SLOT < 0 || AI_SLOT >= CHARANUM
+		AI_SLOT = 0
+	IF AI_SLOT == 0
+		AI = NO:0
+	ELSEIF NO:AI_SLOT > 0
+		AI = NO:AI_SLOT
+	ELSE
+		AI = AI_SLOT
+	ENDIF
+	;苗字（フルネームから呼び名を除去）
+	SUR '= REPLACE(NAME:AI_SLOT, CALLNAME:AI_SLOT, "")
+	SUR '= REPLACE(SUR, "・", "")
+	SIF SUR == ""
+		SUR '= CALLNAME:AI_SLOT
+	;--- (1) 話者別の既定呼称 ---
+	SELECTCASE SP
+		CASE 1, 2, 3, 4, 6, 8, 9, 12, 13, 16, 18, 20, 21
+			;1年生標準: 上級生(2年・3年)は「苗字+先輩」、同級生(1年)は「苗字+さん」
+			IF GET_CHARA_GRADE(AI) > 1
+				RESULTS '= @"%SUR%先輩"
+			ELSE
+				RESULTS '= @"%SUR%さん"
+			ENDIF
+		CASE 5, 7, 11, 15, 17, 22
+			;あすか/ちあき/くるみ/やえ: 上級生(2年・3年)は「苗字+先輩」、同級生(1年)は「名前+ちゃん」
+			IF GET_CHARA_GRADE(AI) > 1
+				RESULTS '= @"%SUR%先輩"
+			ELSE
+				RESULTS '= @"%CALLNAME:AI_SLOT%ちゃん"
+			ENDIF
+		CASE 10
+			;木之下ゆゆ: 上級生(2年・3年)は「名前+おねーさん」、同級生(1年)は「名前+ちゃん」
+			IF GET_CHARA_GRADE(AI) > 1
+				RESULTS '= @"%CALLNAME:AI_SLOT%おねーさん"
+			ELSE
+				RESULTS '= @"%CALLNAME:AI_SLOT%ちゃん"
+			ENDIF
+		CASE 14
+			;花音ことり: 苗字+しゃん付け
+			RESULTS '= @"%SUR%しゃん"
+		CASE 46, 49, 50, 52, 56, 57, 60, 62
+			;双葉みづき/小松ぼたん/山條ぎん/湖南やこ/八壁ひかる/岩戸サン/瀬川かえで/黒森すず: 苗字で呼び捨て
+			RESULTS '= @"%SUR%"
+		CASE 47, 63, 66, 72
+			;双葉みなづき/八雲ちづる/曽根セイラ/あんず: 名前+ちゃん
+			RESULTS '= @"%CALLNAME:AI_SLOT%ちゃん"
+		CASE 26, 33
+			;堀田さあや/柊るな: 上級生(3年)は「苗字+先輩」、同級生・下級生(2年・1年)は「苗字呼び捨て」
+			IF GET_CHARA_GRADE(AI) > 2
+				RESULTS '= @"%SUR%先輩"
+			ELSE
+				RESULTS '= @"%SUR%"
+			ENDIF
+		CASE 27, 35, 36, 40, 41, 42, 43, 44
+			;夏野ゆり/梅園かな/遠見ちか/夜霧はやて/悠木ともこ/榊むつみ/砂賀みどり/笹芽ひよの: 上級生(3年)は「苗字+先輩」、同級生・下級生(2年・1年)は「苗字+さん」
+			IF GET_CHARA_GRADE(AI) > 2
+				RESULTS '= @"%SUR%先輩"
+			ELSE
+				RESULTS '= @"%SUR%さん"
+			ENDIF
+		CASE 29, 34
+			;春風なな/桐島かいり: 上級生(3年)は「苗字+先輩」、同級生・下級生(2年・1年)は「名前+ちゃん」
+			IF GET_CHARA_GRADE(AI) > 2
+				RESULTS '= @"%SUR%先輩"
+			ELSE
+				RESULTS '= @"%CALLNAME:AI_SLOT%ちゃん"
+			ENDIF
+		CASE 30
+			;長居ゆう: 上級生(3年)は「苗字+先輩」、同級生(2年)は「名前+ちゃん」、下級生(1年)は「苗字+さん」
+			IF GET_CHARA_GRADE(AI) > 2
+				RESULTS '= @"%SUR%先輩"
+			ELSEIF GET_CHARA_GRADE(AI) == 2
+				RESULTS '= @"%CALLNAME:AI_SLOT%ちゃん"
+			ELSE
+				RESULTS '= @"%SUR%さん"
+			ENDIF
+		CASE 19, 23
+			;みけ/こはる: 上級生(2年・3年)は「苗字+先輩」、同級生(1年)は呼び名で呼び捨て
+			IF GET_CHARA_GRADE(AI) > 1
+				RESULTS '= @"%SUR%先輩"
+			ELSE
+				RESULTS '= @"%CALLNAME:AI_SLOT%"
+			ENDIF
+		CASE 58
+			;天宮るり: 全員ちゃん付け
+			RESULTS '= @"%CALLNAME:AI_SLOT%のひと"
+		CASE 64
+			;峰山しおん: 苗字+くん付け
+			RESULTS '= @"%SUR%くん"
+		CASE 70, 71
+			;神無月ほとり/棗ひびき: 苗字+ちゃん付け
+			RESULTS '= @"%SUR%ちゃん"
+		CASE 25, 28, 45, 48, 54, 55, 65, 67, 68, 69
+			;八朔つゆり/星海こよい/円城寺れいか/四方みつる/久坂あやめ/伊藤さくら/時国そら/日滝ましろ/深鳥ふみ/神樹はじめ: 苗字+さん付け
+			RESULTS '= @"%SUR%さん"
+		CASE 51
+			;御影かすみ: 名前+屋さん（独特の呼称・119回以上登場）
+			RESULTS '= @"%CALLNAME:AI_SLOT%屋さん"
+		CASE 53
+			;花丘まり: 呼び名+さん付け
+			RESULTS '= @"%CALLNAME:AI_SLOT%さん"
+		CASE 24
+			;三波なつみ: 上級生(3年)は「苗字+さん」、同級生(2年)は「名前+ちゃん」、下級生(1年)は「苗字+さん」
+			IF GET_CHARA_GRADE(AI) == 2
+				RESULTS '= @"%CALLNAME:AI_SLOT%ちゃん"
+			ELSE
+				RESULTS '= @"%SUR%さん"
+			ENDIF
+		CASE 59, 61
+			;水嶌うしお/鶴海ひまり: 呼び名で呼び捨て
+			RESULTS '= @"%CALLNAME:AI_SLOT%"
+		CASE 31
+			;夢路まりあ: 呼び名+様付け
+			RESULTS '= @"%CALLNAME:AI_SLOT%様"
+		CASE 38
+			;クー・カロア: 上級生(3年)は「名前+センパイ」、同級生・下級生(2年・1年)は「名前+チャン」
+			IF GET_CHARA_GRADE(AI) > 2
+				RESULTS '= @"%CALLNAME:AI_SLOT%センパイ"
+			ELSE
+				RESULTS '= @"%CALLNAME:AI_SLOT%チャン"
+			ENDIF
+		CASE 39
+			;冴木もも: 上級生(3年)は「苗字+先輩」、同級生・下級生(2年・1年)は「苗字+くん」
+			IF GET_CHARA_GRADE(AI) > 2
+				RESULTS '= @"%SUR%先輩"
+			ELSE
+				RESULTS '= @"%SUR%くん"
+			ENDIF
+		CASE 32, 37
+			;安条まい/龍泉寺レンレン: 上級生(3年)は「苗字+先輩」、同級生・下級生(2年・1年)は「苗字+ちゃん」
+			IF GET_CHARA_GRADE(AI) > 2
+				RESULTS '= @"%SUR%先輩"
+			ELSE
+				RESULTS '= @"%SUR%ちゃん"
+			ENDIF
+		CASEELSE
+			RESULTS '= @"%CALLNAME:AI_SLOT%"
+	ENDSELECT
+	;--- (2) 個別の特別呼称（上書き）---
+	SELECTCASE SP
+		CASE 1
+			;三善かなえ (1-A / 吹奏楽部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生さん"
+				CASE 4
+					;早川きこ (親友)
+					RESULTS '= @"ぴこちゃん"
+				CASE 27
+					;夏野ゆり (吹奏楽部部長)
+					RESULTS '= @"夏野部長"
+			ENDSELECT
+		CASE 2
+			;北川ゆき (1-A / パソコン部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 24
+					;三波なつみ (上級生だが「さん」付け)
+					RESULTS '= @"なつみさん"
+				CASE 32
+					;安条まい (慕う先輩)
+					RESULTS '= @"ねえさん"
+			ENDSELECT
+		CASE 3
+			;小野ちよ (1-A / 料理研究部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 2
+					;北川ゆき (愛称)
+					RESULTS '= @"ゆき姫"
+				CASE 5
+					RESULTS '= @"あすかちゃん"
+				CASE 6
+					;藍乃あいか (仲良し三人組)
+					RESULTS '= @"あいかちゃん"
+				CASE 7
+					;高原ちあき (仲良し三人組)
+					RESULTS '= @"ちあきちゃん"
+				CASE 8
+					RESULTS '= @"みさきちゃん"
+				CASE 10
+					RESULTS '= @"ゆゆちゃん"
+				CASE 11
+					RESULTS '= @"くるみちゃん"
+				CASE 23
+					;鶯木こはる (後輩)
+					RESULTS '= @"こはるちゃん"
+				CASE 38
+					;クー・カロア (名前+先輩)
+					RESULTS '= @"クー先輩"
+				CASE 51
+					;御影かすみ (名前+先輩)
+					RESULTS '= @"かすみ先輩"
+			ENDSELECT
+		CASE 4
+			;早川きこ (1-A / 吹奏楽部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 1
+					;三善かなえ (親友)
+					RESULTS '= @"みよちゃん"
+				CASE 2
+					RESULTS '= @"ゆきちゃん"
+				CASE 3
+					RESULTS '= @"ちよちゃん"
+				CASE 5
+					RESULTS '= @"あすかちゃん"
+				CASE 7
+					RESULTS '= @"ちあきちゃん"
+				CASE 8
+					RESULTS '= @"みさきちゃん"
+				CASE 11
+					RESULTS '= @"くるみちゃん"
+				CASE 14
+					RESULTS '= @"ことりちゃん"
+				CASE 20
+					RESULTS '= @"しずくちゃん"
+				CASE 27
+					;夏野ゆり (吹奏楽部部長先輩)
+					RESULTS '= @"なっちゃん先輩"
+			ENDSELECT
+		CASE 5
+			;桃智あすか (1-A / バスケ部・風紀委員会)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 24
+					RESULTS '= @"なつっち先輩"
+				CASE 31
+					;夢路まりあ (名前+先輩)
+					RESULTS '= @"まりあ先輩"
+				CASE 43
+					RESULTS '= @"みどっち先輩"
+				CASE 46
+					RESULTS '= @"みずっち先輩"
+				CASE 47
+					RESULTS '= @"みなっち先輩"
+				CASE 49
+					;小松ぼたん (バスケ部部長先輩)
+					RESULTS '= @"こまっち先輩"
+				CASE 51
+					;御影かすみ (名前+先輩)
+					RESULTS '= @"かすみ先輩"
+				CASE 60
+					;瀬川かえで (風紀委員会/幼馴染)
+					RESULTS '= @"せがっち委員長"
+				CASE 62
+					RESULTS '= @"クロっち先輩"
+			ENDSELECT
+		CASE 6
+			;藍乃あいか (1-A / 文芸部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 2
+					;北川ゆき (親友)
+					RESULTS '= @"ゆきちゃん"
+				CASE 3
+					;小野ちよ (仲良し三人組)
+					RESULTS '= @"ちよちゃん"
+				CASE 7
+					;高原ちあき (仲良し三人組)
+					RESULTS '= @"ちあきちゃん"
+				CASE 10
+					;木之下ゆゆ (文芸部・親友)
+					RESULTS '= @"ゆゆちゃん"
+				CASE 11
+					RESULTS '= @"くるみちゃん"
+				CASE 61
+					;鶴海ひまり (文芸部部長)
+					RESULTS '= @"部長"
+				CASE 64
+					;峰山しおん (憧れの読書仲間・恩師)
+					RESULTS '= @"しおん先輩"
+			ENDSELECT
+		CASE 7
+			;高原ちあき (1-A / ラクロス部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"お兄ちゃん先輩"
+				CASE 2
+					;北川ゆき (1年A組のお姫さま・愛称)
+					RESULTS '= @"ゆき姫"
+				CASE 38
+					;クー・カロア (ラクロス部・名前+先輩)
+					RESULTS '= @"クー先輩"
+			ENDSELECT
+		CASE 8
+			;丸子みさき (1-B / 放送部・選挙管理委員会)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 3
+					RESULTS '= @"ちよっち"
+				CASE 4
+					RESULTS '= @"きこっち"
+				CASE 6
+					RESULTS '= @"あいかっち"
+				CASE 7
+					RESULTS '= @"ちあきっち"
+				CASE 9
+					RESULTS '= @"るかっち"
+				CASE 10
+					RESULTS '= @"ゆゆっち"
+				CASE 12
+					RESULTS '= @"いちかっち"
+				CASE 13
+					RESULTS '= @"つばさっち"
+				CASE 14
+					RESULTS '= @"ことりっち"
+				CASE 15
+					RESULTS '= @"やえっち"
+				CASE 18
+					RESULTS '= @"熊っち"
+				CASE 19
+					RESULTS '= @"猫っち"
+				CASE 20
+					;藤猪しずく (大親友・放送部相方)
+					RESULTS '= @"しずくっち"
+				CASE 21
+					RESULTS '= @"すみれっち"
+				CASE 34
+					;桐島かいり (幼馴染・固有愛称)
+					RESULTS '= @"お嬢"
+			ENDSELECT
+		CASE 9
+			;月永るか (1-B / 軽音部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 11
+					RESULTS '= @"くるみちゃん"
+				CASE 20
+					;藤猪しずく (親友・バンド仲間)
+					RESULTS '= @"しずくちゃん"
+				CASE 23
+					RESULTS '= @"こはるちゃん"
+				CASE 31
+					;夢路まりあ (名前+先輩)
+					RESULTS '= @"まりあ先輩"
+				CASE 62
+					;黒森すず (最敬愛の先輩)
+					RESULTS '= @"すず先輩"
+				CASE 66
+					;曽根セイラ (名前+先輩)
+					RESULTS '= @"セイラ先輩"
+			ENDSELECT
+		CASE 10
+			;木之下ゆゆ (1-B / 文芸部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"おに～さん"
+				CASE 61
+					;鶴海ひまり (文芸部部長)
+					RESULTS '= @"部長ちゃん"
+			ENDSELECT
+		CASE 11
+			;氷野くるみ (1-B / 園芸部・保健委員会)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 25
+					;八朔つゆり (名前+先輩)
+					RESULTS '= @"つゆり先輩"
+				CASE 28
+					;星海こよい (名前+先輩)
+					RESULTS '= @"こよい先輩"
+				CASE 31
+					;夢路まりあ (名前+先輩)
+					RESULTS '= @"まりあ先輩"
+				CASE 43
+					;砂賀みどり (園芸部部長)
+					RESULTS '= @"みどり部長"
+				CASE 46
+					;双葉みづき (名前+先輩)
+					RESULTS '= @"みづき先輩"
+			ENDSELECT
+		CASE 12
+			;神樹いちか (1-B / 剣道部・体育委員会)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 1
+					RESULTS '= @"三善ちゃん"
+				CASE 7
+					RESULTS '= @"ちあきちゃん"
+				CASE 8
+					RESULTS '= @"みさきちゃん"
+				CASE 10
+					RESULTS '= @"ゆゆちゃん"
+				CASE 15
+					;長町やえ (大親友)
+					RESULTS '= @"やえちゃん"
+				CASE 18
+					;熊沢ひめの (愛称)
+					RESULTS '= @"熊ちゃん"
+				CASE 41
+					;悠木ともこ (剣道部副部長)
+					RESULTS '= @"副部長"
+				CASE 50
+					;山條ぎん (剣道部部長)
+					RESULTS '= @"部長"
+				CASE 69
+					;神樹はじめ (実の姉)
+					RESULTS '= @"お姉ちゃん"
+			ENDSELECT
+		CASE 13
+			;羽森つばさ (1-B / 合唱部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生殿"
+				CASE 8
+					RESULTS '= @"マルちゃん殿"
+				CASE 14
+					;花音ことり (唯一無二の相方)
+					RESULTS '= @"ことりん"
+				CASE 19
+					RESULTS '= @"猫塚殿"
+				CASE 26
+					RESULTS '= @"堀田殿"
+				CASE 30
+					;長居ゆう (合唱部の先輩)
+					RESULTS '= @"長居殿"
+				CASE 34
+					;桐島かいり (合唱部の先輩)
+					RESULTS '= @"桐島殿"
+				CASE 35
+					RESULTS '= @"梅ちゃん殿"
+				CASE 45
+					RESULTS '= @"円城寺殿"
+				CASE 57
+					RESULTS '= @"岩戸殿"
+				CASE 59
+					RESULTS '= @"水嶌殿"
+			ENDSELECT
+		CASE 14
+			;花音ことり (1-B / チアリーディング部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生しゃん"
+				CASE 13
+					;羽森つばさ (唯一無二の相方・名前+しゃん)
+					RESULTS '= @"つばさしゃん"
+				CASE 15
+					RESULTS '= @"やえしゃん"
+				CASE 24
+					RESULTS '= @"なつみしゃん"
+				CASE 29
+					;春風なな (チア部部長・名前+しゃん)
+					RESULTS '= @"ななしゃん"
+				CASE 67
+					;日滝ましろ (チア部応援団長)
+					RESULTS '= @"団長しゃん"
+			ENDSELECT
+		CASE 15
+			;長町やえ (1-B / ソフトボール部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"おに～さん"
+				CASE 8
+					;丸子みさき (クラスメイト・呼び捨て)
+					RESULTS '= @"みさき"
+				CASE 12
+					;神樹いちか (大親友・呼び捨て)
+					RESULTS '= @"いちか"
+				CASE 46
+					;双葉みづき (名前+先輩)
+					RESULTS '= @"みづき先輩"
+			ENDSELECT
+		CASE 16
+			;大虎いさみ (1-C / 柔道部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 10
+					;木之下ゆゆ
+					RESULTS '= @"ゆゆちゃん"
+				CASE 17
+					;小鳩あずさ (1-Cクラスメイト)
+					RESULTS '= @"あずさちゃん"
+				CASE 18
+					;熊沢ひめの (1-Cクラスメイト)
+					RESULTS '= @"ひめのちゃん"
+				CASE 19
+					;猫塚みけ (1-Cクラスメイト)
+					RESULTS '= @"みけちゃん"
+				CASE 20
+					;藤猪しずく (1-Cクラスメイト・大親友)
+					RESULTS '= @"しずくちゃん"
+				CASE 21
+					;雉子すみれ (1-Cクラスメイト)
+					RESULTS '= @"すみれちゃん"
+				CASE 22
+					;鯱いかり (1-Cクラスメイト・相方)
+					RESULTS '= @"イカちゃん"
+				CASE 23
+					;鶯木こはる (1-Cクラスメイト)
+					RESULTS '= @"こはるちゃん"
+				CASE 56
+					;八壁ひかる (柔道部部長)
+					RESULTS '= @"部長"
+			ENDSELECT
+		CASE 17
+			;小鳩あずさ (1-C / テニス部・保健委員会)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 24
+					;三波なつみ (名前+先輩)
+					RESULTS '= @"なつみ先輩"
+				CASE 25
+					;八朔つゆり (保健委員会・名前+先輩)
+					RESULTS '= @"つゆり先輩"
+				CASE 31
+					;夢路まりあ (保健委員会・名前+先輩)
+					RESULTS '= @"まりあ先輩"
+				CASE 53
+					;花丘まり (テニス部部長・敬愛の対象)
+					RESULTS '= @"部長"
+				CASE 62
+					;黒森すず (固有あだ名+先輩)
+					RESULTS '= @"クロちゃん先輩"
+				CASE 63
+					;八雲ちづる (あだ名+先輩)
+					RESULTS '= @"ちづちゃん先輩"
+				CASE 66
+					;曽根セイラ (固有あだ名+先輩)
+					RESULTS '= @"セラちゃん先輩"
+			ENDSELECT
+		CASE 18
+			;熊沢ひめの (1-C / テニス部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 13
+					;羽森つばさ (親友・名前+ちゃん)
+					RESULTS '= @"つばさちゃん"
+				CASE 14
+					;花音ことり (バイト仲間・名前+ちゃん)
+					RESULTS '= @"ことりちゃん"
+				CASE 16
+					;大虎いさみ (1-Cクラスメイト)
+					RESULTS '= @"いさみちゃん"
+				CASE 17
+					;小鳩あずさ (1-Cクラスメイト・テニス部相方・大親友)
+					RESULTS '= @"あずさちゃん"
+				CASE 19
+					;猫塚みけ (1-Cクラスメイト)
+					RESULTS '= @"みけちゃん"
+				CASE 20
+					;藤猪しずく (1-Cクラスメイト)
+					RESULTS '= @"しずくちゃん"
+				CASE 21
+					;雉子すみれ (1-Cクラスメイト)
+					RESULTS '= @"すみれちゃん"
+				CASE 22
+					;鯱いかり (1-Cクラスメイト)
+					RESULTS '= @"いかりちゃん"
+				CASE 23
+					;鶯木こはる (1-Cクラスメイト)
+					RESULTS '= @"こはるちゃん"
+				CASE 53
+					;花丘まり (テニス部部長)
+					RESULTS '= @"部長"
+				CASE 63
+					;八雲ちづる (あだ名+先輩)
+					RESULTS '= @"ちづちゃん先輩"
+			ENDSELECT
+		CASE 19
+			;猫塚みけ (1-C / バレー部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 26
+					;堀田さあや (大好きなバレー部の先輩)
+					RESULTS '= @"堀田先輩"
+				CASE 35
+					;梅園かな (バレー部の先輩)
+					RESULTS '= @"梅園先輩"
+			ENDSELECT
+		CASE 20
+			;藤猪しずく (1-C / 軽音部・選挙管理委員会)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 9
+					;月永るか (軽音部相方・大親友)
+					RESULTS '= @"るかちゃん"
+				CASE 16
+					;大虎いさみ (固有あだ名)
+					RESULTS '= @"タイガーさん"
+				CASE 66
+					;曽根セイラ (軽音部部長)
+					RESULTS '= @"セイラ部長"
+				CASE 69
+					;神樹はじめ (名前+ちゃん)
+					RESULTS '= @"はじめちゃん"
+			ENDSELECT
+		CASE 21
+			;雉子すみれ (1-C / 美術部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 17
+					;小鳩あずさ (名前+さん)
+					RESULTS '= @"あずささん"
+			ENDSELECT
+		CASE 22
+			;鯱いかり (1-C / 水泳部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"先輩"
+				CASE 2
+					;北川ゆき (固有あだ名)
+					RESULTS '= @"ゆきにゃん"
+				CASE 19
+					;猫塚みけ (固有あだ名)
+					RESULTS '= @"みけにゃん"
+			ENDSELECT
+		CASE 23
+			;鶯木こはる (1-C / 料理研究部・風紀委員会)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"お兄ちゃん先輩"
+				CASE 46
+					;双葉みづき (愛称)
+					RESULTS '= @"みづちゃん"
+				CASE 47
+					;双葉みなづき (愛称)
+					RESULTS '= @"みなちゃん"
+				CASE 50
+					;山條ぎん (愛称)
+					RESULTS '= @"ぎんさん"
+			ENDSELECT
+		CASE 24
+			;三波なつみ (2-A / 美術部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 上級生 ---
+				CASE 49
+					;小松ぼたん (美術部先輩)
+					RESULTS '= @"ぼたん先輩"
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長"
+				CASE 67
+					;日滝ましろ (チア部先輩)
+					RESULTS '= @"日滝先輩"
+				;--- 同級生 (第1階層の「～ちゃん」から距離のある「～さん」へ) ---
+				CASE 31
+					;夢路まりあ
+					RESULTS '= @"まりあさん"
+				CASE 32
+					;安条まい
+					RESULTS '= @"安条さん"
+				CASE 34
+					;桐島かいり
+					RESULTS '= @"桐島さん"
+				CASE 35
+					;梅園かな
+					RESULTS '= @"梅園さん"
+				CASE 36
+					;遠見ちか
+					RESULTS '= @"遠見さん"
+				CASE 40
+					;夜霧はやて
+					RESULTS '= @"夜霧さん"
+				;--- 下級生 (第1階層の「苗字+さん」から親しい「名前+ちゃん」へ) ---
+				CASE 2
+					;北川ゆき
+					RESULTS '= @"ゆきちゃん"
+CASE 11
+					;氷野くるみ
+					RESULTS '= @"くるみちゃん"
+				CASE 12
+					;神樹いちか
+					RESULTS '= @"いちかちゃん"
+				CASE 14
+					;花音ことり
+					RESULTS '= @"ことりちゃん"
+				CASE 17
+					;小鳩あずさ
+					RESULTS '= @"あずさちゃん"
+				CASE 20
+					;藤猪しずく
+					RESULTS '= @"しずくちゃん"
+				CASE 21
+					;雉子すみれ (美術部後輩)
+					RESULTS '= @"すみれちゃん"
+			ENDSELECT
+		CASE 25
+			;八朔つゆり (2-A / 保健委員会)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 同級生 ---
+				CASE 24
+					;三波なつみ
+					RESULTS '= @"なつみちゃん"
+				CASE 26
+					;堀田さあや
+					RESULTS '= @"さあやちゃん"
+				CASE 27
+					;夏野ゆり (大親友)
+					RESULTS '= @"なっちゃん"
+				CASE 28
+					;星海こよい (従姉妹)
+					RESULTS '= @"こよちゃん"
+				CASE 29
+					;春風なな
+					RESULTS '= @"ななちゃん"
+				CASE 30
+					;長居ゆう
+					RESULTS '= @"ゆうちゃん"
+				CASE 31
+					;夢路まりあ (親友・保健室仲間)
+					RESULTS '= @"まりあちゃん"
+				CASE 38
+					;クー・カロア
+					RESULTS '= @"クーさん"
+				;--- 下級生 ---
+				CASE 1
+					;三善かなえ
+					RESULTS '= @"かなえちゃん"
+				CASE 11
+					;氷野くるみ (保健委員会後輩)
+					RESULTS '= @"くるみちゃん"
+				CASE 17
+					;小鳩あずさ (保健委員会後輩)
+					RESULTS '= @"あずさちゃん"
+				CASE 20
+					;藤猪しずく (親愛・家族ごっこ)
+					RESULTS '= @"しずくちゃん"
+				;--- 上級生 ---
+				CASE 50
+					;山條ぎん
+					RESULTS '= @"ぎんさん"
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長さん"
+				CASE 65
+					;時国そら (保健委員会・オカ研)
+					RESULTS '= @"時国先輩"
+				CASE 66
+					;曽根セイラ (入院仲間)
+					RESULTS '= @"曽根先輩"
+				CASE 67
+					;日滝ましろ
+					RESULTS '= @"ましろさん"
+			ENDSELECT
+		CASE 26
+			;堀田さあや (2-A / バレー部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"あんた"
+				;--- 上級生 ---
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長"
+				;--- 同級生 (苗字呼び捨てからさん付けへ) ---
+				CASE 31
+					;夢路まりあ
+					RESULTS '= @"夢路さん"
+				CASE 33
+					;柊るな
+					RESULTS '= @"柊さん"
+				CASE 36
+					;遠見ちか
+					RESULTS '= @"遠見さん"
+				;--- 下級生 (苗字呼び捨てからさん付け・ちゃん付けへ) ---
+				CASE 6
+					;藍乃あいか (怪我の手当て・おんぶ)
+					RESULTS '= @"あいかちゃん"
+				CASE 8
+					;丸子みさき
+					RESULTS '= @"丸子さん"
+				CASE 10
+					;木之下ゆゆ
+					RESULTS '= @"ゆゆちゃん"
+				CASE 15
+					;長町やえ
+					RESULTS '= @"長町さん"
+				CASE 23
+					;鶯木こはる
+					RESULTS '= @"鶯木さん"
+			ENDSELECT
+		CASE 27
+			;夏野ゆり (2-A / 吹奏楽部・美化委員会)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生"
+				;--- 上級生 ---
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長"
+				CASE 72
+					;あんず
+					RESULTS '= @"あんずさん"
+				;--- 同級生 ---
+				CASE 24
+					;三波なつみ
+					RESULTS '= @"なつみちゃん"
+				CASE 25
+					;八朔つゆり (大親友)
+					RESULTS '= @"つゆりちゃん"
+				CASE 26
+					;堀田さあや
+					RESULTS '= @"さあやちゃん"
+				CASE 29
+					;春風なな
+					RESULTS '= @"ななちゃん"
+				CASE 30
+					;長居ゆう
+					RESULTS '= @"ゆうちゃん"
+				;--- 下級生 (吹奏楽部後輩への呼び捨て) ---
+				CASE 1
+					;三善かなえ (吹奏楽部後輩)
+					RESULTS '= @"三善"
+				CASE 4
+					;早川きこ (吹奏楽部後輩)
+					RESULTS '= @"早川"
+			ENDSELECT
+		CASE 28
+			;星海こよい (2-A / 天文部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 上級生 ---
+				CASE 58
+					;天宮るり (天文部部長)
+					RESULTS '= @"るりちゃん部長"
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長さん"
+				CASE 70
+					;神無月ほとり (天文部副部長・親愛の愛称)
+					RESULTS '= @"月ちゃん先輩"
+				;--- 同級生 ---
+				CASE 25
+					;八朔つゆり (従姉妹)
+					RESULTS '= @"つゆりちゃん"
+				CASE 38
+					;クー・カロア
+					RESULTS '= @"クーさん"
+				;--- 下級生 ---
+				CASE 10
+					;木之下ゆゆ
+					RESULTS '= @"ゆゆちゃん"
+				CASE 11
+					;氷野くるみ
+					RESULTS '= @"くるみちゃん"
+				CASE 20
+					;藤猪しずく
+					RESULTS '= @"しずくちゃん"
+			ENDSELECT
+		CASE 29
+			;春風なな (2-A / チアリーディング部 副部長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 上級生 ---
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長さん"
+				CASE 67
+					;日滝ましろ (チア部部長・団長)
+					RESULTS '= @"団長"
+				;--- 同級生 (第1階層の「～ちゃん」から距離のある「～さん」へ) ---
+				CASE 27
+					;夏野ゆり
+					RESULTS '= @"夏野さん"
+				CASE 35
+					;梅園かな
+					RESULTS '= @"梅園さん"
+				CASE 41
+					;悠木ともこ
+					RESULTS '= @"悠木さん"
+				;--- 下級生 (第1階層の「～ちゃん」から距離のある「～さん」へ) ---
+				CASE 2
+					;北川ゆき
+					RESULTS '= @"北川さん"
+				CASE 8
+					;丸子みさき
+					RESULTS '= @"丸子さん"
+			ENDSELECT
+		CASE 30
+			;長居ゆう (2-A / 合唱部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"ダーリン"
+				;--- 上級生 ---
+				CASE 52
+					;湖南やこ (特別な先輩・「運命のひと」)
+					RESULTS '= @"湖南先輩"
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長"
+				;--- 同級生 ---
+				CASE 34
+					;桐島かいり (合唱部同級生)
+					RESULTS '= @"かいりちゃん"
+				CASE 37
+					;龍泉寺レンレン
+					RESULTS '= @"レンレンちゃん"
+				;--- 下級生 ---
+				CASE 8
+					;丸子みさき (固有あだ名「マルちゃん」・からかい対象)
+					RESULTS '= @"マルちゃん"
+				CASE 2
+					;北川ゆき
+					RESULTS '= @"ゆきちゃん"
+				CASE 11
+					;氷野くるみ
+					RESULTS '= @"くるみちゃん"
+				CASE 13
+					;羽森つばさ (合唱部後輩)
+					RESULTS '= @"つばさちゃん"
+				CASE 14
+					;花音ことり
+					RESULTS '= @"ことりちゃん"
+			ENDSELECT
+		CASE 31
+			;夢路まりあ (2-B / 帰宅部・保健委員会)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生さん"
+				;--- 上級生 ---
+				CASE 49
+					;小松ぼたん (守護聖人)
+					RESULTS '= @"小松先輩"
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長さま"
+				;--- 同級生 (唯一無二の大親友・幼馴染み) ---
+				CASE 35
+					;梅園かな (幼馴染み)
+					RESULTS '= @"梅ちゃん"
+			ENDSELECT
+		CASE 32
+			;安条まい (2-B / 帰宅部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"あんた"
+				;--- 上級生 ---
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長"
+				CASE 66
+					;曽根セイラ
+					RESULTS '= @"セイラちゃん"
+				;--- 同級生 ---
+				CASE 37
+					;龍泉寺レンレン
+					RESULTS '= @"レンレン"
+				CASE 38
+					;クー・カロア
+					RESULTS '= @"クー"
+				;--- 下級生 (最重要の妹分・名前ちゃん付け) ---
+				CASE 2
+					;北川ゆき (妹分・「ねえさん」)
+					RESULTS '= @"ゆきちゃん"
+			ENDSELECT
+		CASE 33
+			;柊るな (2-B / ラクロス部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生"
+				;--- 上級生 ---
+				CASE 45
+					;円城寺れいか
+					RESULTS '= @"円城寺のお嬢"
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"会長はん"
+				;--- 同級生 ---
+				CASE 26
+					;堀田さあや (苗字呼び捨てからちゃん付けへ)
+					RESULTS '= @"堀田ちゃん"
+				CASE 38
+					;クー・カロア (ラクロス部同級生)
+					RESULTS '= @"クー"
+				;--- 下級生 (苗字呼び捨てからちゃん付けへ) ---
+				CASE 6
+					;藍乃あいか (夏祭りの手伝い)
+					RESULTS '= @"あいかちゃん"
+			ENDSELECT
+		CASE 34
+			;桐島かいり (2-B / 合唱部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 上級生 ---
+				CASE 52
+					;湖南やこ (合唱部の恩人)
+					RESULTS '= @"湖南先輩"
+				CASE 60
+					;瀬川かえで (幼馴染み・メリメロ仲間)
+					RESULTS '= @"かえでちゃん"
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長"
+				;--- 同級生 (第1階層の「～ちゃん」から距離のある「～さん」へ) ---
+				CASE 24
+					;三波なつみ
+					RESULTS '= @"三波さん"
+				CASE 26
+					;堀田さあや
+					RESULTS '= @"堀田さん"
+				;--- 下級生 ---
+				CASE 8
+					;丸子みさき (幼馴染み・最重要愛称)
+					RESULTS '= @"マルちゃん"
+				CASE 3
+					;小野ちよ (第1階層の「～ちゃん」から距離のある「～さん」へ)
+					RESULTS '= @"小野さん"
+				CASE 17
+					;小鳩あずさ (第1階層の「～ちゃん」から距離のある「～さん」へ)
+					RESULTS '= @"小鳩さん"
+			ENDSELECT
+		CASE 35
+			;梅園かな (2-B / バレー部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生"
+				;--- 上級生 ---
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長"
+				;--- 同級生 ---
+				CASE 31
+					;夢路まりあ (幼馴染み・名前呼び捨て)
+					RESULTS '= @"まりあ"
+				CASE 26
+					;堀田さあや (バレー部盟友・ダブル部長)
+					RESULTS '= @"堀田"
+				CASE 32
+					;安条まい (2-Bクラスメイト・苗字呼び捨て)
+					RESULTS '= @"安条"
+				CASE 33
+					;柊るな (2-Bクラスメイト・苗字呼び捨て)
+					RESULTS '= @"柊"
+				CASE 34
+					;桐島かいり (2-Bクラスメイト・苗字呼び捨て)
+					RESULTS '= @"桐島"
+				CASE 36
+					;遠見ちか (2-Bクラスメイト・苗字呼び捨て)
+					RESULTS '= @"遠見"
+;--- 下級生 ---
+				CASE 19
+					;猫塚みけ (バレー部後輩・苗字呼び捨て)
+					RESULTS '= @"猫塚"
+				CASE 5
+					;桃智あすか
+					RESULTS '= @"あすかちゃん"
+			ENDSELECT
+		CASE 36
+			;遠見ちか (2-B / 演劇部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"ヘルプマン"
+				;--- 上級生 ---
+				CASE 63
+					;八雲ちづる (演劇部先輩・溺愛)
+					RESULTS '= @"ちづちゃん先輩"
+				CASE 52
+					;湖南やこ (演劇部部長)
+					RESULTS '= @"部長"
+				CASE 48
+					;四方みつる
+					RESULTS '= @"王子"
+				CASE 69
+					;神樹はじめ (神樹神社の姉)
+					RESULTS '= @"はじめお姉さん"
+				;--- 同級生 (第1階層の「～さん」から親称・あだ名へ) ---
+				CASE 31
+					;夢路まりあ
+					RESULTS '= @"まりあちゃん"
+				CASE 32
+					;安条まい
+					RESULTS '= @"まいちゃん"
+				CASE 33
+					;柊るな
+					RESULTS '= @"るなちゃん"
+				CASE 34
+					;桐島かいり
+					RESULTS '= @"かいりちゃん"
+				CASE 35
+					;梅園かな
+					RESULTS '= @"かなちゃん"
+				CASE 39
+					;冴木もも
+					RESULTS '= @"ももちゃん"
+				CASE 40
+					;夜霧はやて
+					RESULTS '= @"ギリー"
+				CASE 43
+					;砂賀みどり
+					RESULTS '= @"ドリー"
+				CASE 38
+					;クー・カロア
+					RESULTS '= @"カロアクン"
+				;--- 下級生 (特有のカタカナ呼称・親称) ---
+				CASE 15
+					;長町やえ (最重要！一貫したカタカナ呼称)
+					RESULTS '= @"ナガマチさん"
+				CASE 12
+					;神樹いちか (神樹神社の妹分仲間)
+					RESULTS '= @"いちかちゃん"
+				CASE 11
+					;氷野くるみ
+					RESULTS '= @"くるみちゃん"
+			ENDSELECT
+		CASE 37
+			;龍泉寺レンレン (2-B / 空手部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生"
+				;--- 上級生 (第1階層の「～先輩」から対等ライバル・親称へ) ---
+				CASE 56
+					;八壁ひかる (柔道部・宿敵ライバル)
+					RESULTS '= @"八壁ちゃん"
+				CASE 63
+					;八雲ちづる (演劇部・親愛)
+					RESULTS '= @"八雲ちゃん"
+				CASE 67
+					;日滝ましろ (チア部)
+					RESULTS '= @"ましろさん"
+				;--- 下級生 (第1階層の「～ちゃん」から距離のある「～さん」へ) ---
+				CASE 5
+					;桃智あすか
+					RESULTS '= @"桃智さん"
+			ENDSELECT
+		CASE 38
+			;クー・カロア (2-C / ラクロス部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生"
+				;--- 上級生 ---
+				CASE 54
+					;久坂あやめ
+					RESULTS '= @"あやめ先生"
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長サン"
+				;--- 同級生 (ラクロス部・クラスメイト等呼び捨て・あだ名) ---
+				CASE 33
+					;柊るな (ラクロス部)
+					RESULTS '= @"るな"
+				CASE 40
+					;夜霧はやて (2-Cクラスメイト)
+					RESULTS '= @"ハヤテ"
+				CASE 42
+					;榊むつみ (2-Cクラスメイト)
+					RESULTS '= @"むつみ"
+				CASE 43
+					;砂賀みどり (2-Cクラスメイト)
+					RESULTS '= @"みどり"
+				CASE 44
+					;笹芽ひよの (2-Cクラスメイト)
+					RESULTS '= @"ひよの"
+				CASE 39
+					;冴木もも (2-Cクラスメイト・固有あだ名)
+					RESULTS '= @"ももたろう"
+				CASE 26
+					;堀田さあや
+					RESULTS '= @"堀田サン"
+				;--- 下級生 (ラクロス部呼び捨て) ---
+				CASE 7
+					;高原ちあき (ラクロス部)
+					RESULTS '= @"ちあき"
+			ENDSELECT
+		CASE 39
+			;冴木もも (2-C / 美術部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生"
+				;--- 上級生 ---
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長"
+				;--- 同級生 (美術部大親友・クラスメイトあだ名) ---
+				CASE 24
+					;三波なつみ (美術部盟友・最重要愛称)
+					RESULTS '= @"なっつん"
+				CASE 43
+					;砂賀みどり (2-Cクラスメイト)
+					RESULTS '= @"みどりん"
+				;--- 下級生 (美術部後輩呼び捨て) ---
+				CASE 21
+					;雉子すみれ (美術部後輩)
+					RESULTS '= @"すみれ"
+			ENDSELECT
+		CASE 40
+			;夜霧はやて (2-C / 軽音部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 上級生 ---
+				CASE 49
+					;小松ぼたん
+					RESULTS '= @"小松さん"
+				CASE 68
+					;深鳥ふみ
+					RESULTS '= @"深鳥さん"
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長"
+				;--- 同級生 (クラスメイト・親友呼び捨て) ---
+				CASE 38
+					;クー・カロア (2-Cクラスメイト)
+					RESULTS '= @"クー"
+				CASE 44
+					;笹芽ひよの (大親友)
+					RESULTS '= @"笹芽さん"
+				CASE 33
+					;柊るな
+					RESULTS '= @"柊"
+				CASE 36
+					;遠見ちか
+					RESULTS '= @"遠見"
+				;--- 下級生 ---
+				CASE 12
+					;神樹いちか (体育委員会後輩・最重要固有あだ名)
+					RESULTS '= @"一号"
+				CASE 15
+					;長町やえ
+					RESULTS '= @"長町"
+			ENDSELECT
+		CASE 41
+			;悠木ともこ (2-C / 剣道部・生徒会書記)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生さん"
+				;--- 上級生 ---
+				CASE 50
+					;山條ぎん (剣道部部長)
+					RESULTS '= @"部長"
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"会長"
+				CASE 48
+					;四方みつる
+					RESULTS '= @"みつる先輩"
+				CASE 60
+					;瀬川かえで (旧生徒会派閥)
+					RESULTS '= @"瀬川さん"
+				;--- 下級生 ---
+				CASE 12
+					;神樹いちか (剣道部後輩・妹分仲間)
+					RESULTS '= @"いちかさん"
+			ENDSELECT
+		CASE 42
+			;榊むつみ (2-C / 陸上部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生"
+				;--- 上級生 (陸上部幹部・最重要) ---
+				CASE 57
+					;岩戸サン (陸上部部長)
+					RESULTS '= @"アネゴ"
+				CASE 48
+					;四方みつる (陸上部副部長)
+					RESULTS '= @"アニキ"
+				CASE 49
+					;小松ぼたん
+					RESULTS '= @"小松のアネゴ"
+				;--- 同級生 (特有の略称あだ名) ---
+				CASE 41
+					;悠木ともこ (クラスメイト)
+					RESULTS '= @"Missブシドー"
+				CASE 44
+					;笹芽ひよの (クラスメイト)
+					RESULTS '= @"ピヨちゃん"
+				CASE 43
+					;砂賀みどり (クラスメイト)
+					RESULTS '= @"スナちゃん"
+				CASE 38
+					;クー・カロア (クラスメイト)
+					RESULTS '= @"カロちゃん"
+				CASE 32
+					;安条まい
+					RESULTS '= @"アンちゃん"
+				;--- 下級生 ---
+				CASE 4
+					;早川きこ
+					RESULTS '= @"ぴこちゃん"
+			ENDSELECT
+		CASE 43
+			;砂賀みどり (2-C / 園芸部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 上級生 ---
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"生徒会長さん"
+				;--- 同級生 (クラスメイト愛称) ---
+				CASE 38
+					;クー・カロア (2-Cクラスメイト)
+					RESULTS '= @"クーちゃん"
+				CASE 39
+					;冴木もも (2-Cクラスメイト)
+					RESULTS '= @"ももちゃん"
+				CASE 42
+					;榊むつみ (2-Cクラスメイト)
+					RESULTS '= @"むつみちゃん"
+				;--- 下級生 (園芸部後輩・大親友) ---
+				CASE 11
+					;氷野くるみ (園芸部後輩・最重要相方)
+					RESULTS '= @"くるみちゃん"
+			ENDSELECT
+		CASE 44
+			;笹芽ひよの (2-C / 放送部・生徒会書記)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生さん"
+				;--- 上級生 ---
+				CASE 68
+					;深鳥ふみ (新聞部部長・唯一無二)
+					RESULTS '= @"部長"
+				CASE 61
+					;鶴海ひまり (生徒会長)
+					RESULTS '= @"会長さん"
+				CASE 64
+					;峰山しおん
+					RESULTS '= @"峰山さん"
+				CASE 46
+					;双葉みづき (先代書記)
+					RESULTS '= @"双葉先輩"
+				CASE 47
+					;双葉みなづき (先代書記)
+					RESULTS '= @"みなづき先輩"
+			ENDSELECT
+		CASE 45
+			;円城寺れいか (3-A / 茶道部部長・前生徒会長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 幼馴染・生徒会長 ---
+				CASE 48
+					;四方みつる (幼馴染)
+					RESULTS '= @"四方"
+				CASE 61
+					;鶴海ひまり (後任の生徒会長)
+					RESULTS '= @"ひまり"
+				;--- 同級生（呼び捨て・愛称） ---
+				CASE 46
+					;双葉みづき (前書記)
+					RESULTS '= @"みづき"
+				CASE 47
+					;双葉みなづき (前書記)
+					RESULTS '= @"みなづき"
+				CASE 49
+					;小松ぼたん
+					RESULTS '= @"ぼたん"
+				CASE 50
+					;山條ぎん
+					RESULTS '= @"山條"
+				CASE 51
+					;御影かすみ
+					RESULTS '= @"かすみ"
+				CASE 55
+					;伊藤さくら
+					RESULTS '= @"さくら"
+				CASE 59
+					;水嶌うしお
+					RESULTS '= @"うしお"
+				CASE 60
+					;瀬川かえで
+					RESULTS '= @"かえで"
+				CASE 65
+					;時国そら
+					RESULTS '= @"そら"
+				CASE 67
+					;日滝ましろ
+					RESULTS '= @"日滝さん"
+				CASE 69
+					;神樹はじめ (神樹姓重複回避)
+					RESULTS '= @"神樹さん"
+				;--- 後輩（愛称・merry-melody等） ---
+				CASE 13
+					;羽森つばさ
+					RESULTS '= @"つばさ"
+				CASE 14
+					;花音ことり
+					RESULTS '= @"ことり"
+				CASE 26
+					;堀田さあや
+					RESULTS '= @"堀田さん"
+				CASE 28
+					;星海こよい
+					RESULTS '= @"星海さん"
+				CASE 41
+					;悠木ともこ
+					RESULTS '= @"ともこ"
+				CASE 72
+					;あんず
+					RESULTS '= @"アンジー"
+			ENDSELECT
+		CASE 46
+			;双葉みづき (3-A / オカルト研究部・前生徒会書記)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生"
+				;--- 最重要（双子の妹・274回登場） ---
+				CASE 47
+					;双葉みなづき (妹への呼びかけは「みなちゃん」)
+					RESULTS '= @"みなちゃん"
+				;--- 親友・オカルト仲間・同級生 ---
+				CASE 59
+					;水嶌うしお (親友の水泳部部長・69回登場)
+					RESULTS '= @"うしお"
+				CASE 65
+					;時国そら (オカルト研究部仲間・60回登場)
+					RESULTS '= @"そら"
+				CASE 51
+					;御影かすみ (34回登場)
+					RESULTS '= @"かすみ"
+				CASE 61
+					;鶴海ひまり (現生徒会長)
+					RESULTS '= @"鶴海"
+				CASE 69
+					;神樹はじめ (神樹姓重複回避)
+					RESULTS '= @"はじめ"
+;--- 後輩 ---
+CASE 23
+					;鶯木こはる
+					RESULTS '= @"こはる"
+			ENDSELECT
+		CASE 47
+			;双葉みなづき (3-A / オカルト研究部・前生徒会書記)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 最重要（双子の姉） ---
+				CASE 46
+					;双葉みづき (姉への呼びかけは「お姉ちゃん」)
+					RESULTS '= @"お姉ちゃん"
+				;--- 固有愛称 ---
+				CASE 51
+					;御影かすみ (11回登場・固有愛称)
+					RESULTS '= @"かすみちゃん"
+				CASE 41
+					;悠木ともこ (12回登場・固有愛称)
+					RESULTS '= @"ともこちゃん"
+				CASE 56
+					;八壁ひかる (苗字呼び・原作セリフ準拠)
+					RESULTS '= @"八壁さん"
+			ENDSELECT
+		CASE 48
+			;四方みつる (3-A / 陸上部部長・生徒会副会長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 幼馴染・生徒会長 ---
+				CASE 45
+					;円城寺れいか (幼馴染・52回登場)
+					RESULTS '= @"れいか"
+				CASE 61
+					;鶴海ひまり (生徒会長・75回登場)
+					RESULTS '= @"ひまり"
+				;--- 後輩（陸上部・生徒会役員） ---
+				CASE 41
+					;悠木ともこ (生徒会役員・妹分・65回登場)
+					RESULTS '= @"ともこ"
+				CASE 42
+					;榊むつみ (陸上部後輩・60回登場)
+					RESULTS '= @"むつみ"
+				;--- 同級生・その他親愛 ---
+				CASE 49
+					;小松ぼたん (同級生・33回登場)
+					RESULTS '= @"ぼたん"
+				CASE 63
+					;八雲ちづる (27回登場)
+					RESULTS '= @"ちづるさん"
+				CASE 31
+					;夢路まりあ (名前呼びさん)
+					RESULTS '= @"まりあちゃん"
+				CASE 69
+					;神樹はじめ (神樹姓重複回避)
+					RESULTS '= @"神樹さん"
+				CASE 72
+					;あんず (呼び捨て)
+					RESULTS '= @"あんず"
+			ENDSELECT
+		CASE 49
+			;小松ぼたん (3-A / バスケットボール部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 同級生（呼び捨て・愛称） ---
+				CASE 48
+					;四方みつる (29回登場)
+					RESULTS '= @"みつる"
+				CASE 57
+					;岩戸サン (19回登場・サン呼び捨て)
+					RESULTS '= @"サン"
+				;--- 敬称（～さん） ---
+				CASE 67
+					;日滝ましろ (5回登場)
+					RESULTS '= @"日滝さん"
+				CASE 60
+					;瀬川かえで (9回登場)
+					RESULTS '= @"瀬川さん"
+				CASE 44
+					;笹芽ひよの
+					RESULTS '= @"笹芽さん"
+				CASE 3
+					;小野ちよ (お菓子をくれる後輩)
+					RESULTS '= @"小野さん"
+				CASE 11
+					;氷野くるみ
+					RESULTS '= @"氷野さん"
+				CASE 69
+					;神樹はじめ (神樹姓重複回避)
+					RESULTS '= @"はじめ"
+			ENDSELECT
+		CASE 50
+			;山條ぎん (3-A / 剣道部部長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 剣道部後輩・相棒 ---
+				CASE 41
+					;悠木ともこ (剣道部副部長・18回登場)
+					RESULTS '= @"トモ"
+				;--- 同級生・その他 ---
+				CASE 52
+					;湖南やこ (原作セリフ準拠)
+					RESULTS '= @"湖南ちゃん"
+				CASE 12
+					;神樹いちか (神樹姓重複回避)
+					RESULTS '= @"イチ"
+CASE 72
+					;あんず
+					RESULTS '= @"アンジー"
+			ENDSELECT
+		CASE 51
+			;御影かすみ (3-A / 料理研究部部長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生さん"
+				;--- 双子（象徴的呼称） ---
+				CASE 46
+					;双葉みづき (双子屋さん)
+					RESULTS '= @"双子屋さん"
+				CASE 47
+					;双葉みなづき (双子屋さん)
+					RESULTS '= @"双子屋さん"
+				;--- 特別な後輩（ごく稀な愛称） ---
+				CASE 23
+					;鶯木こはる (普段はこはる屋さん、重大な場面でのみ「こはるちゃん」)
+					RESULTS '= @"こはる屋さん"
+			ENDSELECT
+		CASE 52
+			;湖南やこ (3-A / 演劇部部長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"あんた"
+				;--- 演劇部後輩（象徴的呼称） ---
+				CASE 36
+					;遠見ちか (演劇部後輩・象徴的愛称)
+					RESULTS '= @"トミ子"
+				;--- 同級生 ---
+				CASE 63
+					;八雲ちづる (親しい同級生・78回登場)
+					RESULTS '= @"ちづる"
+				CASE 38
+					;クー・カロア (外国人名)
+					RESULTS '= @"カロアさん"
+				CASE 12
+					;神樹いちか (神樹姓重複回避)
+					RESULTS '= @"神樹さん"
+				CASE 69
+					;神樹はじめ (神樹姓重複回避)
+					RESULTS '= @"はじめ"
+				CASE 72
+					;あんず
+					RESULTS '= @"アンジー"
+			ENDSELECT
+		CASE 53
+			;花丘まり (3-B / テニス部部長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- テニス部後輩（愛称） ---
+				CASE 18
+					;熊沢ひめの (テニス部後輩)
+					RESULTS '= @"ひめのさん"
+				CASE 17
+					;小鳩あずさ (テニス部後輩)
+					RESULTS '= @"あずささん"
+				CASE 36
+					;遠見ちか
+					RESULTS '= @"ちかさん"
+				;--- お嬢様・後輩への「～様」 ---
+CASE 31
+					;夢路まりあ
+					RESULTS '= @"まりあさん"
+;--- 幼馴染・同級生 ---
+				CASE 48
+					;四方みつる (王子様)
+					RESULTS '= @"みつるさん"
+			ENDSELECT
+		CASE 54
+			;久坂あやめ (3-B / 生物部部長・「魔王」)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 最重要幼馴染（40回登場！） ---
+				CASE 56
+					;八壁ひかる (最愛の幼馴染！)
+					RESULTS '= @"ひかるちゃん"
+				;--- 特別愛称・同級生・後輩 ---
+				CASE 57
+					;岩戸サン (8回登場)
+					RESULTS '= @"岩戸さん"
+				CASE 16
+					;大虎いさみ
+					RESULTS '= @"大虎さん"
+CASE 38
+					;クー・カロア (外国人名)
+					RESULTS '= @"カロアさん"
+				CASE 69
+					;神樹はじめ (神樹姓重複回避)
+					RESULTS '= @"神樹さん"
+			ENDSELECT
+		CASE 55
+			;伊藤さくら (3-B / 園芸部・美化委員)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生さん"
+				;--- 崇拝対象 ---
+				CASE 45
+					;円城寺れいか (フォロワーとして絶対崇拝)
+					RESULTS '= @"陛下"
+				;--- 春秋コンビ・最重要親友（原作165回すべて「かえでさん」） ---
+				CASE 60
+					;瀬川かえで (春秋コンビ親友・絶対敬称「かえでさん」)
+					RESULTS '= @"かえでさん"
+				;--- 生徒会長・同級生 ---
+				CASE 61
+					;鶴海ひまり
+					RESULTS '= @"鶴海さん"
+				CASE 69
+					;神樹はじめ (神樹姓重複回避)
+					RESULTS '= @"神樹さん"
+				CASE 72
+					;あんず (35回登場)
+					RESULTS '= @"あんずさん"
+			ENDSELECT
+		CASE 56
+			;八壁ひかる (3-B / 柔道部部長・生徒会会計)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生"
+				;--- 最重要幼馴染（72回登場・絶対的呼び捨て） ---
+				CASE 54
+					;久坂あやめ (幼馴染！「あやめ」)
+					RESULTS '= @"あやめ"
+				;--- 柔道部後輩・ライバル ---
+				CASE 16
+					;大虎いさみ (後輩・30回登場)
+					RESULTS '= @"大虎"
+				CASE 37
+					;龍泉寺レンレン (宿敵ライバル呼び捨て)
+					RESULTS '= @"龍泉寺"
+				CASE 12
+					;神樹いちか (神樹姓重複回避)
+					RESULTS '= @"神樹"
+			ENDSELECT
+		CASE 57
+			;岩戸サン (3-B / 陸上部部長・砲丸投)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 陸上部（公式設定明記） ---
+				CASE 48
+					;四方みつる (副部長)
+					RESULTS '= @"みぃくん"
+			ENDSELECT
+		CASE 58
+			;天宮るり (3-B / 天文部部長 / 宇宙人観測者)
+			SELECTCASE AI
+				;--- 主人公 (基本:「転校生のひと」/理屈呼び:「弟のひと」/素:「転校生くん」) ---
+				CASE 0
+					RESULTS '= @"転校生のひと"
+				;--- 最重要親友・幼馴染（ほとりのひと / 素:ほとりちゃん） ---
+				CASE 70
+					;神無月ほとり (最愛の幼馴染・副部長)
+					RESULTS '= @"ほとりのひと"
+				;--- 天文部・部活仲間 ---
+				CASE 28
+					;星海こよい (天文部後輩・27回登場)
+					RESULTS '= @"こよいのひと"
+				CASE 30
+					;長居ゆう (夜空の一等星)
+					RESULTS '= @"ゆうのひと"
+				;--- 生徒会長 ---
+				CASE 61
+					;鶴海ひまり (生徒会長のひと・11回登場)
+					RESULTS '= @"生徒会長のひと"
+				;--- 親しい後輩・友人 ---
+				CASE 6
+					;藍乃あいか (23回登場)
+					RESULTS '= @"あいかのひと"
+				CASE 12
+					;神樹いちか (10回登場)
+					RESULTS '= @"いちかのひと"
+				CASE 25
+					;八朔つゆり
+					RESULTS '= @"つゆりのひと"
+				;--- 固有命名呼称（scenarios完全抽出） ---
+				CASE 10
+					;木之下ゆゆ (文芸部)
+					RESULTS '= @"ゆゆゆのひと"
+CASE 68
+					;深鳥ふみ (新聞部のひと)
+					RESULTS '= @"新聞部のひと"
+			ENDSELECT
+		CASE 59
+			;水嶌うしお (3-B / 水泳部部長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 最重要親友（138回登場・ちゃん付け！） ---
+				CASE 46
+					;双葉みづき (親友)
+					RESULTS '= @"みづきちゃん"
+				;--- 水泳部相棒・後輩・親しい友人 ---
+				CASE 71
+					;棗ひびき (水泳部相棒・69回登場)
+					RESULTS '= @"ひびきちゃん"
+				CASE 22
+					;鯱いかり (水泳部後輩・32回登場)
+					RESULTS '= @"いかりちゃん"
+				CASE 65
+					;時国そら (14回登場)
+					RESULTS '= @"そらちゃん"
+				CASE 61
+					;鶴海ひまり (3回登場)
+					RESULTS '= @"ひまりちゃん"
+				CASE 50
+					;山條ぎん
+					RESULTS '= @"ぎんちゃん"
+				CASE 51
+					;御影かすみ
+					RESULTS '= @"かすみちゃん"
+				CASE 60
+					;瀬川かえで (敬称)
+					RESULTS '= @"瀬川さん"
+			ENDSELECT
+		CASE 60
+			;瀬川かえで (3-B / 弓道部部長・選挙管理委員長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生"
+				;--- 崇拝対象 ---
+				CASE 45
+					;円城寺れいか (絶対崇拝フォロワー)
+					RESULTS '= @"れいか様"
+				;--- 最重要親友フォロワー（251回登場・さん付け！） ---
+				CASE 55
+					;伊藤さくら (親友)
+					RESULTS '= @"さくらさん"
+				;--- 特別愛称・同級生 ---
+				CASE 56
+					;八壁ひかる (3回登場)
+					RESULTS '= @"ひかるくん"
+				CASE 57
+					;岩戸サン (5回登場)
+					RESULTS '= @"岩戸さん"
+				CASE 12
+					;神樹いちか (神樹姓重複回避)
+					RESULTS '= @"いちか"
+				CASE 69
+					;神樹はじめ (神樹姓重複回避)
+					RESULTS '= @"はじめ"
+			ENDSELECT
+		CASE 61
+			;鶴海ひまり (3-B / 現生徒会長・合唱部 / 渾名付けが趣味！)
+			SELECTCASE AI
+				;--- 主人公 (渾名「下僕くん」原作230回登場！) ---
+				CASE 0
+					RESULTS '= @"下僕くん"
+				;--- 敬愛する前会長（「陛下」原作91回登場・最重要固有呼称！） ---
+				CASE 45
+					;円城寺れいか (敬愛する前会長・君主「陛下」)
+					RESULTS '= @"陛下"
+				;--- 生徒会長の固有あだ名（公式設定・scenarios完全抽出） ---
+				CASE 41
+					;悠木ともこ (剣道部・110回登場！)
+					RESULTS '= @"ユッキー"
+				CASE 48
+					;四方みつる (生徒会副会長・王子様・105回登場！)
+					RESULTS '= @"ミッチー"
+				CASE 24
+					;三波なつみ (演劇部・34回登場！)
+					RESULTS '= @"みなみん"
+				CASE 25
+					;八朔つゆり (大奥つゆりん)
+					RESULTS '= @"つゆりん"
+				CASE 50
+					;山條ぎん
+					RESULTS '= @"ぎんぎん"
+				CASE 56
+					;八壁ひかる (柔道部)
+					RESULTS '= @"ひかるんるん"
+				CASE 62
+					;黒森すず (軽音部・16回登場！)
+					RESULTS '= @"クロちゃん"
+				CASE 67
+					;日滝ましろ (新聞部・運動部・8回登場！)
+					RESULTS '= @"ましろん"
+				CASE 72
+					;あんず (大親友愛称！17回登場)
+					RESULTS '= @"アンジー"
+				;--- 親しい友人・後輩への愛称 ---
+				CASE 6
+					;藍乃あいか (合唱部相棒・168回登場！)
+					RESULTS '= @"あいかちゃん"
+				CASE 10
+					;木之下ゆゆ (文芸部・27回登場！)
+					RESULTS '= @"ゆゆちゃん"
+				CASE 40
+					;夜霧はやて (5回登場！)
+					RESULTS '= @"はやてちゃん"
+				CASE 51
+					;御影かすみ (4回登場！)
+					RESULTS '= @"かすみちゃん"
+				CASE 53
+					;花丘まり (50回登場！)
+					RESULTS '= @"まりちゃん"
+				CASE 54
+					;久坂あやめ (80回登場！)
+					RESULTS '= @"あやめちゃん"
+				CASE 55
+					;伊藤さくら (5回登場！)
+					RESULTS '= @"さくらちゃん"
+				CASE 60
+					;瀬川かえで (30回登場！)
+					RESULTS '= @"かえでちゃん"
+				CASE 66
+					;曽根セイラ
+					RESULTS '= @"セイラちゃん"
+			ENDSELECT
+		CASE 62
+			;黒森すず (3-B / 軽音部ベース担当・部長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"キミ"
+				;--- 軽音部仲間・固有愛称（公式設定明記） ---
+				CASE 9
+					;月永るか (136回登場)
+					RESULTS '= @"ルカ"
+				CASE 20
+					;藤猪しずく (公式設定)
+					RESULTS '= @"シズ"
+				CASE 66
+					;曽根セイラ (公式設定)
+					RESULTS '= @"セイ"
+				;--- ボクの天使（36回登場！） ---
+				CASE 72
+					;あんず (「ボクの天使！アンジーじゃなくてあんずちゃん！」36回登場！)
+					RESULTS '= @"あんずちゃん"
+				;--- 神樹姉妹 ---
+CASE 69
+					;神樹はじめ (神樹姓重複回避)
+					RESULTS '= @"はじめ"
+			ENDSELECT
+		CASE 63
+			;八雲ちづる (3-B / 美化委員・合唱部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 最重要片想い（151回登場・「王子様」） ---
+				CASE 48
+					;四方みつる (王子様)
+					RESULTS '= @"みつるちゃん"
+				;--- 最重要親友・悪友（264回登場！） ---
+				CASE 52
+					;湖南やこ (悪友親友！)
+					RESULTS '= @"やこちゃん"
+				;--- 演劇部後輩（175回登場！） ---
+				CASE 36
+					;遠見ちか (後輩！)
+					RESULTS '= @"ちかちゃん"
+				;--- 呼び捨て同級生・愛称 ---
+				CASE 57
+					;岩戸サン
+					RESULTS '= @"サン"
+				CASE 62
+					;黒森すず
+					RESULTS '= @"黒森ちゃん"
+				CASE 66
+					;曽根セイラ
+					RESULTS '= @"セイラちゃん"
+				CASE 6
+					;藍乃あいか
+					RESULTS '= @"藍乃さん"
+				CASE 12
+					;神樹いちか (神樹姓重複回避)
+					RESULTS '= @"いちか"
+CASE 72
+					;あんず (27回登場！)
+					RESULTS '= @"あんずちゃん"
+			ENDSELECT
+		CASE 64
+			;峰山しおん (3-C / 華道家元令嬢・図書委員)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"少年"
+				;--- 文芸部後輩・足長おじさん後継者 (46回登場！) ---
+				CASE 6
+					;藍乃あいか (溺愛する後輩)
+					RESULTS '= @"あいかくん"
+				;--- 演劇部後輩 ---
+				CASE 8
+					;桐山ゆゆ (文通後輩・6回登場)
+					RESULTS '= @"ゆゆくん"
+			ENDSELECT
+		CASE 65
+			;時国そら (3-C / オカルト研究部・天文部部長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 親友・双葉姉妹 (ちゃん付け！) ---
+				CASE 46
+					;双葉みづき (親友・14回登場)
+					RESULTS '= @"みづきちゃん"
+				CASE 47
+					;双葉みなづき (親友・37回登場)
+					RESULTS '= @"みなづきちゃん"
+				;--- オカルト崇拝 ---
+				CASE 69
+					;神樹はじめ (生き神さま・26回登場！)
+					RESULTS '= @"神樹さん"
+			ENDSELECT
+		CASE 66
+			;曽根セイラ (3-C / 軽音部ギターボーカル)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生ちゃん"
+				;--- 最愛の親友 (151回登場！) ---
+				CASE 62
+					;黒森すず (最愛のクロちゃん！)
+					RESULTS '= @"クロちゃん"
+				;--- 軽音部仲間 (カタカナ愛称) ---
+				CASE 9
+					;樋山るか (軽音部・26回登場)
+					RESULTS '= @"ルカちゃん"
+				CASE 20
+					;藤猪しずく (軽音部・20回登場)
+					RESULTS '= @"シズちゃん"
+				;--- 固有愛称 ---
+				CASE 35
+					;梅園かな (5回登場)
+					RESULTS '= @"梅ちゃん"
+				CASE 3
+					;三善かなえ (3回登場)
+					RESULTS '= @"みよちゃん"
+			ENDSELECT
+		CASE 67
+			;日滝ましろ (3-C / チアリーディング部部長・科学部)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- チア部部員 (団長からの団員呼び・圧倒的！) ---
+				CASE 29
+					;春風なな (チア部相棒・111回登場！)
+					RESULTS '= @"春風団員"
+				CASE 14
+					;花音ことり (チア部部員・51回登場！)
+					RESULTS '= @"花音団員"
+				;--- 固有ちゃん付け ---
+				CASE 37
+					;龍泉寺レンレン
+					RESULTS '= @"レンレンちゃん"
+			ENDSELECT
+		CASE 68
+			;深鳥ふみ (3-C / 新聞部部長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生"
+				;--- 新聞部最愛の相棒 (呼び捨て・195回登場！) ---
+				CASE 44
+					;笹芽ひよの (相棒)
+					RESULTS '= @"ひよの"
+				;--- 敬愛する元部長 (43回登場！) ---
+				CASE 64
+					;峰山しおん (しおん部長)
+					RESULTS '= @"しおん部長"
+				;--- 正義の味方 ---
+				CASE 40
+					;夜霧はやて (40回登場)
+					RESULTS '= @"はやてちゃん"
+				;--- 生徒会長 ---
+				CASE 61
+					;鶴海ひまり
+					RESULTS '= @"生徒会長"
+			ENDSELECT
+		CASE 69
+			;神樹はじめ (3-C / 弓道部・美化委員)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 実妹 (呼び捨て・233回登場！) ---
+				CASE 12
+					;神樹いちか (実妹)
+					RESULTS '= @"いちか"
+				;--- 幼馴染親友 (140回登場！) ---
+				CASE 61
+					;鶴海ひまり (ひ～ちゃん)
+					RESULTS '= @"ひ～ちゃん"
+			ENDSELECT
+		CASE 70
+			;神無月ほとり (3-C / 陸上部・走高跳・図書委員)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 陸上部親友 (217回以上登場！) ---
+				CASE 28
+					;星海こよい (相棒)
+					RESULTS '= @"星ちゃん"
+				;--- 幼馴染 (呼び捨て・110回以上登場！) ---
+				CASE 58
+					;天宮るり (呼び捨て)
+					RESULTS '= @"るり"
+			ENDSELECT
+		CASE 71
+			;棗ひびき (3-C / 水泳部部長)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"転校生くん"
+				;--- 水泳部相棒 (128回登場！) ---
+				CASE 22
+					;鯱いかり (相棒)
+					RESULTS '= @"しゃっちん"
+				;--- 水泳仲間 (94回登場！) ---
+				CASE 59
+					;水嶌うしお (金魚ちん)
+					RESULTS '= @"金魚ちん"
+				;--- 敬愛する同級生部長 (22回登場！) ---
+				CASE 53
+					;花丘まり (まり姐さん)
+					RESULTS '= @"まり姐さん"
+				;--- 水泳講座・固有ちん付け ---
+				CASE 18
+					;熊沢ひめの (13回登場)
+					RESULTS '= @"熊沢ちん"
+				CASE 8
+					;桐山ゆゆ (9回登場)
+					RESULTS '= @"ダニエルちん"
+				CASE 49
+					;小松ぼたん (8回登場)
+					RESULTS '= @"こまっちん"
+				CASE 65
+					;時国そら (7回登場)
+					RESULTS '= @"とっき～"
+				CASE 7
+					;木之下ゆの (7回登場)
+					RESULTS '= @"木之下ちん"
+				CASE 19
+					;猫塚みけ (4回登場)
+					RESULTS '= @"猫塚ちん"
+				CASE 45
+					;円城寺れいか (4回登場)
+					RESULTS '= @"れいかちん"
+				;--- 会長ちゃん・ぎんちゃん ---
+				CASE 61
+					;鶴海ひまり (5回登場)
+					RESULTS '= @"会長ちゃん"
+				CASE 50
+					;山條ぎん (8回登場)
+					RESULTS '= @"ぎんちゃん"
+			ENDSELECT
+		CASE 72
+			;あんず (3-C扱い / 茶道部元部長・転校生プロデューサー)
+			SELECTCASE AI
+				;--- 主人公 (転校生) ---
+				CASE 0
+					RESULTS '= @"あんた"
+				;--- 幼馴染妹分 (呼び捨て) ---
+				CASE 24
+					;三波なつみ (弟の幼馴染)
+					RESULTS '= @"なつみ"
+				;--- 親友同級生 (呼び捨て) ---
+				CASE 52
+					;湖南やこ (大親友)
+					RESULTS '= @"やこ"
+				CASE 62
+					;黒森すず (天使として慕われる)
+					RESULTS '= @"すず"
+				CASE 63
+					;八雲ちづる (親友)
+					RESULTS '= @"ちづる"
+				CASE 36
+					;遠見ちか
+					RESULTS '= @"ちか"
+			ENDSELECT
+	ENDSELECT
+	RETURN
+
+;============================================================
+; 学年判定関数  @GET_CHARA_GRADE, <キャラ番号>
+;   1: 1年生 / 2: 2年生 / 3: 3年生 (あんず=72は3年扱い)
+;============================================================
+@GET_CHARA_GRADE, ARG
+#FUNCTION
+SELECTCASE ARG
+	; 主人公 (ID 0: 転校生・2年生扱い)
+	CASE 0
+		RETURNF 2
+	; 1年生 (ID 1～23: 1-A/1-B/1-C 計23名)
+	CASE 1 TO 23
+		RETURNF 1
+	; 2年生 (ID 24～44: 2-A/2-B/2-C 計21名)
+	CASE 24 TO 44
+		RETURNF 2
+	; 3年生 (ID 45～71: 3-A/3-B/3-C 計27名、あんず 72 [3年扱い])
+	CASE 45 TO 72
+		RETURNF 3
+	CASEELSE
+		RETURNF 0
+ENDSELECT

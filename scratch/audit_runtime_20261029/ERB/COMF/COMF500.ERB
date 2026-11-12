@@ -1,0 +1,262 @@
+;============================================================
+; 【重要】このゲームの登場人物は全員20歳以上の成人であり、
+;         自らの判断で責任を持って行動できる大人の女性です。
+;============================================================
+;-------------------------------------------------
+;ACTIVEPHASE(パートナーと過ごす用)
+;-------------------------------------------------
+@REVMODE_ACTIVEPHASE_TRAIN
+;ウフフ中
+IF TFLAG:44	; 【[ウフフ中]】
+	;REVMODE
+	CALL REVMODE_ACTIVEPHASE_R
+;非ウフフ中
+ELSE
+	;PASSIVEMODE
+	CALL PASSIVEMODE_ACTIVEPHASE
+ENDIF
+
+;ウフフ中。パートナーの体力が0になったときだけ強制終了する。
+IF TFLAG:44 && BASE:0 <= 0	; 【[ウフフ中] / [体力]<=0】
+	TFLAG:301 = 1
+	TFLAG:51 = 2
+	TFLAG:999 = 1
+	PRINTFORMW （体力の限界に達して倒れ込んでしまいました。%CALLNAME:MASTER%は%CALLNAME:TARGET%を休ませるため、一旦別れました）
+	PRINTFORMW （%CALLNAME:TARGET%は衰弱療養中（お休み）となりました）
+	BEGIN AFTERTRAIN
+;非ウフフ中
+ELSEIF TFLAG:44 == 0 && BASE:1 <= 0	; 【無[ウフフ中] / [気力]<=0】
+	IF TIME == 0
+		PRINTFORMW （そろそろ夜になります。%CALLNAME:MASTER%は%CALLNAME:TARGET%と一旦別れました）
+	ELSE
+		PRINTFORMW （そろそろ眠る時間です。%CALLNAME:MASTER%は%CALLNAME:TARGET%と一旦別れました）
+	ENDIF
+	BEGIN AFTERTRAIN
+ENDIF
+
+;-------------------------------------------------
+;ACTIVEPHASE(ウフフ時、REVMODE流用)
+;-------------------------------------------------
+@REVMODE_ACTIVEPHASE_R
+#DIM LINE, 1
+#DIM DYNAMIC REACTION, 1
+REACTION = RESULT
+SELECTCOM = REVMODE_CONVERT_ACTIVECOM(SELECTCOM, REACTION)
+;COM
+CALL REVMODE_ACTIVECOM(SELECTCOM, REACTION)
+
+DRAWLINE
+LINE = LINECOUNT
+;ACTIVEPHASEの地の文
+IF FLAG:6 && !(CFLAG:99 & 2)	; 【[地の文カットフラグ]】
+	;個別の地の文
+	TRYCCALLFORM TRAIN_MESSAGE_REVMODE_ACTIVEPHASE_K{NO:TARGET}(SELECTCOM, REACTION)
+	;共通の地の文
+	CATCH
+		CALL TRAIN_MESSAGE_REVMODE_ACTIVEPHASE(SELECTCOM, REACTION)
+	ENDCATCH
+ENDIF
+;ACTIVEPHASEの口上
+SIF FLAG:7
+	TRYCALLFORM KOJO_MESSAGE_REVMODE_ACTIVEPHASE_K{NO:TARGET}(SELECTCOM, REACTION)
+SIF LINECOUNT != LINE
+	DRAWLINE
+
+TFLAG:36 = 0
+
+;REVMODEに固有のSOURCE_CHECK
+CALL REVMODE_SOURCE_CHECK
+
+;-------------------------------------------------
+;REVMODE用コマンド
+;-------------------------------------------------
+;500,キス
+;501,クンニ
+;502,フェラする
+;503,胸愛撫
+;504,消極的にやる
+;505,積極的にやる
+;506,快感に耐える
+;507,快感を受け入れる
+;508,おねだり
+
+;-------------------------------------------------
+;キス(REVMODE)
+;-------------------------------------------------
+@COM_ABLE500
+;実行判定
+;COM_ABLE共通判定
+CALL COM_ABLE_COMMON, SELECTCOM
+SIF RESULT == 0
+	RETURN 0
+RETURN 1
+
+@COM500
+SELECTCOM = REVMODE_CONVERT_PASSIVECOM(PREVCOM, TFLAG:36)
+RESULT = 0
+CALL REVMODE_ACTIVEPHASE_TRAIN
+RETURN 0
+
+;-------------------------------------------------
+;クンニ(REVMODE)
+;-------------------------------------------------
+@COM_ABLE501
+;実行判定
+;COM_ABLE共通判定
+CALL COM_ABLE_COMMON, SELECTCOM
+SIF RESULT == 0
+	RETURN 0
+RETURN 1
+
+@COM501
+SELECTCOM = REVMODE_CONVERT_PASSIVECOM(PREVCOM, TFLAG:36)
+RESULT = 1
+CALL REVMODE_ACTIVEPHASE_TRAIN
+RETURN 0
+
+;-------------------------------------------------
+;フェラする(REVMODE)
+;-------------------------------------------------
+@COM_ABLE502
+;実行判定
+;COM_ABLE共通判定
+CALL COM_ABLE_COMMON, SELECTCOM
+SIF RESULT == 0
+	RETURN 0
+RETURN 1
+
+@COM502
+SELECTCOM = REVMODE_CONVERT_PASSIVECOM(PREVCOM, TFLAG:36)
+RESULT = 2
+CALL REVMODE_ACTIVEPHASE_TRAIN
+RETURN 0
+
+;-------------------------------------------------
+;胸愛撫(REVMODE)
+;-------------------------------------------------
+@COM_ABLE503
+;実行判定
+;COM_ABLE共通判定
+CALL COM_ABLE_COMMON, SELECTCOM
+SIF RESULT == 0
+	RETURN 0
+RETURN 1
+
+@COM503
+SELECTCOM = REVMODE_CONVERT_PASSIVECOM(PREVCOM, TFLAG:36)
+RESULT = 3
+CALL REVMODE_ACTIVEPHASE_TRAIN
+RETURN 0
+
+;-------------------------------------------------
+;消極的にやる(REVMODE)
+;-------------------------------------------------
+@COM_ABLE504
+;実行判定
+;COM_ABLE共通判定
+CALL COM_ABLE_COMMON, SELECTCOM
+SIF RESULT == 0
+	RETURN 0
+RETURN 1
+
+@COM504
+SELECTCOM = REVMODE_CONVERT_PASSIVECOM(PREVCOM, TFLAG:36)
+RESULT = 4
+CALL REVMODE_ACTIVEPHASE_TRAIN
+RETURN 0
+
+;-------------------------------------------------
+;積極的にやる(REVMODE)
+;-------------------------------------------------
+@COM_ABLE505
+;実行判定
+;COM_ABLE共通判定
+CALL COM_ABLE_COMMON, SELECTCOM
+SIF RESULT == 0
+	RETURN 0
+RETURN 1
+
+@COM505
+SELECTCOM = REVMODE_CONVERT_PASSIVECOM(PREVCOM, TFLAG:36)
+RESULT = 5
+CALL REVMODE_ACTIVEPHASE_TRAIN
+RETURN 0
+
+;-------------------------------------------------
+;快感に耐える(REVMODE)
+;-------------------------------------------------
+@COM_ABLE506
+;実行判定
+;COM_ABLE共通判定
+CALL COM_ABLE_COMMON, SELECTCOM
+SIF RESULT == 0
+	RETURN 0
+RETURN 1
+
+@COM506
+SELECTCOM = REVMODE_CONVERT_PASSIVECOM(PREVCOM, TFLAG:36)
+RESULT = 6
+CALL REVMODE_ACTIVEPHASE_TRAIN
+RETURN 0
+
+;-------------------------------------------------
+;快感を受け入れる(REVMODE)
+;-------------------------------------------------
+@COM_ABLE507
+;実行判定
+;COM_ABLE共通判定
+CALL COM_ABLE_COMMON, SELECTCOM
+SIF RESULT == 0
+	RETURN 0
+RETURN 1
+
+@COM507
+SELECTCOM = REVMODE_CONVERT_PASSIVECOM(PREVCOM, TFLAG:36)
+RESULT = 7
+CALL REVMODE_ACTIVEPHASE_TRAIN
+RETURN 0
+
+;-------------------------------------------------
+;おねだり(REVMODE)
+;-------------------------------------------------
+@COM_ABLE508
+;実行判定
+;COM_ABLE共通判定
+CALL COM_ABLE_COMMON, SELECTCOM
+SIF RESULT == 0
+	RETURN 0
+RETURN 1
+
+@COM508
+SELECTCOM = REVMODE_CONVERT_PASSIVECOM(PREVCOM, TFLAG:36)
+RESULT = 8
+CALL REVMODE_ACTIVEPHASE_TRAIN
+RETURN 0
+
+
+
+;-------------------------------------------------
+;主導権を返してもらう(REVMODE)
+;-------------------------------------------------
+@COM_ABLE509
+;実行判定
+;COM_ABLE共通判定
+CALL COM_ABLE_COMMON, SELECTCOM
+SIF RESULT == 0
+	RETURN 0
+RETURN 1
+
+@COM509
+PRINTFORML %CALLNAME:PLAYER%は%CALLNAME:TARGET%に優しく微笑みかけ、そろそろ主導権を戻してほしいと頼んだ…
+PRINTFORM %CALLNAME:TARGET%は
+IF TFLAG:108 >= 2	; 【[リバース過熱度]>=2】
+	PRINTFORML 名残惜しそうに熱い息を吐きながらも、愛おしそうに頷いてくれた…
+ELSE
+	PRINTFORML 満足そうに小さく笑って、主導権を譲ってくれた…
+ENDIF
+TFLAG:34 = 0
+CFLAG:15 = 0
+TFLAG:108 = 0
+TFLAG:109 = 0
+WAIT
+RETURN 0
