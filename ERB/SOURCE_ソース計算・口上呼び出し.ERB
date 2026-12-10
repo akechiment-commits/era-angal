@@ -175,7 +175,7 @@ ENDIF
 ;-------------------------------------------------
 ;フラグ追加とか面倒なので力技
 ;喪失の可能性のあるコマンドを実行すれば喪失
-IF (SELECTCOM == 20 || SELECTCOM == 21 || SELECTCOM == 24 || SELECTCOM == 25 || SELECTCOM == 34 || SELECTCOM == 88 || SELECTCOM == 120 || SELECTCOM == 121 || SELECTCOM == 122 || SELECTCOM == 123 || SELECTCOM == 124 || SELECTCOM == 363 || SELECTCOM == 365 || SELECTCOM == 366 || SELECTCOM == 280 || SELECTCOM == 281 || SELECTCOM == 282 || SELECTCOM == 283 || SELECTCOM == 284) && TALENT:PLAYER:154	; 【PLAYER:[童貞] / コマンド:[正常位] / コマンド:[後背位] / コマンド:[対面座位] / コマンド:[背面座位] / コマンド:[騎乗位] / コマンド:[コマンド88] / コマンド:[キス正常位] / コマンド:[キス後背位] / コマンド:[キス対面座位] / コマンド:[キス背面座位] / コマンド:[キス騎乗位] / コマンド:[着衣挿入] / コマンド:[着衣後背位] / コマンド:[着衣騎乗位] / コマンド:[口上独自ウフフ1] / コマンド:[口上独自ウフフ2] / コマンド:[口上独自ウフフ3] / コマンド:[口上独自ウフフ4] / コマンド:[口上独自ウフフ5]】
+IF (SELECTCOM == 20 || SELECTCOM == 21 || SELECTCOM == 24 || SELECTCOM == 25 || SELECTCOM == 34 || SELECTCOM == 88 || SELECTCOM == 120 || SELECTCOM == 121 || SELECTCOM == 122 || SELECTCOM == 123 || SELECTCOM == 124 || SELECTCOM == 363 || SELECTCOM == 365 || SELECTCOM == 366 || ((SELECTCOM >= 280 && SELECTCOM <= 284) && TFLAG:19)) && TALENT:PLAYER:154	; 【PLAYER:[童貞] / コマンド:[正常位] / コマンド:[後背位] / コマンド:[対面座位] / コマンド:[背面座位] / コマンド:[騎乗位] / コマンド:[コマンド88] / コマンド:[キス正常位] / コマンド:[キス後背位] / コマンド:[キス対面座位] / コマンド:[キス背面座位] / コマンド:[キス騎乗位] / コマンド:[着衣挿入] / コマンド:[着衣後背位] / コマンド:[着衣騎乗位] / コマンド:[口上独自ウフフ1..5(挿入時)]】
 	PRINTFORMW %CALLNAME:PLAYER%は童貞を失った
 	TALENT:PLAYER:154 = 2
 	;一部の反感に関係するソースを半減
@@ -196,6 +196,16 @@ REND
 ;気絶中（意識喪失）専用ソース補正処理
 SIF TARGET >= 0 && TFLAG:899	; 【[気絶継続中]】
 	CALL FAINT_SOURCE_ADJUST
+
+;狂気時のソース補正処理（気絶中は気絶側の補正を優先）
+;【親愛】を得ていれば昇華した狂気（良性の補正）、そうでなければ乱高下する狂気（ペナルティあり）
+IF TARGET >= 0 && TALENT:TARGET:123 && TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【TARGET:[狂気] / 無[気絶継続中] / TARGET:[体力]>0】
+	IF TALENT:TARGET:88	; 【TARGET:[親愛]】
+		CALL PASSION_SOURCE_ADJUST
+	ELSE
+		CALL MADNESS_SOURCE_ADJUST
+	ENDIF
+ENDIF
 
 ;=============================================================================
 ;ソース計算(快楽系)
@@ -300,10 +310,9 @@ ENDIF
 IF TFLAG:712 == 1	; 【[射精反応フック]==1】
 	TFLAG:712 = 0
 	IF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		RESULT = 0
 		IF CFLAG:TARGET:2 <= -100
 			TRYCALLFORM KOJO_HATED_SHOOT_K{NO:TARGET}
-		ELSE
-			RESULT = 0
 		ENDIF
 		IF RESULT == 0
 			IF TFLAG:703 == 1 || TFLAG:703 == 2	; 【[射精箇所]==1 / [射精箇所]==2】
@@ -323,10 +332,9 @@ ENDIF
 CALL TARGET_EJAC_CHECK
 IF TFLAG:10	; 【[対象射精]】
 	IF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		RESULT = 0
 		IF CFLAG:TARGET:2 <= -100
 			TRYCALLFORM KOJO_HATED_SHOOT_K{NO:TARGET}
-		ELSE
-			RESULT = 0
 		ENDIF
 		SIF RESULT == 0
 			TRYCALLFORM CHAR_FUTA_EJAC_{NO:TARGET}
@@ -339,10 +347,9 @@ ENDIF
 CALL TARGET_MILK_CHECK
 IF TFLAG:11	; 【[噴乳]】
 	IF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		RESULT = 0
 		IF CFLAG:TARGET:2 <= -100
 			TRYCALLFORM KOJO_HATED_MILK_K{NO:TARGET}
-		ELSE
-			RESULT = 0
 		ENDIF
 		SIF RESULT == 0
 			TRYCALLFORM CHAR_MILK_{NO:TARGET}
@@ -518,7 +525,7 @@ ENDIF
 ;消費量が高すぎる場合の軽減措置
 ;400を超えた分は25%OFF
 SIF D >= 400
-	A = 400 + (D - 400) * 3 / 4
+	D = 400 + (D - 400) * 3 / 4
 ;補正後、500を超えていたらその分を更に50%OFF
 SIF D >= 500
 	D = 500 + (D - 500) / 2
@@ -1291,10 +1298,6 @@ ELSEIF LOCAL:5 >= 2	; 【2重絶頂>=2】
 	PRINTL 絶頂
 ENDIF
 
-;気絶中絶頂メッセージ（絶頂直後に挿入）
-IF TARGET >= 0 && TFLAG:899 && (C || V || A || B || M)	; 【Ｃ絶頂あり / Ｖ絶頂あり / Ａ絶頂あり / Ｂ絶頂あり / Ｍ絶頂あり / [気絶継続中]】
-	CALL FAINT_CLIMAX_MESSAGE
-ENDIF
 
 IF LOCAL:5 == 3	; 【3重絶頂】
 	LOCAL:7 = 3
@@ -1604,10 +1607,9 @@ CALL TROPHY_CHECK_201, LOCAL:5, LOCAL:30
 IF C || V || A || B || M	; 【Ｃ絶頂あり / Ｖ絶頂あり / Ａ絶頂あり / Ｂ絶頂あり / Ｍ絶頂あり】
 	TFLAG:710 = LOCAL:5
 	IF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		RESULT = 0
 		IF CFLAG:TARGET:2 <= -100
 			TRYCALLFORM KOJO_HATED_ORGASM_K{NO:TARGET}
-		ELSE
-			RESULT = 0
 		ENDIF
 		SIF RESULT == 0
 			TRYCALLFORM CHAR_ORGASM_{NO:TARGET}
@@ -3340,4 +3342,96 @@ SOURCE:23 = 0 ; 不安（不安を感じる心はない）
 ;6. 気絶調教特有の潜在的負荷
 ;意識を失ったまま肉体を弄ばれた痕跡として、わずかな潜行屈従を付与
 SOURCE:13 += 50
+RETURN 1
+
+;-------------------------------------------------
+;狂気（TALENT:123）専用ソース補正：感情の乱高下
+;コマンドごとに感情の状態が抽選され、好意と不安・反発が激しく入れ替わる。
+;高揚25% / 沈鬱25% / 空虚15% / 平静35%。好意系の期待値は約0.8倍（ペナルティ）。
+;親愛を得ている間は昇華し、この補正は@PASSION_SOURCE_ADJUSTに切り替わる（@MADNESS_SUBLIMATE）。
+;-------------------------------------------------
+@MADNESS_SOURCE_ADJUST
+;LOCAL:1=快感系の倍率(%) LOCAL:2=好意系(情愛・達成感・恭順追加・歓楽)の倍率(%) LOCAL:3=不安・反発系(反感追加・懐疑・不安)の倍率(%)
+LOCAL:0 = RAND:100
+IF LOCAL:0 < 25
+	LOCAL:1 = 150
+	LOCAL:2 = 160
+	LOCAL:3 = 50
+	PRINTFORML （%CALLNAME:TARGET%は不意に気持ちが高ぶり、笑うように身を委ねてくる……）
+ELSEIF LOCAL:0 < 50
+	LOCAL:1 = 50
+	LOCAL:2 = 20
+	LOCAL:3 = 200
+	PRINTFORML （%CALLNAME:TARGET%の表情が急に翳り、感情が荒れ始めた……）
+ELSEIF LOCAL:0 < 65
+	LOCAL:1 = 50
+	LOCAL:2 = 0
+	LOCAL:3 = 50
+	PRINTFORML （%CALLNAME:TARGET%は虚ろな目をして、反応が途切れた……）
+ELSE
+	LOCAL:1 = 100
+	LOCAL:2 = 100
+	LOCAL:3 = 100
+ENDIF
+
+;1. 快感
+SOURCE:0 = SOURCE:0 * LOCAL:1 / 100	; 快Ｃ
+SOURCE:1 = SOURCE:1 * LOCAL:1 / 100	; 快Ｖ
+SOURCE:2 = SOURCE:2 * LOCAL:1 / 100	; 快Ａ
+SOURCE:17 = SOURCE:17 * LOCAL:1 / 100	; 快Ｂ
+SOURCE:24 = SOURCE:24 * LOCAL:1 / 100	; 快Ｍ
+SOURCE:11 = SOURCE:11 * LOCAL:1 / 100	; 欲情追加
+
+;2. 好意系
+SOURCE:3 = SOURCE:3 * LOCAL:2 / 100	; 情愛
+SOURCE:5 = SOURCE:5 * LOCAL:2 / 100	; 達成感
+SOURCE:16 = SOURCE:16 * LOCAL:2 / 100	; 恭順追加
+SOURCE:18 = SOURCE:18 * LOCAL:2 / 100	; 歓楽
+
+;3. 不安・反発系
+SOURCE:15 = SOURCE:15 * LOCAL:3 / 100	; 反感追加
+SOURCE:22 = SOURCE:22 * LOCAL:3 / 100	; 懐疑
+SOURCE:23 = SOURCE:23 * LOCAL:3 / 100	; 不安
+
+;4. 常時：羞恥・嫌悪・痛みの摩耗、依存と為されるがまま
+SOURCE:6 = SOURCE:6 * 7 / 10	; 苦痛
+SOURCE:8 = SOURCE:8 / 2	; 不潔
+SOURCE:12 = SOURCE:12 / 2	; 露出
+SOURCE:14 = SOURCE:14 / 2	; 逸脱
+SOURCE:7 = SOURCE:7 * 13 / 10	; 中毒充足
+SOURCE:21 = SOURCE:21 * 12 / 10	; 受動
+RETURN 1
+
+;-------------------------------------------------
+;親愛取得時の狂気の昇華演出（@EVENTCHECK_Mから呼ばれる）
+;素質名・素質値は変えない。【親愛】を持つ間は@PASSION_SOURCE_ADJUSTの良性補正に切り替わる。
+;-------------------------------------------------
+@MADNESS_SUBLIMATE
+SETCOLOR 0xFFAA66
+PRINTFORMW 乱れていた%CALLNAME:TARGET%の想いが、ひとつの確かな熱へと定まっていく……
+PRINTFORMW %NAME:TARGET%の【狂気】は昇華した
+RESETCOLOR
+RETURN 1
+
+;-------------------------------------------------
+;昇華した狂気（【狂気】かつ【親愛】）専用ソース補正。ペナルティなし
+;快感は上振れ寄りにぶれ（期待値約1.1倍）、好意系が少し入りやすい（1.2倍）
+;-------------------------------------------------
+@PASSION_SOURCE_ADJUST
+LOCAL:0 = RAND:100
+LOCAL:1 = 100
+IF LOCAL:0 < 25
+	LOCAL:1 = 140
+	PRINTFORML （%CALLNAME:TARGET%の想いが熱を帯び、身体が大きく応える……）
+ENDIF
+SOURCE:0 = SOURCE:0 * LOCAL:1 / 100	; 快Ｃ
+SOURCE:1 = SOURCE:1 * LOCAL:1 / 100	; 快Ｖ
+SOURCE:2 = SOURCE:2 * LOCAL:1 / 100	; 快Ａ
+SOURCE:17 = SOURCE:17 * LOCAL:1 / 100	; 快Ｂ
+SOURCE:24 = SOURCE:24 * LOCAL:1 / 100	; 快Ｍ
+SOURCE:11 = SOURCE:11 * LOCAL:1 / 100	; 欲情追加
+SOURCE:3 = SOURCE:3 * 12 / 10	; 情愛
+SOURCE:5 = SOURCE:5 * 12 / 10	; 達成感
+SOURCE:16 = SOURCE:16 * 12 / 10	; 恭順追加
+SOURCE:18 = SOURCE:18 * 12 / 10	; 歓楽
 RETURN 1

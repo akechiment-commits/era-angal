@@ -813,7 +813,7 @@ IF T == MASTER
 			SIF TALENT:DAD_CHARA:122 == 0
 				PRINT 牝同士ながら
 			PRINTFORMW %CALLNAME:MASTER%との間に子ができた喜びに満ち溢れている
-		ELSEIF MARK:MASTER:3 >= 2
+		ELSEIF CFLAG:MASTER:2 <= -500
 			PRINTFORMW だが、%CALLNAME:DAD_CHARA%は苦い顔をしている……
 		ELSE
 			IF TALENT:DAD_CHARA:122
@@ -1137,12 +1137,7 @@ PLAYER = LOCAL:101
 
 
 IF TARGET == COUNT
-	LOCAL = COUNT
-	CALL SET_TMP_PARTNER
-	COUNT = LOCAL
-	;@SET_TMP_PARTNERで好感度マイナスの仲間しかいない等で暫定パートナーが選択されなかった場合パートナーなし
-	SIF MARK:TARGET:90
-		TARGET = -1
+	TARGET = -1
 ELSEIF ASSI == COUNT
 	ASSI = -1
 ELSEIF MASTER == COUNT
@@ -1197,6 +1192,12 @@ ELSE
 		Y = C
 		;グッド
 		TFLAG:17 = 1
+	;妊娠中に記憶消去された場合（覚えのないまま出産を迎え精神が壊れる）
+	ELSEIF CFLAG:C:1288
+		;母親
+		Y = C
+		;バッド
+		TFLAG:17 = 3
 	;父親不明（裏カジノ等）
 	ELSEIF CFLAG:C:111 == -1	; 【C:[父親]】
 		;母親
@@ -1279,7 +1280,21 @@ ELSEIF TFLAG:17 == 3	; 【[コマンド内容]==3】
 			PRINTFORML %CALLNAME:C%は、%CALLNAME:E%の子供を無事出産しました
 		ENDIF
 		PRINTW 
-		PRINTFORM しかし、%CALLNAME:C%は産まれた赤ん坊にいっこうに関心を示さなかった……
+		IF CFLAG:C:1288
+			PRINTFORML 記憶のないまま突然子供を産み落とすという現実を受け止めきれず、%CALLNAME:C%は茫然自失の表情を浮かべている……
+			PRINTFORMW %CALLNAME:C%の中で何かが音を立てて壊れてしまったようだ
+		ELSE
+			PRINTFORM しかし、%CALLNAME:C%は産まれた赤ん坊にいっこうに関心を示さなかった……
+		ENDIF
+	ENDIF
+	IF CFLAG:C:1288
+		LOCAL:102 = T
+		LOCAL:103 = E
+		T = C
+		CALL N_TALENT_K
+		T = LOCAL:102
+		E = LOCAL:103
+		CFLAG:C:1288 = 0
 	ENDIF
 	
 	A = 0
@@ -1314,6 +1329,7 @@ ELSE
 	TALENT:C:134 = 0
 	TALENT:C:135 = 1
 ENDIF
+CFLAG:C:1288 = 0
 
 ;相性変動 (出産時)
 ; NO:E/NO:C はコロン含みのため単純変数 A/B に退避して添字として使用
@@ -1493,6 +1509,7 @@ CFLAG:ARG:1284 = 0
 TALENT:ARG:135 = 0
 MARK:ARG:90 = 0
 CALL SELECT_NURSE, LOCAL:0
+CALL RESET_FLAG_N_FORCE
 RETURN 0
 
 ;---------------------------------------------------------

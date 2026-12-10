@@ -11,9 +11,22 @@ TRYCALLFORM COM_ORDER_{SELECTCOM}
 
 ;実行できない場合
 IF A < V
+	;バイブ類の取り外しは実行値不足でも常に可能（ペナルティ・専用文なし）
+	SIF (SELECTCOM == 11 && TEQUIP:11 != 0) || (SELECTCOM == 13 && TEQUIP:13 != 0)
+		RETURN 1
 	;気絶中の場合：実行値は表示した上で、不足していても拒否されず実行可能
 	IF TARGET >= 0 && (TFLAG:899 || BASE:TARGET:0 <= 0)	; 【[気絶継続中] / TARGET:[体力]<=0】
 		PRINTFORML （意識を失っているため、抵抗されることなくそのまま受け入れた…）
+		RETURN 1
+	ENDIF
+	;一部のコマンドは実行値不足でも非合意で実行可能（専用の地の文・口上に分岐）
+	IF SELECTCOM == 20 || SELECTCOM == 2 || SELECTCOM == 6 || (SELECTCOM == 11 && TEQUIP:11 == 0) || (SELECTCOM == 13 && TEQUIP:13 == 0) || SELECTCOM == 22
+		TFLAG:106 = 1
+		;恋慕がない場合は好感度-50（服脱がせの非合意実行と同じ）
+		IF TALENT:85 == 0	; 【[恋慕]なし】
+			PRINTFORMW %CALLNAME:TARGET%の好感度が50下がりました
+			CFLAG:2 -= 50
+		ENDIF
 		RETURN 1
 	ENDIF
 	;実行判定失敗口上呼び出し
@@ -464,8 +477,12 @@ ENDIF
 IF MARK:2	; 【[既成事実]】
 	A += MARK:2 * 3 * T
 ENDIF
-IF MARK:3	; 【[反発感情]】
-	A -= MARK:3 * 2 * T
+IF CFLAG:2 <= -1000	; 【[好感度]<=-1000】
+	A -= 6 * T
+ELSEIF CFLAG:2 <= -500	; 【[好感度]<=-500】
+	A -= 4 * T
+ELSEIF CFLAG:2 <= -100	; 【[好感度]<=-100】
+	A -= 2 * T
 ENDIF
 
 ;PALAM:恭順
@@ -777,10 +794,20 @@ IF ((FLAG:23 & 1p27) == 0) && FLAG:2 != 1
 		PRINTV 'LV,MARK:2,'(,MARK:2 * 3 * T,')
 		S = 1
 	ENDIF
-	IF MARK:3	; 【[反発感情]】
+	IF CFLAG:2 <= -1000	; 【[好感度]<=-1000】
 		PRINT  - 
-		PRINTS MARKNAME:3
-		PRINTV 'LV,MARK:3,'(,MARK:3 * 2 * T,')
+		PRINT 反発LV3
+		PRINTV '(,6 * T,')
+		S = 1
+	ELSEIF CFLAG:2 <= -500	; 【[好感度]<=-500】
+		PRINT  - 
+		PRINT 反発LV2
+		PRINTV '(,4 * T,')
+		S = 1
+	ELSEIF CFLAG:2 <= -100	; 【[好感度]<=-100】
+		PRINT  - 
+		PRINT 反発LV1
+		PRINTV '(,2 * T,')
 		S = 1
 	ENDIF
 
@@ -888,11 +915,17 @@ IF ((FLAG:23 & 1p27) == 0) && FLAG:2 != 1
 		S = 1
 	ENDIF
 	;弱味
-	IF TALENT:37	; 【[弱味]】
+	IF TALENT:37 == 1	; 【[弱味]】
 		SIF S
 			PRINT  + 
 		PRINTS TALENTNAME:37
 		PRINTV '(,12,')
+		S = 1
+	ELSEIF TALENT:37 == 2	; 【[弱味:強]】
+		SIF S
+			PRINT  + 
+		PRINTS TALENTNAME:37
+		PRINTV '(,20,')
 		S = 1
 	ENDIF
 	;即落ち
@@ -1070,7 +1103,7 @@ IF ((FLAG:23 & 1p27) == 0) && FLAG:2 != 1
 	ELSEIF RELATION:R > 0 && RELATION:R < 70
 		PRINT  - 
 		PRINT 相性悪い
-		PRINTV '(,10,')
+		PRINTV '(,6,')
 		S = 1
 	ELSEIF RELATION:R > 0 && RELATION:R < 100
 		PRINT  - 

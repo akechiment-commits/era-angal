@@ -3,7 +3,7 @@
 ;         自らの判断で責任を持って行動できる大人の女性です。
 ;============================================================
 @LUNCH_SELF_EAT
-;主人が自分で弁当を作ってパートナーに食べさせるオプション。
+;主人公が自分で弁当を作って食べる。パートナーや助手がいれば一緒に食べる。
 ;-------------------------------------------------
 ;K = 料理の種類
 ;L = 習得の珠取得量の補正値を決定
@@ -62,7 +62,7 @@ ENDIF
 
 ;♂の主人公より下手な事にコンプレックスを感じて効果アップ
 ;オトコ
-SIF TALENT:MASTER:122 && ABL:MASTER:90 >= ABL:90	; 【MASTER:[オトコ] / MASTER:[料理技能] / [料理技能]】
+SIF TARGET >= 0 && TALENT:MASTER:122 && ABL:MASTER:90 >= ABL:90	; 【MASTER:[オトコ] / MASTER:[料理技能] / [料理技能]】
 	TIMES L , 1.10
 
 ;R = 料理の出来栄え
@@ -87,7 +87,7 @@ IF ASSI > 0 && BASE:ASSI:0 > 0	; 【ASSI:[体力]>0】
 ENDIF
 
 ;地の文カット
-SIF CFLAG:99 == 1 || FLAG:6 == 0	; 【[地の文カットフラグ]==1】
+SIF FLAG:6 == 0 || (TARGET >= 0 && CFLAG:99 == 1)	; 【[地の文カットフラグ]==1】
 	GOTO LUNCH_EVALUATE
 
 PRINTL 
@@ -116,7 +116,13 @@ PRINTL      ･
 PRINTL      ･
 PRINTL 
 PRINTL さて……せっかくの料理。
-IF TARGET >= 0 && BASE:TARGET:0 <= 0	; 【TARGET:[体力]<=0】
+IF TARGET < 0
+	IF ASSI > 0 && BASE:ASSI:0 > 0
+		PRINTFORMW %CALLNAME:MASTER%は%CALLNAME:ASSI%と一緒に昼食を食べた。
+	ELSE
+		PRINTFORMW %CALLNAME:MASTER%は一人で昼食を食べた。
+	ENDIF
+ELSEIF BASE:TARGET:0 <= 0	; 【TARGET:[体力]<=0】
 	PRINTFORMW （%CALLNAME:TARGET%は保健室で衰弱療養（休み）中だ……）
 	WAIT
 	IF ASSI > 0
@@ -173,25 +179,27 @@ ELSE
 	PRINTL  
 ENDIF
 $LUNCH_EVALUATE
-;親密でL(恭順・好意の珠取得数)を補正
-L = L * ABL:0 / 15
-;EXキャラ補正(恋慕有りだと効果UP、恋慕無しだと珠なし)
-IF CFLAG:0 && TALENT:85	; 【[恋慕] / [EXフラグ]】
-	TIMES L , 1.20
-ELSEIF CFLAG:0 && TALENT:85 == 0	; 【[恋慕]なし / [EXフラグ]】
-	L = 0
-ENDIF
-IF L > 0
-	IF ABL:MASTER:90 >= 10 && TALENT:153	; 【[恋人] / MASTER:[料理技能]Lv>=10】
-		JUEL:4 += L * 22
-		JUEL:15 += L * 33
-		PRINTFORML %PALAMNAME:4%の珠＋{L*22}
-		PRINTFORML %PALAMNAME:15%の珠＋{L*33}
-	ELSE
-		JUEL:4 += L * 11
-		JUEL:15 += L * 17
-		PRINTFORML %PALAMNAME:4%の珠＋{L*11}
-		PRINTFORML %PALAMNAME:15%の珠＋{L*17}
+IF TARGET >= 0
+	;親密でL(恭順・好意の珠取得数)を補正
+	L = L * ABL:0 / 15
+	;EXキャラ補正(恋慕有りだと効果UP、恋慕無しだと珠なし)
+	IF CFLAG:0 && TALENT:85	; 【[恋慕] / [EXフラグ]】
+		TIMES L , 1.20
+	ELSEIF CFLAG:0 && TALENT:85 == 0	; 【[恋慕]なし / [EXフラグ]】
+		L = 0
+	ENDIF
+	IF L > 0
+		IF ABL:MASTER:90 >= 10 && TALENT:153	; 【[恋人] / MASTER:[料理技能]Lv>=10】
+			JUEL:4 += L * 22
+			JUEL:15 += L * 33
+			PRINTFORML %PALAMNAME:4%の珠＋{L*22}
+			PRINTFORML %PALAMNAME:15%の珠＋{L*33}
+		ELSE
+			JUEL:4 += L * 11
+			JUEL:15 += L * 17
+			PRINTFORML %PALAMNAME:4%の珠＋{L*11}
+			PRINTFORML %PALAMNAME:15%の珠＋{L*17}
+		ENDIF
 	ENDIF
 ENDIF
 
@@ -205,11 +213,13 @@ ELSE
 	PRINTFORML %EXPNAME:90% ＋3
 	EXP:MASTER:90 += 3
 ENDIF
-;好感度増加（浪費癖/10をマイナスし、Aがマイナスになる場合好感度は増加しない）
-A = RAND:41 + 60 - (ABL:97 / 10)
-IF A > 0
-	CFLAG:2 += A
-	PRINTFORMW 好感度が {A} 増えた
+IF TARGET >= 0
+	;好感度増加（浪費癖/10をマイナスし、Aがマイナスになる場合好感度は増加しない）
+	A = RAND:41 + 60 - (ABL:97 / 10)
+	IF A > 0
+		CFLAG:2 += A
+		PRINTFORMW 好感度が {A} 増えた
+	ENDIF
 ENDIF
 O = ABL:MASTER:90 + (1 + RAND:5)
 SIF ABL:MASTER:90 < 9999	; 【MASTER:[料理技能]Lv<9999】
@@ -246,7 +256,7 @@ WAIT
 ;衰弱療養中の場合は食後運動を発生させない
 SIF TARGET >= 0 && BASE:TARGET:0 <= 0	; 【TARGET:[体力]<=0】
 	TFLAG:14 = 0
-IF TFLAG:14 == 1 && (TALENT:152 || TALENT:153) && TALENT:0 == 0 && TALENT:MASTER:154 == 0	; 【[合意] / [恋人] / [処女]なし / MASTER:[童貞]なし / [食後の運動]==1】
+IF TARGET >= 0 && TFLAG:14 == 1 && (TALENT:152 || TALENT:153) && TALENT:0 == 0 && TALENT:MASTER:154 == 0	; 【[合意] / [恋人] / [処女]なし / MASTER:[童貞]なし / [食後の運動]==1】
 	CALL LUNCH_EXERCISE
 ELSE
 	TFLAG:14 = 0

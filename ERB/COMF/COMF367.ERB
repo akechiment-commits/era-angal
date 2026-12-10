@@ -15,7 +15,7 @@ SIF ITEM:0 == 0	; 【アイテム:[ローター]==0】
 SIF TFLAG:44 == 1	; 【[ウフフ中]==1】
 	RETURN 0
 ;欲望6以上かつ、従順9以上or好感度900以上or恋人が必要
-SIF ABL:1 < 5 || (ABL:0 < 9 && CFLAG:2 < 900 && TALENT:153 == 0)	; 【[恋人]なし / [欲望]Lv<5 / [親密]Lv<9 / [好感度]<900】
+SIF ABL:1 < 6 || (ABL:0 < 9 && CFLAG:2 < 900 && TALENT:153 == 0)	; 【[恋人]なし / [欲望]Lv<6 / [親密]Lv<9 / [好感度]<900】
 	RETURN 0
 
 RETURN 1
@@ -40,15 +40,6 @@ ELSE
 	TFLAG:18 = 0
 ENDIF
 
-;15%でローターつけながら模擬戦
-IF RAND:100 < 15
-	TFLAG:17 = 1
-;模擬戦が発生しなかった場合、デートしていなければ20%でローターつけながら家事
-ELSEIF RAND:100 < 20 && TEQUIP:2 == 0	; 【無[デート中]】
-	TFLAG:17 = 2
-ELSE
-	TFLAG:17 = 0
-ENDIF
 
 ;-------------------------------------------------
 ;実行できるかの判定
@@ -191,29 +182,6 @@ ENDIF
 
 ;好感度ランダム変化
 A = RAND:10 + 5
-;パワーアップ版ならソースを追加
-IF TFLAG:17 == 1	; 【[コマンド内容]==1】
-	;模擬戦
-	TIMES SOURCE:9 , 2.00
-	TIMES SOURCE:18 , 1.20
-	TIMES SOURCE:20 , 1.50
-	TIMES SOURCE:21 , 1.50
-	;激しく動くので刺激大
-	TIMES SOURCE:0 , 1.20
-	;学習経験
-	PRINTFORML %EXPNAME:95%+1
-	PRINTFORMW %EXPNAME:95%（%CALLNAME:PLAYER%）+1
-	EXP:95 += 1
-	EXP:PLAYER:95 += 1
-	A += 2
-ELSEIF TFLAG:17 == 2	; 【[コマンド内容]==2】
-	;家事
-	SOURCE:19 = 500 + (ABL:0 * 100) + (ABL:90 * 100)
-	;家事経験
-	PRINTFORMW %EXPNAME:90%+1
-	EXP:90 += 1
-	A += 2
-ENDIF
 
 TFLAG:30 += A
 TFLAG:37 += A / 2
@@ -274,15 +242,7 @@ ELSE
 		PRINTFORM 下着と秘所の間にローターを入れたまま
 	ENDIF
 ENDIF
-;ゲームセンター
-IF TFLAG:17 == 1	; 【[コマンド内容]==1】
-	PRINTFORML ゲームセンターに寄ることになった
-;家事
-ELSEIF TFLAG:17 == 2	; 【[コマンド内容]==2】
-	PRINTFORML 一緒に家事を済ませることにした
-ELSE
 	PRINTFORML 遊びに行った
-ENDIF
 
 ;-------------------------------------------------
 ;固有の実行判定

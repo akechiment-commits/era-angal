@@ -23,26 +23,8 @@ SIF TALENT:152 == 0	; 【[合意]なし】
 ;恋人または好感度500以上が必要
 SIF TALENT:153 == 0 && CFLAG:2 < 500	; 【[恋人]なし / [好感度]<500】
 	RETURN 0
-;オトコだとダメ
-SIF TALENT:122	; 【[オトコ]】
-	RETURN 0
-;調教者がオトコ、半人半妖、ふたなり、もしくはペニスバンドがないとダメ
-SIF TALENT:PLAYER:119 == 0 && TALENT:PLAYER:121 == 0 && TALENT:PLAYER:122 == 0 && ITEM:PBAND == 0	; 【PLAYER:[半人半妖]なし / PLAYER:[ふたなり]なし / PLAYER:[オトコ]なし】
-	RETURN 0
-;バイブ挿入中はV(膣)が塞がり、V系の独自コマンドと被るため不可
-SIF TEQUIP:11	; 【[バイブ]使用中】
-	RETURN 0
-;クスコ挿入中はダメ
-SIF TEQUIP:61	; 【[クスコ]使用中】
-	RETURN 0
-;焼芋挿入中は不可
-SIF TEQUIP:71	; 【[焼芋]使用中】
-	RETURN 0
 ;触手調教中はダメ
 SIF TEQUIP:90	; 【[触手プレイ]使用中】
-	RETURN 0
-;子供体型持ちは、双方が調教者と調教対象ならOK。それ以外の場合は主人が禁断の知識持ちじゃないとダメ
-SIF TALENT:149 && ((TALENT:MASTER:125 == 0 && ISASSI:PLAYER == 0) && TALENT:PLAYER:149 == 0)	; 【[子供体型] / MASTER:[禁断の知識]なし / PLAYER:[子供体型]なし】
 	RETURN 0
 ;独自コマンドの1調教あたり使用回数上限チェック（カード収集・レア度で緩和）
 CALL GET_MAX_DOKUJI_COM_USES, TARGET
@@ -77,13 +59,13 @@ CATCH
 ENDCATCH
 ;地の文を呼ぶ
 CALL TRAIN_MESSAGE_B
-;デフォルト効果（独自ウフフ COM280：バランス本番（基準））
+;デフォルト効果（独自ウフフ COM280：バランス（基準））
 ;接触・歓楽・快C/Vのバランス型。既存デフォルトに近い基準値。
 ;キャラ個別で上書きする場合は COM280_<NO> で SOURCE/LOSEBASE を再設定
 LOSEBASE:0 += 200	;体力
 LOSEBASE:1 += 400	;気力
 SOURCE:0 = 3000	;快Ｃ
-SOURCE:1 = 3000	;快Ｖ
+CALL APPLY_DOKUJI_UFUFU_V_SOURCE, 3000
 SOURCE:9 = 5000	;接触
 SOURCE:18 = 4000	;歓楽
 ;キャラ固有処理（ソース上書き等）
@@ -91,25 +73,8 @@ TRYCALLFORM COM280_{NO:TARGET}
 ;カード収集・高レア所持による固有コマンド威力・ムードボーナス
 CALL APPLY_CARD_DOKUJI_BONUS, 0
 
-;----- 性交処理（他の性交Ｖコマンドと同等：処女喪失／Ｖ経験／射精）-----
-;V経験を伴うコマンドのフラグ(処女喪失・処女膜再生対応)
-TFLAG:19 = 1
-SIF TALENT:85 && ASSIPLAY == 0 && EXP:0 == 0	; 【[恋慕] / [Ｖ経験]==0 / 調教者:[主人]】
-	TFLAG:20 = 1
-;Ｖ経験
-EXP:0 += 1
-PRINTL Ｖ経験＋１
-;既成事実3相当
-TFLAG:200 = 3
-;射精ゲージ加算→射精チェック(正常位の射精量を流用)
-SIF TALENT:PLAYER:121 || TALENT:PLAYER:122	; 【PLAYER:[ふたなり] / PLAYER:[オトコ]】
-	BASE:PLAYER:2 += CALC_EJAC(20, PLAYER)
-CALL SAMEN_CHECK
-IF E >= 1
-	TFLAG:703 = 1
-	TFLAG:704 = 0
-	CALL SAMEN_SHOOT
-ENDIF
+;性交処理（非処女かつ挿入可能時のみ挿入・Ｖ経験・射精、処女時は非挿入）
+CALL DOKUJI_UFUFU_AFTER_SEX_CHECK
 RETURN 1
 
 ;コマンド前の地の文

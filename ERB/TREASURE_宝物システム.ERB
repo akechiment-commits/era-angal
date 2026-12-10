@@ -17,11 +17,11 @@ N = 0
 R = 0
 S = 0
 
-;宝探し能力の判定
-CALL TREASURE_CHECK
+;待機動作の宝探し能力を判定する。
+CALL TREASURE_CHECK, 1
 
 ;アイテム獲得
-CALL TREASURE_GET
+CALL TREASURE_GET, 1
 
 ;アイテム獲得の地の文
 CALL TREASURE_MESSAGE
@@ -30,17 +30,23 @@ RETURN 1
 ;---------------------------------------------------------
 ;宝探し能力の判定
 ;---------------------------------------------------------
-@TREASURE_CHECK
-;基本は0～50
+@TREASURE_CHECK(ARG = 0)
+#DIM DYNAMIC TRAINING_SCORE
+;ARG=1は待機動作。基本の乱数は0～49。
 G = RAND:50
-;技巧*10
-G += ABL:COUNT:2 * 10
-;奉仕精神*5
-G += ABL:COUNT:6 * 5
-
-;ナンバー参照からABL参照へ
-;探索素質を見る
-G += ABL:COUNT:53 * 10
+TRAINING_SCORE = ABL:COUNT:2 * 10 + ABL:COUNT:6 * 5
+IF ARG
+	;初期点は100＋探索素質×3。素質が高いほど技巧・奉仕精神の寄与が大きくなる。
+	G += 100 + ABL:COUNT:53 * 3
+	G += TRAINING_SCORE * (100 + ABL:COUNT:53) / 150
+	SIF TALENT:COUNT:220	; 怪力
+		G += 40
+	;晴れ・快晴の時間帯に合った素質で探索点を加算する。
+	SIF (TIME:5 == 0 || TIME:5 == 1) && ((TIME == 0 && TALENT:COUNT:115) || (TIME == 1 && TALENT:COUNT:116))
+		G += 60
+ELSE
+	G += ABL:COUNT:53 * 10 + TRAINING_SCORE
+ENDIF
 
 ;好感度に応じたボーナス
 IF CFLAG:COUNT:2 < 100	; 【COUNT:[好感度]<100】
@@ -61,25 +67,28 @@ ELSE
 	G += 40
 ENDIF
 
-;テーブルを決定
-IF G < 50
+;待機動作と遺跡探索でランクの必要点を分ける。
+IF G < (ARG ? 100 # 50)
 	N = 0
-ELSEIF G < 100
+ELSEIF G < (ARG ? 220 # 100)
 	N = 1
-ELSEIF G < 200
+ELSEIF G < (ARG ? 460 # 200)
 	N = 2
-ELSEIF G < 300
+ELSEIF G < (ARG ? 550 # 300)
 	N = 3
-ELSEIF G < 400
+ELSEIF G < (ARG ? 650 # 400)
 	N = 4
-ELSEIF G < 500
+ELSEIF G < (ARG ? 800 # 500)
 	N = 5
 ELSE
 	N = 6
 ENDIF
 
-;10%でテーブルランクアップ
-IF RAND:10 == 0
+;ランク昇格は通常10%、待機動作で霊感がある場合は20%。
+LOCAL = 1
+SIF ARG && TALENT:COUNT:222
+	LOCAL = 2
+IF RAND:10 < LOCAL
 	N += 1
 ENDIF
 
@@ -89,8 +98,11 @@ SIF N >= 6
 ;---------------------------------------------------------
 ;アイテム獲得
 ;---------------------------------------------------------
-@TREASURE_GET
-;テーブルごとに獲得アイテム決定
+@TREASURE_GET(ARG = 0)
+;ARG=1は待機動作。好奇心でハズレ率を2割軽減する。
+LOCAL:3 = (N == 0) ? 40 # (15 - N * 2)
+SIF ARG && TALENT:COUNT:23
+	LOCAL:3 = LOCAL:3 * 4 / 5
 
 ;テーブルランク0は消費アイテム
 ;25,ローション,200,
@@ -108,8 +120,8 @@ IF N == 0
 	ELSE
 		R = 0
 	ENDIF
-	;40%で強制的に何もなし。
-	IF RAND:100 < 40
+	;ハズレ判定
+	IF RAND:100 < LOCAL:3
 		;PRINTFORML %CALLNAME:COUNT%は何も発見できませんでした
 		RETURN 0
 	ELSEIF R == 0
@@ -158,13 +170,18 @@ FOR LOCAL, 500, 600
 	;ここまで残ったJ用アイテムは獲得アイテム候補
 	K:J = LOCAL
 	J += 1
+	;調合知識があると香料・秘仙丹・秘薬を優先する。
+	IF ARG && TALENT:COUNT:55 && (LOCAL <= 509 || LOCAL == 517 || (LOCAL >= 524 && LOCAL <= 530))
+		K:J = LOCAL
+		J += 1
+	ENDIF
 NEXT
 
 LOCAL = RAND:J
 R = K:LOCAL
 
-;15-N*2%で強制的に何もなし。
-IF RAND:100 < (15 - N * 2)
+;ハズレ判定
+IF RAND:100 < LOCAL:3
 	;PRINTFORML %CALLNAME:COUNT%は何も発見できませんでした
 	RETURN 0
 ENDIF

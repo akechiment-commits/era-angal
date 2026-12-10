@@ -61,7 +61,7 @@ IF TIME:1 == 62 && FLAG:15064 != GET_SCHOOL_YEAR() && TIME == 0
 	PRINTFORML 　　　　今日はクイズ選手権の日です！
 	PRINTFORML ★━━━━━━━━━━━━━━━━━━━━━━━━★
 	PRINTL
-	CALL SELECT_EVENT_PARTNER, 98
+	CALL SELECT_EVENT_PARTNER, 56
 	IF RESULT == 0
 		PRINTFORMW クイズ選手権は見学するだけになった。
 		FLAG:15064 = GET_SCHOOL_YEAR()
@@ -121,7 +121,7 @@ RETURN 0
 ;FLAG:15065 = 学力コンテスト優勝経験フラグ（累計）
 ;
 ;スコア計算:
-;  主人公: 技能(上限なし) + 対応素質/2 + RAND:15
+;  主人公: 技能(上限100) + 対応素質/2 + RAND:15
 ;  パートナー: 技能(上限100) + 対応素質/2 + RAND:10
 ;  該当部活ボーナス: +15
 ;  合計スコア → ランク判定
@@ -164,7 +164,8 @@ PRINTL
 ;主人公: 運動技能 + 運動素質/2 + ランダム(0-29)
 LOCAL:0 = ABL:MASTER:93 + ABL:MASTER:54 / 2 + RAND:15
 ;パートナー: 運動技能 + 運動素質/2 + ランダム(0-19)
-LOCAL:1 = ABL:TARGET:93 + ABL:TARGET:54 / 2 + RAND:10
+CALL GET_SCHOOL_EVENT_CARD_BONUS, 1
+LOCAL:1 = ABL:TARGET:93 + ABL:TARGET:54 / 2 + RAND:10 + RESULT
 ;運動部パートナーボーナス
 IF CFLAG:TARGET:1287 == 1	; 【TARGET:[部活タイプ]==1】
 	LOCAL:1 += 15
@@ -198,70 +199,59 @@ PRINTFORML ─────────────────────
 WAIT
 
 ;--- ランク判定 ---
-;1位閾値 = 300 + 優勝回数×30（FLAG:52で管理）
-	LOCAL:3 = 300 + FLAG:15062 * 30
-	LOCAL:4 = 220 + FLAG:15062 * 22
-	LOCAL:5 = 140 + FLAG:15062 * 14
+;順位ごとの点差を保ち、同時に上限に達する。
+	LOCAL:3 = MIN(260 + FLAG:15062 * 30, 370)
+	LOCAL:4 = LOCAL:3 - 40
+	LOCAL:5 = LOCAL:3 - 120
 	PRINTFORML （1位:{LOCAL:3}点　2位:{LOCAL:4}点　3位:{LOCAL:5}点）
-;順位をLOCAL:6に格納（0=参加 1=3位 2=準優勝 3=優勝）
-LOCAL:6 = 0
-SIF LOCAL:2 >= LOCAL:5
-	LOCAL:6 = 1
-SIF LOCAL:2 >= LOCAL:4
-	LOCAL:6 = 2
-SIF LOCAL:2 >= LOCAL:3
-	LOCAL:6 = 3
+CALL GET_SCHOOL_EVENT_RANK, 93, LOCAL:2, LOCAL:3, LOCAL:4, LOCAL:5
+LOCAL:6 = RESULT
 DRAWLINE
-IF LOCAL:2 >= LOCAL:3
+SELECTCASE LOCAL:6
+CASE 3
 	PRINTFORML 　　　★★★ 優勝！！★★★
 	PRINTFORML グラウンドに歓声が響く。
 	PRINTFORML %CALLNAME:MASTER%と%CALLNAME:TARGET%は最高の笑顔でガッツポーズをした。
 	PRINTL
 	CFLAG:TARGET:2 += 300
-	ABL:MASTER:54 += 5
-	SIF ABL:MASTER:54 > 100	; 【MASTER:[運動素質]Lv>100】
-		ABL:MASTER:54 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 54, 5
 	FLAG:15062 = FLAG:15062 + 1
 	FLAG:15004 += 5
 	ITEM:93 += 3
 	ITEM:91 += 3
 	FLAG:15000 += 10
-	PRINTFORML 好感度 +300　運動素質 +5　プラチナチケット×5　パフェ×3　カレー×3　ダイヤ×10
-	ELSEIF LOCAL:2 >= LOCAL:4
+	PRINTFORML 好感度 +300　運動素質 +5（2人）　プラチナチケット×5　パフェ×3　カレー×3　ダイヤ×10
+CASE 2
 	PRINTFORML 　　　準優勝！
 	PRINTFORML 惜しくも2位。でも十分すごい結果だった。
 	PRINTFORML %CALLNAME:TARGET%は来年こそ優勝しようと伝えるように力強く微笑んだ。
 	PRINTL
 	CFLAG:TARGET:2 += 100
-	ABL:MASTER:54 += 3
-	SIF ABL:MASTER:54 > 100	; 【MASTER:[運動素質]Lv>100】
-		ABL:MASTER:54 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 54, 3
 	FLAG:15004 += 1
 	ITEM:93 += 2
 	ITEM:91 += 2
 	FLAG:15000 += 5
-	PRINTFORML 好感度 +100　運動素質 +3　プラチナチケット×1　パフェ×2　カレー×2　ダイヤ×5
-	ELSEIF LOCAL:2 >= LOCAL:5
+	PRINTFORML 好感度 +100　運動素質 +3（2人）　プラチナチケット×1　パフェ×2　カレー×2　ダイヤ×5
+CASE 1
 	PRINTFORML 　　　3位入賞！
 	PRINTFORML 表彰台に乗ることができた。二人で記念写真を撮った。
 	PRINTL
 	CFLAG:TARGET:2 += 50
-	ABL:MASTER:54 += 1
-	SIF ABL:MASTER:54 > 100	; 【MASTER:[運動素質]Lv>100】
-		ABL:MASTER:54 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 54, 1
 	FLAG:15003 += 5
 	ITEM:93 += 1
 	ITEM:91 += 1
 	FLAG:15000 += 3
-	PRINTFORML 好感度 +50　運動素質 +1　ゴールドチケット×5　パフェ×1　カレー×1　ダイヤ×3
-ELSE
+	PRINTFORML 好感度 +50　運動素質 +1（2人）　ゴールドチケット×5　パフェ×1　カレー×1　ダイヤ×3
+CASEELSE
 	PRINTFORML 　　　参加賞
 	PRINTFORML 今回は悔しい結果になった。
 	PRINTFORML それでも%CALLNAME:TARGET%は一緒に頑張れて楽しかったと優しく微笑んでくれた。
 	PRINTL
 	ITEM:92 += 1
 	PRINTFORML ドーナツ×1
-ENDIF
+ENDSELECT
 
 PRINTL
 SIF CFLAG:TARGET:2 > -100	; 【TARGET:[好感度]>-100（嫌悪中は口上を表示しない）】
@@ -275,11 +265,11 @@ RETURN 1
 
 ;---------------------------------------------------------
 ;文化祭のステージボーナス
-;ARG = 対象キャラ。表現技能は最大20点、歌唱経験は最大20点。
+;ARG = 対象キャラ、ARG:1 = カード補正込みの表現技能。各加点は最大20点。
 ;カラオケや歌の練習で得た経験が、年1回の文化祭で実利に繋がる。
 ;---------------------------------------------------------
-@GET_CULTURE_PERFORMANCE_BONUS, ARG
-LOCAL = MIN(ABL:ARG:94 / 2, 20)
+@GET_CULTURE_PERFORMANCE_BONUS, ARG, ARG:1
+LOCAL = MIN(ARG:1 / 2, 20)
 
 IF EXP:ARG:93 >= EXPLV:5	; 【ARG:[歌唱経験]>=EXPLV:5】
 	LOCAL += 20
@@ -326,7 +316,9 @@ PRINTL
 ;主人公: 表現技能 + 表現素質/2 + ランダム(0-29)
 LOCAL:0 = ABL:MASTER:94 + ABL:MASTER:55 / 2 + RAND:15
 ;パートナー: 表現技能 + 表現素質/2 + ランダム(0-19)
-LOCAL:1 = ABL:TARGET:94 + ABL:TARGET:55 / 2 + RAND:10
+CALL GET_SCHOOL_EVENT_CARD_BONUS, 0
+LOCAL:9 = ABL:TARGET:94 + RESULT
+LOCAL:1 = LOCAL:9 + ABL:TARGET:55 / 2 + RAND:10
 ;表現部パートナーボーナス
 IF CFLAG:TARGET:1287 == 2	; 【TARGET:[部活タイプ]==2】
 	LOCAL:1 += 15
@@ -343,13 +335,13 @@ IF TALENT:TARGET:223	; 【TARGET:[アイドル]】
 ENDIF
 
 ;表現技能・歌唱経験によるステージボーナス
-CALL GET_CULTURE_PERFORMANCE_BONUS, MASTER
+CALL GET_CULTURE_PERFORMANCE_BONUS, MASTER, ABL:MASTER:94
 LOCAL:7 = RESULT
 IF LOCAL:7 > 0
 	LOCAL:0 += LOCAL:7
 	PRINTFORML ★あなたの表現力が文化祭ステージを盛り上げた！　ステージボーナス+{LOCAL:7}
 ENDIF
-CALL GET_CULTURE_PERFORMANCE_BONUS, TARGET
+CALL GET_CULTURE_PERFORMANCE_BONUS, TARGET, LOCAL:9
 LOCAL:8 = RESULT
 IF LOCAL:8 > 0
 	LOCAL:1 += LOCAL:8
@@ -365,70 +357,59 @@ PRINTFORML ─────────────────────
 WAIT
 
 ;--- ランク判定 ---
-;1位閾値 = 300 + 優勝回数×30（FLAG:53で管理）
-	LOCAL:3 = 300 + FLAG:15063 * 30
-	LOCAL:4 = 220 + FLAG:15063 * 22
-	LOCAL:5 = 140 + FLAG:15063 * 14
+;順位ごとの点差を保ち、同時に上限に達する。
+	LOCAL:3 = MIN(300 + FLAG:15063 * 30, 430)
+	LOCAL:4 = LOCAL:3 - 80
+	LOCAL:5 = LOCAL:3 - 160
 	PRINTFORML （1位:{LOCAL:3}点　2位:{LOCAL:4}点　3位:{LOCAL:5}点）
-;順位をLOCAL:6に格納（0=参加 1=3位 2=準優勝 3=優勝）
-LOCAL:6 = 0
-SIF LOCAL:2 >= LOCAL:5
-	LOCAL:6 = 1
-SIF LOCAL:2 >= LOCAL:4
-	LOCAL:6 = 2
-SIF LOCAL:2 >= LOCAL:3
-	LOCAL:6 = 3
+CALL GET_SCHOOL_EVENT_RANK, 94, LOCAL:2, LOCAL:3, LOCAL:4, LOCAL:5
+LOCAL:6 = RESULT
 DRAWLINE
-IF LOCAL:2 >= LOCAL:3
+SELECTCASE LOCAL:6
+CASE 3
 	PRINTFORML 　　　★★★ 大成功！！★★★
 	PRINTFORML 会場は大盛り上がり！アンコールの声が止まらない。
 	PRINTFORML %CALLNAME:TARGET%は感激して目を輝かせた。
 	PRINTL
 	CFLAG:TARGET:2 += 300
-	ABL:MASTER:55 += 5
-	SIF ABL:MASTER:55 > 100	; 【MASTER:[表現素質]Lv>100】
-		ABL:MASTER:55 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 55, 5
 	FLAG:15063 = FLAG:15063 + 1
 	FLAG:15004 += 5
 	ITEM:93 += 3
 	ITEM:91 += 3
 	FLAG:15000 += 10
-	PRINTFORML 好感度 +300　表現素質 +5　プラチナチケット×5　パフェ×3　カレー×3　ダイヤ×10
-	ELSEIF LOCAL:2 >= LOCAL:4
+	PRINTFORML 好感度 +300　表現素質 +5（2人）　プラチナチケット×5　パフェ×3　カレー×3　ダイヤ×10
+CASE 2
 	PRINTFORML 　　　成功！
 	PRINTFORML お客さんに喜んでもらえた。%CALLNAME:TARGET%と顔を見合わせてほっとした。
 	PRINTFORML %CALLNAME:TARGET%は来年はもっと良いものを作ろうと前向きに微笑んだ。
 	PRINTL
 	CFLAG:TARGET:2 += 100
-	ABL:MASTER:55 += 3
-	SIF ABL:MASTER:55 > 100	; 【MASTER:[表現素質]Lv>100】
-		ABL:MASTER:55 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 55, 3
 	FLAG:15004 += 1
 	ITEM:93 += 2
 	ITEM:91 += 2
 	FLAG:15000 += 5
-	PRINTFORML 好感度 +100　表現素質 +3　プラチナチケット×1　パフェ×2　カレー×2　ダイヤ×5
-	ELSEIF LOCAL:2 >= LOCAL:5
+	PRINTFORML 好感度 +100　表現素質 +3（2人）　プラチナチケット×1　パフェ×2　カレー×2　ダイヤ×5
+CASE 1
 	PRINTFORML 　　　まあまあの出来
 	PRINTFORML 反応は悪くなかった。%CALLNAME:TARGET%も次はもっとうまくやろうと頷いてみせた。
 	PRINTL
 	CFLAG:TARGET:2 += 50
-	ABL:MASTER:55 += 1
-	SIF ABL:MASTER:55 > 100	; 【MASTER:[表現素質]Lv>100】
-		ABL:MASTER:55 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 55, 1
 	FLAG:15003 += 5
 	ITEM:93 += 1
 	ITEM:91 += 1
 	FLAG:15000 += 3
-	PRINTFORML 好感度 +50　表現素質 +1　ゴールドチケット×5　パフェ×1　カレー×1　ダイヤ×3
-ELSE
+	PRINTFORML 好感度 +50　表現素質 +1（2人）　ゴールドチケット×5　パフェ×1　カレー×1　ダイヤ×3
+CASEELSE
 	PRINTFORML 　　　普通の出来
 	PRINTFORML もう少し練習が必要だったかも。
 	PRINTFORML それでも%CALLNAME:TARGET%は一緒に作り上げた思い出を大切に思うように優しく微笑んだ。
 	PRINTL
 	ITEM:92 += 1
 	PRINTFORML ドーナツ×1
-ENDIF
+ENDSELECT
 
 PRINTL
 SIF CFLAG:TARGET:2 > -100	; 【TARGET:[好感度]>-100（嫌悪中は口上を表示しない）】
@@ -468,10 +449,11 @@ PRINTFORML 知識技能と知識素質が高いほど良い成績が出る。幅広い知識が問われる！
 PRINTL
 
 ;--- スコア計算 ---
-;主人公: 知識技能(上限なし) + 知識素質/2 + RAND:15
+;主人公: 知識技能(上限100) + 知識素質/2 + RAND:15
 LOCAL:0 = ABL:MASTER:95 + ABL:MASTER:56 / 2 + RAND:15
 ;パートナー: 知識技能(上限100) + 知識素質/2 + RAND:10
-LOCAL:1 = ABL:TARGET:95 + ABL:TARGET:56 / 2 + RAND:10
+CALL GET_SCHOOL_EVENT_CARD_BONUS, 2
+LOCAL:1 = ABL:TARGET:95 + ABL:TARGET:56 / 2 + RAND:10 + RESULT
 ;知識部パートナーボーナス
 IF CFLAG:TARGET:1287 == 3	; 【TARGET:[部活タイプ]==3】
 	LOCAL:1 += 15
@@ -496,70 +478,59 @@ PRINTFORML ─────────────────────
 WAIT
 
 ;--- ランク判定 ---
-;1位閾値 = 300 + 優勝回数×30（FLAG:55で管理）
-	LOCAL:3 = 300 + FLAG:15065 * 30
-	LOCAL:4 = 220 + FLAG:15065 * 22
-	LOCAL:5 = 140 + FLAG:15065 * 14
+;順位ごとの点差を保ち、同時に上限に達する。
+	LOCAL:3 = MIN(260 + FLAG:15065 * 30, 365)
+	LOCAL:4 = LOCAL:3 - 40
+	LOCAL:5 = LOCAL:3 - 120
 	PRINTFORML （1位:{LOCAL:3}点　2位:{LOCAL:4}点　3位:{LOCAL:5}点）
-;順位をLOCAL:6に格納（0=参加 1=3位 2=準優勝 3=優勝）
-LOCAL:6 = 0
-SIF LOCAL:2 >= LOCAL:5
-	LOCAL:6 = 1
-SIF LOCAL:2 >= LOCAL:4
-	LOCAL:6 = 2
-SIF LOCAL:2 >= LOCAL:3
-	LOCAL:6 = 3
+CALL GET_SCHOOL_EVENT_RANK, 95, LOCAL:2, LOCAL:3, LOCAL:4, LOCAL:5
+LOCAL:6 = RESULT
 DRAWLINE
-IF LOCAL:2 >= LOCAL:3
+SELECTCASE LOCAL:6
+CASE 3
 	PRINTFORML 　　　★★★ 優勝！！★★★
 	PRINTFORML 会場に割れんばかりの拍手が響く。
 	PRINTFORML %CALLNAME:MASTER%と%CALLNAME:TARGET%は互いにハイタッチした。
 	PRINTL
 	CFLAG:TARGET:2 += 300
-	ABL:MASTER:56 += 5
-	SIF ABL:MASTER:56 > 100	; 【MASTER:[知識素質]Lv>100】
-		ABL:MASTER:56 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 56, 5
 	FLAG:15065 = FLAG:15065 + 1
 	FLAG:15004 += 5
 	ITEM:93 += 3
 	ITEM:91 += 3
 	FLAG:15000 += 10
-	PRINTFORML 好感度 +300　知識素質 +5　プラチナチケット×5　パフェ×3　カレー×3　ダイヤ×10
-	ELSEIF LOCAL:2 >= LOCAL:4
+	PRINTFORML 好感度 +300　知識素質 +5（2人）　プラチナチケット×5　パフェ×3　カレー×3　ダイヤ×10
+CASE 2
 	PRINTFORML 　　　準優勝！
 	PRINTFORML 惜しくも2位。でも堂々たる結果だった。
 	PRINTFORML %CALLNAME:TARGET%は次こそ絶対1位を取ろうと力強く頷いた。
 	PRINTL
 	CFLAG:TARGET:2 += 100
-	ABL:MASTER:56 += 3
-	SIF ABL:MASTER:56 > 100	; 【MASTER:[知識素質]Lv>100】
-		ABL:MASTER:56 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 56, 3
 	FLAG:15004 += 1
 	ITEM:93 += 2
 	ITEM:91 += 2
 	FLAG:15000 += 5
-	PRINTFORML 好感度 +100　知識素質 +3　プラチナチケット×1　パフェ×2　カレー×2　ダイヤ×5
-	ELSEIF LOCAL:2 >= LOCAL:5
+	PRINTFORML 好感度 +100　知識素質 +3（2人）　プラチナチケット×1　パフェ×2　カレー×2　ダイヤ×5
+CASE 1
 	PRINTFORML 　　　3位入賞！
 	PRINTFORML 表彰状をもらった。%CALLNAME:TARGET%と一緒に記念写真を撮った。
 	PRINTL
 	CFLAG:TARGET:2 += 50
-	ABL:MASTER:56 += 1
-	SIF ABL:MASTER:56 > 100	; 【MASTER:[知識素質]Lv>100】
-		ABL:MASTER:56 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 56, 1
 	FLAG:15003 += 5
 	ITEM:93 += 1
 	ITEM:91 += 1
 	FLAG:15000 += 3
-	PRINTFORML 好感度 +50　知識素質 +1　ゴールドチケット×5　パフェ×1　カレー×1　ダイヤ×3
-ELSE
+	PRINTFORML 好感度 +50　知識素質 +1（2人）　ゴールドチケット×5　パフェ×1　カレー×1　ダイヤ×3
+CASEELSE
 	PRINTFORML 　　　参加賞
 	PRINTFORML 今回は実力を出し切れなかった。
 	PRINTFORML それでも%CALLNAME:TARGET%は一緒に挑めてよかったと穏やかに微笑んでくれた。
 	PRINTL
 	ITEM:92 += 1
 	PRINTFORML ドーナツ×1
-ENDIF
+ENDSELECT
 
 PRINTL
 SIF CFLAG:TARGET:2 > -100	; 【TARGET:[好感度]>-100（嫌悪中は口上を表示しない）】
@@ -602,7 +573,8 @@ PRINTL
 ;主人公: 学力 + 学力素質/2 + RAND:15
 LOCAL:0 = ABL:MASTER:88 + ABL:MASTER:98 / 2 + RAND:15
 ;パートナー: 学力 + 学力素質/2 + RAND:10
-LOCAL:1 = ABL:TARGET:88 + ABL:TARGET:98 / 2 + RAND:10
+CALL GET_SCHOOL_EVENT_CARD_BONUS, 2
+LOCAL:1 = ABL:TARGET:88 + ABL:TARGET:98 / 2 + RAND:10 + RESULT
 ;知識部パートナーボーナス
 IF CFLAG:TARGET:1287 == 3	; 【TARGET:[部活タイプ]==3】
 	LOCAL:1 += 15
@@ -618,70 +590,59 @@ PRINTFORML ─────────────────────
 WAIT
 
 ;--- ランク判定 ---
-;1位閾値 = 300 + 優勝回数×30（FLAG:118で管理）
-	LOCAL:3 = 300 + FLAG:15006 * 30
-	LOCAL:4 = 220 + FLAG:15006 * 22
-	LOCAL:5 = 140 + FLAG:15006 * 14
+;初回の優勝ラインは350点。優勝ごとに30点上がる。
+	LOCAL:3 = 350 + FLAG:15006 * 30
+	LOCAL:4 = 290 + FLAG:15006 * 30
+	LOCAL:5 = 140 + FLAG:15006 * 30
 	PRINTFORML （1位:{LOCAL:3}点　2位:{LOCAL:4}点　3位:{LOCAL:5}点）
-;順位をLOCAL:6に格納（0=参加 1=3位 2=準優勝 3=優勝）
-LOCAL:6 = 0
-SIF LOCAL:2 >= LOCAL:5
-	LOCAL:6 = 1
-SIF LOCAL:2 >= LOCAL:4
-	LOCAL:6 = 2
-SIF LOCAL:2 >= LOCAL:3
-	LOCAL:6 = 3
+CALL GET_SCHOOL_EVENT_RANK, 88, LOCAL:2, LOCAL:3, LOCAL:4, LOCAL:5
+LOCAL:6 = RESULT
 DRAWLINE
-IF LOCAL:2 >= LOCAL:3
+SELECTCASE LOCAL:6
+CASE 3
 	PRINTFORML 　　　★★★ 優勝！！★★★
 	PRINTFORML 会場に割れんばかりの拍手が響く。
 	PRINTFORML %CALLNAME:MASTER%と%CALLNAME:TARGET%は互いにハイタッチした。
 	PRINTL
 	CFLAG:TARGET:2 += 300
-	ABL:MASTER:98 += 5
-	SIF ABL:MASTER:98 > 100	; 【MASTER:[学力素質]Lv>100】
-		ABL:MASTER:98 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 98, 5
 	FLAG:15006 = FLAG:15006 + 1
 	FLAG:15004 += 5
 	ITEM:93 += 3
 	ITEM:91 += 3
 	FLAG:15000 += 10
-	PRINTFORML 好感度 +300　学力素質 +5　プラチナチケット×5　パフェ×3　カレー×3　ダイヤ×10
-	ELSEIF LOCAL:2 >= LOCAL:4
+	PRINTFORML 好感度 +300　学力素質 +5（2人）　プラチナチケット×5　パフェ×3　カレー×3　ダイヤ×10
+CASE 2
 	PRINTFORML 　　　準優勝！
 	PRINTFORML 惜しくも2位。でも堂々たる結果だった。
 	PRINTFORML %CALLNAME:TARGET%は次こそ絶対1位を取ろうと力強く頷いた。
 	PRINTL
 	CFLAG:TARGET:2 += 100
-	ABL:MASTER:98 += 3
-	SIF ABL:MASTER:98 > 100	; 【MASTER:[学力素質]Lv>100】
-		ABL:MASTER:98 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 98, 3
 	FLAG:15004 += 1
 	ITEM:93 += 2
 	ITEM:91 += 2
 	FLAG:15000 += 5
-	PRINTFORML 好感度 +100　学力素質 +3　プラチナチケット×1　パフェ×2　カレー×2　ダイヤ×5
-	ELSEIF LOCAL:2 >= LOCAL:5
+	PRINTFORML 好感度 +100　学力素質 +3（2人）　プラチナチケット×1　パフェ×2　カレー×2　ダイヤ×5
+CASE 1
 	PRINTFORML 　　　3位入賞！
 	PRINTFORML 表彰状をもらった。%CALLNAME:TARGET%と一緒に記念写真を撮った。
 	PRINTL
 	CFLAG:TARGET:2 += 50
-	ABL:MASTER:98 += 1
-	SIF ABL:MASTER:98 > 100	; 【MASTER:[学力素質]Lv>100】
-		ABL:MASTER:98 = 100
+	CALL AWARD_SCHOOL_EVENT_APTITUDE, 98, 1
 	FLAG:15003 += 5
 	ITEM:93 += 1
 	ITEM:91 += 1
 	FLAG:15000 += 3
-	PRINTFORML 好感度 +50　学力素質 +1　ゴールドチケット×5　パフェ×1　カレー×1　ダイヤ×3
-ELSE
+	PRINTFORML 好感度 +50　学力素質 +1（2人）　ゴールドチケット×5　パフェ×1　カレー×1　ダイヤ×3
+CASEELSE
 	PRINTFORML 　　　参加賞
 	PRINTFORML 今回は実力を出し切れなかった。
 	PRINTFORML それでも%CALLNAME:TARGET%は一緒に挑めてよかったと穏やかに微笑んでくれた。
 	PRINTL
 	ITEM:92 += 1
 	PRINTFORML ドーナツ×1
-ENDIF
+ENDSELECT
 
 PRINTL
 SIF CFLAG:TARGET:2 > -100	; 【TARGET:[好感度]>-100（嫌悪中は口上を表示しない）】
@@ -694,8 +655,62 @@ FLAG:15005 = GET_SCHOOL_YEAR()
 RETURN 1
 
 ;---------------------------------------------------------
+; 学校行事で使うパートナーのカード補正（0=表現、1=運動、2=学力・クイズ）
+; カード収集の補正は得点計算で加え、入賞条件に使う技能・経験はそのまま。
+;---------------------------------------------------------
+@GET_SCHOOL_EVENT_CARD_BONUS, ARG
+CALL CARD_RECALC_BONUSES
+LOCAL = SQRT(MAX(CFLAG:TARGET:(303 + ARG), 0))
+RETURN 120 * LOCAL / (120 + LOCAL)
+
+;---------------------------------------------------------
+; 入賞したペアの素質を上げる。ARG = 素質の番号、ARG:1 = 報酬量。
+;---------------------------------------------------------
+@AWARD_SCHOOL_EVENT_APTITUDE, ARG, ARG:1
+ABL:MASTER:ARG = MIN(ABL:MASTER:ARG + ARG:1, 100)
+SIF ABL:TARGET:ARG < 100
+	ABL:TARGET:ARG = MIN(ABL:TARGET:ARG + ARG:1, 100)
+IF ARG == 98
+	ABL:MASTER:88 = GET_ACADEMIC_LEVEL(MASTER)
+	ABL:TARGET:88 = GET_ACADEMIC_LEVEL(TARGET)
+ENDIF
+RETURN 0
+
+;---------------------------------------------------------
+; ARG = 行事の技能番号（88=学力、93～95=運動・表現・知識）
+; ARG:1 = 得点、ARG:2～4 = 優勝・2位・3位の基準点
+; 戻り値: 0=参加、1=3位、2=準優勝、3=優勝
+;---------------------------------------------------------
+@GET_SCHOOL_EVENT_RANK(ARG, ARG:1, ARG:2, ARG:3, ARG:4)
+IF ARG == 88
+	CSVEXP NO:MASTER, 95, 0
+	LOCAL:0 = EXP:MASTER:95 - RESULT
+	CSVEXP NO:TARGET, 95, 0
+	IF LOCAL:0 < 5 || EXP:TARGET:95 - RESULT < 5
+		RETURN 0
+	ENDIF
+ELSE
+	CSVABL NO:MASTER, ARG, 0
+	LOCAL:0 = ABL:MASTER:ARG - RESULT
+	CSVABL NO:TARGET, ARG, 0
+	; 仲間の技能初期値には、素質の10分の1も反映される。
+	LOCAL:1 = MAX(RESULT, ABL:TARGET:(ARG - 39) / 10)
+	IF LOCAL:0 < 4 || ABL:TARGET:ARG - LOCAL:1 < 4
+		RETURN 0
+	ENDIF
+ENDIF
+
+SIF ARG:1 >= ARG:2
+	RETURN 3
+SIF ARG:1 >= ARG:3
+	RETURN 2
+SIF ARG:1 >= ARG:4
+	RETURN 1
+RETURN 0
+
+;---------------------------------------------------------
 ; イベント参加キャラ選択
-; ARG:0 = 関連素質ABL番号（54=運動 / 55=表現 / 98=学力）
+; ARG:0 = 関連素質ABL番号（54=運動 / 55=表現 / 56=知識 / 98=学力）
 ; RESULT = 選択したChara番号(1-72)、0=参加しない
 ;---------------------------------------------------------
 @SELECT_EVENT_PARTNER, ARG
@@ -736,9 +751,11 @@ ELSE
 	SIF FLAG:(999+A) == 0
 		GOTO SEP_LOOP
 	LOCAL = GETCHARA(A)
-	SIF LOCAL >= 0 && CFLAG:LOCAL:2 <= -100
+	SIF LOCAL < 0 || LOCAL == MASTER
 		GOTO SEP_LOOP
-	IF LOCAL >= 0 && BASE:LOCAL:0 <= 0	; 【LOCAL:[体力]<=0】
+	SIF CFLAG:LOCAL:2 <= -100
+		GOTO SEP_LOOP
+	IF BASE:LOCAL:0 <= 0	; 【LOCAL:[体力]<=0】
 		PRINTFORMW %CALLNAME:LOCAL%は体力が尽き({BASE:LOCAL:0})衰弱療養（休み）のため、行事に参加できません。
 		GOTO SEP_LOOP
 	ENDIF
@@ -752,13 +769,12 @@ ENDIF
 ;---------------------------------------------------------
 @SHOW_EVENT_PARTNER_LIST, ARG, ARG:1
 DRAWLINE
-PRINTFORML 　誰と一緒に参加しますか？（素質が高いほど有利）
+PRINTFORML 　誰と一緒に参加しますか？（%ABLNAME:(ARG:1)%が高いほど有利）
 PRINTL
 ;--- 現パートナーを[8]で最上段に常時表示 ---
 IF TARGET >= 1 && TARGET < CHARANUM
 	LOCAL:4 = NO:TARGET
-	CSVABL LOCAL:4, ARG:1, 0
-	LOCAL:3 = RESULT
+	LOCAL:3 = ABL:TARGET:(ARG:1)
 	IF BASE:TARGET:0 <= 0	; 【TARGET:[体力]<=0】
 		SETCOLOR 120, 120, 120
 		PRINTFORML [8]%CSVNAME(LOCAL:4, 0),14,LEFT%（パートナー・療養中のため参加不可）
@@ -777,12 +793,13 @@ FOR LOCAL, 1, 73
 	SIF LOCAL <= (25 * ARG) || LOCAL > (25 * (ARG + 1))
 		CONTINUE
 	IF FLAG:(999 + LOCAL)
-		CSVABL LOCAL, ARG:1, 0
-		LOCAL:3 = RESULT
 		LOCAL:5 = GETCHARA(LOCAL)
-		SIF LOCAL:5 >= 0 && CFLAG:(LOCAL:5):2 <= -100	; 
+		SIF LOCAL:5 < 0 || LOCAL:5 == MASTER
 			CONTINUE
-		IF LOCAL:5 >= 0 && BASE:(LOCAL:5):0 <= 0
+		LOCAL:3 = ABL:(LOCAL:5):(ARG:1)
+		SIF CFLAG:(LOCAL:5):2 <= -100	; 
+			CONTINUE
+		IF BASE:(LOCAL:5):0 <= 0
 			SETCOLOR 120, 120, 120
 			PRINTFORM [{LOCAL + 99}]%CSVNAME(LOCAL, 0),14,LEFT%(療養中)
 			RESETCOLOR
@@ -816,28 +833,16 @@ RETURN
 ; イベント用TARGETを一時設定
 ; ARG:0 = Chara番号(1-72)
 ; FLAG:15040 = 元のTARGET登録番号（-1=パートナーなし）
-; FLAG:15041 = 1なら一時追加済み（復元時にDELCHARAする）
 ;---------------------------------------------------------
 @SETUP_EVENT_TARGET, ARG
 FLAG:15040 = TARGET
-LOCAL = GETCHARA(ARG)
-IF LOCAL >= 0
-	TARGET = LOCAL
-	FLAG:15041 = 0
-ELSE
-	ADDCHARA ARG
-	TARGET = CHARANUM - 1
-	FLAG:15041 = 1
-ENDIF
+TARGET = GETCHARA(ARG)
 RETURN
 
 ;---------------------------------------------------------
 ; イベント終了後にTARGETを復元
 ;---------------------------------------------------------
 @RESTORE_EVENT_TARGET
-IF FLAG:15041 == 1
-	DELCHARA TARGET
-ENDIF
 TARGET = FLAG:15040
 RETURN
 
@@ -1296,7 +1301,9 @@ ELSE
 	SIF FLAG:(999 + A) == 0
 		GOTO SSP_LOOP
 	LOCAL = GETCHARA(A)
-	IF LOCAL >= 0 && BASE:LOCAL:0 <= 0
+	SIF LOCAL < 0 || LOCAL == MASTER
+		GOTO SSP_LOOP
+	IF BASE:LOCAL:0 <= 0
 		PRINTFORMW %CALLNAME:LOCAL%は体力が尽き({BASE:LOCAL:0})療養中のため、外出できません。
 		GOTO SSP_LOOP
 	ENDIF
@@ -1318,7 +1325,7 @@ IF TARGET >= 1 && TARGET < CHARANUM
 		SETCOLOR 120, 120, 120
 		PRINTFORML [8]%CSVNAME(LOCAL:4, 0),14,LEFT%（現パートナー・療養中のため不可）
 		RESETCOLOR
-	ELSEIF CFLAG:TARGET:2 <= -100 || MARK:TARGET:3 >= 2
+	ELSEIF CFLAG:TARGET:2 <= -100 || CFLAG:TARGET:2 <= -500
 		SETCOLOR 180, 120, 160
 		PRINTFORML [8]%CSVNAME(LOCAL:4, 0),14,LEFT%（現パートナー・[嫌悪/反発]）
 		RESETCOLOR
@@ -1349,23 +1356,25 @@ FOR LOCAL, 1, 73
 		CONTINUE
 	IF FLAG:(999 + LOCAL)
 		LOCAL:5 = GETCHARA(LOCAL)
-		IF LOCAL:5 >= 0 && BASE:(LOCAL:5):0 <= 0
+		SIF LOCAL:5 < 0 || LOCAL:5 == MASTER
+			CONTINUE
+		IF BASE:(LOCAL:5):0 <= 0
 			SETCOLOR 120, 120, 120
 			PRINTFORM [{LOCAL + 99}]%CSVNAME(LOCAL, 0),14,LEFT%(療養中)
 			RESETCOLOR
-		ELSEIF LOCAL:5 >= 0 && (CFLAG:(LOCAL:5):2 <= -100 || MARK:(LOCAL:5):3 >= 2)
+		ELSEIF (CFLAG:(LOCAL:5):2 <= -100 || MARK:(LOCAL:5):3 >= 2)
 			SETCOLOR 160, 120, 150
 			PRINTFORM [{LOCAL + 99}]%CSVNAME(LOCAL, 0),14,LEFT%([嫌悪])
 			RESETCOLOR
-		ELSEIF LOCAL:5 >= 0 && (TALENT:(LOCAL:5):88 || TALENT:(LOCAL:5):89)
+		ELSEIF (TALENT:(LOCAL:5):88 || TALENT:(LOCAL:5):89)
 			SETCOLOR 255, 170, 220
 			PRINTFORM [{LOCAL + 99}]%CSVNAME(LOCAL, 0),14,LEFT%([親愛])
 			RESETCOLOR
-		ELSEIF LOCAL:5 >= 0 && TALENT:(LOCAL:5):76
+		ELSEIF TALENT:(LOCAL:5):76
 			SETCOLOR 255, 130, 200
 			PRINTFORM [{LOCAL + 99}]%CSVNAME(LOCAL, 0),14,LEFT%([淫乱])
 			RESETCOLOR
-		ELSEIF LOCAL:5 >= 0 && (TALENT:(LOCAL:5):85 || TALENT:(LOCAL:5):153)
+		ELSEIF (TALENT:(LOCAL:5):85 || TALENT:(LOCAL:5):153)
 			SETCOLOR 255, 220, 170
 			PRINTFORM [{LOCAL + 99}]%CSVNAME(LOCAL, 0),14,LEFT%([恋慕])
 			RESETCOLOR
@@ -1430,7 +1439,7 @@ PRINTL
 ;---------------------------------------------------------
 ; 分岐A：嫌悪・強い反発状態（CFLAG:2 <= -100 または MARK:3 >= 2）
 ;---------------------------------------------------------
-IF CFLAG:TARGET:2 <= -100 || MARK:TARGET:3 >= 2
+IF CFLAG:TARGET:2 <= -100 || CFLAG:TARGET:2 <= -500
 	SELECTCASE ARG
 	CASE 1
 		SELECTCASE RAND:3
@@ -1641,6 +1650,7 @@ IF TALENT:TARGET:88 || TALENT:TARGET:89
 			PRINTFORMW 新しい一年も二人で歩んでいく喜びを胸に、温かな抱擁を交わした…
 		ENDSELECT
 		EXP:TARGET:95 += 4 + RAND:3
+		ABL:TARGET:88 = GET_ACADEMIC_LEVEL(TARGET)
 		ITEM:94 += 1
 		PRINTFORML 【お正月ボーナス】愛情たっぷりの特製おせち（お弁当×1）を受け取った！
 	CASE 7
@@ -1793,6 +1803,7 @@ ELSEIF TALENT:TARGET:76
 			PRINTFORMW 参拝を済ませるや否や、二人は足早に二人きりの部屋へと引き返した…
 		ENDSELECT
 		EXP:TARGET:95 += 3 + RAND:3
+		ABL:TARGET:88 = GET_ACADEMIC_LEVEL(TARGET)
 	CASE 7
 		SELECTCASE RAND:3
 		CASE 0
@@ -1926,6 +1937,7 @@ ELSEIF TALENT:TARGET:85 || TALENT:TARGET:153
 			PRINTFORMW %CALLNAME:TARGET%の語る未来の予定に自分が当然のように含まれていることが嬉しく、自然と頬が緩んだ…
 		ENDSELECT
 		EXP:TARGET:95 += 3 + RAND:2
+		ABL:TARGET:88 = GET_ACADEMIC_LEVEL(TARGET)
 	CASE 7
 		SELECTCASE RAND:3
 		CASE 0
@@ -2048,6 +2060,7 @@ ELSE
 			PRINTFORMW 今年も良い関係でいられそうな予感を胸に、参道を歩いた…
 		ENDSELECT
 		EXP:TARGET:95 += 2
+		ABL:TARGET:88 = GET_ACADEMIC_LEVEL(TARGET)
 	CASE 7
 		SELECTCASE RAND:3
 		CASE 0
@@ -2104,7 +2117,7 @@ SIF TARGET < 1 || TARGET >= CHARANUM
 	RETURN 0
 SIF BASE:TARGET:0 <= 0
 	RETURN 0
-SIF CFLAG:TARGET:2 <= -100 || MARK:TARGET:3 >= 2
+SIF CFLAG:TARGET:2 <= -100 || CFLAG:TARGET:2 <= -500
 	RETURN 0
 
 ;--- 自動モード判定 ---
@@ -2794,7 +2807,7 @@ SIF (TALENT:MASTER:121 == 0 && TALENT:MASTER:122 == 0) || TALENT:MASTER:154 != 0
 	RETURN 0
 SIF TARGET < 1 || TARGET >= CHARANUM || BASE:TARGET:0 <= 0
 	RETURN 0
-SIF CFLAG:TARGET:2 <= -100 || MARK:TARGET:3 >= 2
+SIF CFLAG:TARGET:2 <= -100 || CFLAG:TARGET:2 <= -500
 	RETURN 0
 SIF (TALENT:TARGET:88 == 0 && TALENT:TARGET:89 == 0 && TALENT:TARGET:76 == 0) || TALENT:TARGET:152 == 0 || TALENT:TARGET:0 != 0 || EXP:TARGET:0 <= 0 || TALENT:TARGET:151 != 0 || TALENT:TARGET:122 != 0
 	RETURN 0

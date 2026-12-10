@@ -63,6 +63,7 @@ IF LOCAL:8 == 4
 		EXP:TARGET:93 += 1
 		EXP:TARGET:99 += 1
 		EXP:TARGET:95 += 1
+		ABL:TARGET:88 = GET_ACADEMIC_LEVEL(TARGET)
 		PRINTFORMW 好感度 +2、各技能経験 +1
 	ELSEIF LOCAL:0 == 3
 		TFLAG:90 = 103
@@ -311,12 +312,14 @@ IF TARGET >= 0 && CFLAG:TARGET:2 > -100	; 嫌悪時は手伝わない
 	CALL CALC_ACADEMIC_LEVEL, TARGET
 	LOCAL:3 = ABL:TARGET:88 / 20
 	;好感度でさらに補正
-	IF CFLAG:2 >= 500	; 【[好感度]>=500】
-		LOCAL:3 += 10
-	ELSEIF CFLAG:2 >= 200	; 【[好感度]>=200】
+	IF CFLAG:2 >= 1000	; 【[好感度]>=1000】
 		LOCAL:3 += 5
-	ELSEIF CFLAG:2 >= 50	; 【[好感度]>=50】
+	ELSEIF CFLAG:2 >= 500	; 【[好感度]>=500】
+		LOCAL:3 += 3
+	ELSEIF CFLAG:2 >= 200	; 【[好感度]>=200】
 		LOCAL:3 += 2
+	ELSEIF CFLAG:2 >= 50	; 【[好感度]>=50】
+		LOCAL:3 += 1
 	ENDIF
 	P += LOCAL:3
 	PRINTFORML %CALLNAME:TARGET%が勉強を手伝ってくれた（+{LOCAL:3}点）
@@ -345,6 +348,7 @@ BASE:MASTER:1 -= 100
 EXP:MASTER:95 -= EXP:MASTER:95 / 10
 SIF EXP:MASTER:95 < 0	; 【MASTER:[学習経験]<0】
 	EXP:MASTER:95 = 0
+ABL:MASTER:88 = GET_ACADEMIC_LEVEL(MASTER)
 FLAG:210 = 0
 
 ;合否判定
@@ -353,16 +357,22 @@ IF P >= LOCAL:5
 	PRINTFORML ＊＊＊ 合格！ ＊＊＊
 	IF P >= LOCAL:5 + 30
 		PRINTFORML 素晴らしい成績です！クラスでもトップクラスの点数でした
-		SOURCE:18 = 500
-		SOURCE:5 = 200
+		IF TARGET >= 0
+			SOURCE:18 = 500
+			SOURCE:5 = 200
+		ENDIF
 	ELSEIF P >= LOCAL:5 + 15
 		PRINTFORML なかなかの好成績です
-		SOURCE:18 = 300
-		SOURCE:5 = 100
+		IF TARGET >= 0
+			SOURCE:18 = 300
+			SOURCE:5 = 100
+		ENDIF
 	ELSE
 		PRINTFORML ギリギリですが、合格は合格です
-		SOURCE:18 = 150
-		SOURCE:5 = 50
+		IF TARGET >= 0
+			SOURCE:18 = 150
+			SOURCE:5 = 50
+		ENDIF
 	ENDIF
 	
 	;学習経験ボーナス（学期で微増）
@@ -376,8 +386,11 @@ IF P >= LOCAL:5
 	ENDIF
 	PRINTFORML %EXPNAME:95%+{B}
 	EXP:MASTER:95 += B
-	SIF TARGET >= 0
+	ABL:MASTER:88 = GET_ACADEMIC_LEVEL(MASTER)
+	IF TARGET >= 0
 		EXP:95 += B
+		ABL:TARGET:88 = GET_ACADEMIC_LEVEL(TARGET)
+	ENDIF
 	
 	;好感度ボーナス
 	IF TARGET >= 0
@@ -401,8 +414,6 @@ IF P >= LOCAL:5
 	ELSE
 		;期末試験合格
 		FLAG:27 |= TFLAG:84
-		CALL SEMESTER_DECK_RESULT
-		CALL GET_SEMESTER_NAME
 		IF TARGET >= 0 && BASE:TARGET:0 > 0	; 【TARGET:[体力]>0】
 			LOCAL:7 = 1
 			SIF P >= LOCAL:5 + 30
@@ -426,21 +437,26 @@ ELSE
 		SIF CFLAG:TARGET:2 > -100	; 【TARGET:[好感度]>-100（嫌悪中は口上を表示しない）】
 		TRYCALLFORM CHAR_EXAM_RESULT_{NO:TARGET}(0)
 	ENDIF
-	SOURCE:18 = 30
+	SIF TARGET >= 0
+		SOURCE:18 = 30
 	
 	;不合格でも経験値は少し入る
 	B = 1
 	PRINTFORML %EXPNAME:95%+{B}
 	EXP:MASTER:95 += B
-	SIF TARGET >= 0
+	ABL:MASTER:88 = GET_ACADEMIC_LEVEL(MASTER)
+	IF TARGET >= 0
 		EXP:95 += B
+		ABL:TARGET:88 = GET_ACADEMIC_LEVEL(TARGET)
+	ENDIF
 	
 	;好感度少し下がる
 	SIF TARGET >= 0
 		TFLAG:30 -= 2
 
-	;--- 不合格ペナルティ：ゲームオーバーではなく追試期間に入る ---
-	;追試期間中は女の子と過ごしたり部活ができず、自習で挽回する
+	;不合格から1か月（進行日数10日）の追試期間に入る。
+	SIF FLAG:211 == 0 || FLAG:15097 <= 0
+		FLAG:15097 = DAY + 10
 	FLAG:211 = 1
 	PRINTFORMW 追試になってしまった……。自習で学力を上げてから「追試を受ける」で受け直そう。それまでは女の子と過ごしたり、部活に出ることはできない。
 ENDIF
@@ -486,13 +502,16 @@ RETURN 1
 ;ARG:0 = キャラインデックス（例: CALL CALC_ACADEMIC_LEVEL, MASTER）
 ;---------------------------------------------------------
 @CALC_ACADEMIC_LEVEL(ARG)
-LOCAL:0 = TARGET
-TARGET = ARG:0
-;学力は学習素質と学習経験だけで算出する（学力購入は廃止）
-CFLAG:TARGET:88 = 0
-ABL:TARGET:88 = ABL:TARGET:98 + EXP:TARGET:95 * ABL:TARGET:98 / 500
-TARGET = LOCAL:0
+CFLAG:ARG:88 = 0
+ABL:ARG:88 = GET_ACADEMIC_LEVEL(ARG)
 RETURN 1
+
+@GET_ACADEMIC_LEVEL(ARG)
+#FUNCTION
+#DIM DYNAMIC APTITUDE
+APTITUDE = LIMIT(ABL:ARG:98, 0, 9999)
+;素質1でも学習経験が上限到達に必要な量を超えたら、計算用の値だけを抑える。
+RETURNF MIN(9999, APTITUDE + LIMIT(EXP:ARG:95, 0, 4999500) * APTITUDE / 500)
 
 ;---------------------------------------------------------
 ;以下、旧戦闘システムの関数（互換性のため残置）
@@ -529,55 +548,65 @@ IF TARGET >= 0
 	ENDIF
 ENDIF
 CALL TAKE_EXAM
-
-IF RESULT == 2
-	;期末合格 → 次学期（FLAG:24はTAKE_EXAM内で進んでいる）
-	RETURN 1
-ELSEIF RESULT == 1
-	;中間合格 → 後半へ（FLAG:27=1はTAKE_EXAM内で設定済み）
-	RETURN 1
-ELSEIF RESULT == 3
-	; 不合格は追試ルートへ進める
-	RETURN 1
-ELSE
-	; 想定外の戻り値 → バッドエンド
-	PRINTFORML
-	IF TFLAG:83 == 0
-		PRINTFORML 中間試験に合格できなかった。
-	ELSE
-		PRINTFORML 期末試験に合格できなかった。
-	ENDIF
-	PRINTFORMW %CALLNAME:MASTER%の学院生活はここで終わりを迎えた……
-	PRINTFORML
-	PRINTFORMW 　　　　　　　　―― Bad Ending（試験不合格）
-	PRINTFORML
-	PRINTFORMW 今の状態を引き継いで、最初からやり直せます。どうしますか？
-	PRINTFORML [0] こんな事はなかった事に！
-	PRINTFORML [1] やり直さない（ゲーム終了）
-	$INPUT_LOOP_FAIL
-	INPUT
-	SIF RESULT != 0 && RESULT != 1
-		GOTO INPUT_LOOP_FAIL
-	IF RESULT == 0
-		PRINTFORMW それでは1日目、1年生の4月に戻ります。
-		REPEAT CHARANUM
-			SIF TALENT:COUNT:134 || MARK:COUNT:90	; 【COUNT:[妊娠]】
-				CFLAG:COUNT:110 -= DAY
-		REND
-		DAY = 0
-		TIME = 0
-		FLAG:24 = 1
-		FLAG:25 = 0
-		FLAG:26 += 1
-		FLAG:27 = 0
-		TARGET = -1
-		ASSI = -1
-		CALL START_PARTNER_SELECT
-	ELSEIF RESULT == 1
-		PRINTFORMW お疲れ様でした。
-		QUIT
-	ENDIF
+IF RESULT < 1 || RESULT > 3
+	CALL EXAM_BAD_ENDING, 0
 ENDIF
+RETURN 1
+
+;ARG=1なら追試期限切れ、0なら定期試験失敗時の既存バッドエンド。
+@EXAM_BAD_ENDING, ARG
+PRINTL
+IF ARG
+	PRINTFORML 追試の期限までに合格できなかった。
+ELSEIF TFLAG:83 == 0
+	PRINTFORML 中間試験に合格できなかった。
+ELSE
+	PRINTFORML 期末試験に合格できなかった。
+ENDIF
+PRINTFORMW %CALLNAME:MASTER%の学院生活はここで終わりを迎えた……
+PRINTL
+PRINTFORMW 　　　　　　　　―― Bad Ending（試験不合格）
+PRINTL
+PRINTFORMW 今の状態を引き継いで、最初からやり直せます。どうしますか？
+PRINTFORML [0] こんな事はなかった事に！
+PRINTFORML [1] やり直さない（ゲーム終了）
+$INPUT_LOOP_FAIL
+INPUT
+SIF RESULT != 0 && RESULT != 1
+	GOTO INPUT_LOOP_FAIL
+IF RESULT == 0
+	PRINTFORMW それでは1日目、1年生の4月に戻ります。
+	REPEAT CHARANUM
+		SIF TALENT:COUNT:134 || MARK:COUNT:90	; 【COUNT:[妊娠]】
+			CFLAG:COUNT:110 -= DAY
+	REND
+	DAY = 0
+	TIME = 0
+	FLAG:24 = 1
+	FLAG:25 = 0
+	FLAG:26 += 1
+	FLAG:27 = 0
+	FLAG:210 = 0
+	FLAG:211 = 0
+	FLAG:15097 = 0
+	TARGET = -1
+	ASSI = -1
+	CALL START_PARTNER_SELECT
+ELSE
+	PRINTFORMW お疲れ様でした。
+	QUIT
+ENDIF
+RETURN 1
+
+@CHECK_MAKEUP_DEADLINE
+SIF FLAG:211 <= 0
+	RETURN 0
+;期限を持たない旧セーブは、再開時から1か月とする。
+SIF FLAG:15097 <= 0
+	FLAG:15097 = DAY + 10
+SIF DAY < FLAG:15097
+	RETURN 0
+CALL EXAM_BAD_ENDING, 1
 RETURN 1
 
 ;---------------------------------------------------------
@@ -591,12 +620,12 @@ PRINTFORMW %CALLNAME:MASTER%は追試に向けて、ひとり黙々と自習した。
 A = RAND:3 + 4
 FLAG:210 += A
 EXP:MASTER:95 += 1
+ABL:MASTER:88 = GET_ACADEMIC_LEVEL(MASTER)
 PRINTFORML 今学期の勉強+{A}（%EXPNAME:95%も少し増えた）
 ;体力・気力を消費
 BASE:MASTER:0 -= 30
 BASE:MASTER:1 -= 50
 ;現在の学力での追試見込み点を表示
-CALL CALC_ACADEMIC_LEVEL, MASTER
 CALL GET_EXAM_SCORE
 LOCAL:5 = 35 + FLAG:24 * 10
 PRINTFORML 今の学力なら、追試はおよそ {P} 点の見込み（合格ライン {LOCAL:5} 点）
@@ -624,6 +653,7 @@ IF P >= LOCAL:5
 	PRINTFORMW ＊＊＊ 追試に合格！ ＊＊＊　これでまた、いつも通りに過ごせる。
 	FLAG:211 = 0
 	FLAG:210 = 0
+	FLAG:15097 = 0
 ELSE
 	PRINTFORMW ……まだ合格点に届かない。もっと自習して、学力を上げよう。
 ENDIF

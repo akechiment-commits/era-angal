@@ -21,6 +21,9 @@ ENDIF
 
 ;エンディングチェック
 @ENDING_CHECK
+CALL CHECK_MAKEUP_DEADLINE
+SIF RESULT
+	RETURN 1
 IF FLAG:5 == 10
 	A = 0
 	REPEAT CHARANUM
@@ -82,14 +85,15 @@ IF FLAG:5 == 10
 ELSEIF FLAG:5 != 9 && FLAG:5 != 10 && FLAG:24 <= 3
 	LOCAL:9 = DAY / 10 % 12
 	LOCAL:6 = DAY % 10 + 1
-	SIF TARGET < 0
-		TARGET = 1
 	;旧セーブで周回前の月が残っている場合も、現在月へ補正する。
 	SIF FLAG:207 > DAY / 10
 		FLAG:207 = DAY / 10
 	;月次定期戦（毎ターン通るここで確実に発火）
 	SIF DAY / 10 > FLAG:207
 		CALL MONTHLY_DECK_RESULT
+	;追試中は次の定期試験と進級・卒業の判定を保留する。
+	SIF FLAG:211 > 0
+		RETURN 0
 	;月indexと日数で試験自動発動（FLAG:27=ビットマスク）
 	; 6月末(idx==2,day>=9) → 中間試験1
 	IF LOCAL:9 == 2 && LOCAL:6 >= 9 && (FLAG:27 & 1) == 0
@@ -474,6 +478,11 @@ FLAG:24 = 1	;1年生に戻る
 FLAG:25 = 0
 FLAG:26 += 1	;周回カウンター
 FLAG:27 = 0	;試験ビットマスクリセット
+IF FLAG:211 > 0
+	FLAG:210 = 0
+	FLAG:211 = 0
+	FLAG:15097 = 0
+ENDIF
 FLAG:207 = 0	;月次定期戦を新しい周回の4月へ戻す
 FLAG:15081 = 1	;在庫を保持したまま、補充済み月だけ4月へ戻す
 FLAG:15050 = 0	;すごろく盤面位置リセット

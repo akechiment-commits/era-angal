@@ -92,6 +92,8 @@ CALL CONFIGURE_ALL_DEFAULT
 
 ;最初は１周目
 FLAG:26 = 1
+;待機行動番号移行済みフラグ（新規開始時は移行不要）
+FLAG:600 = 2
 
 ;初期の耐力と魔力を計算
 REPEAT CHARANUM
@@ -382,6 +384,7 @@ ENDIF
 
 @EVENTTURNEND
 #PRI
+#DIM DYNAMIC STUDY_GAIN
 VARSET LOCAL, 0
 E = 0
 F = 0
@@ -397,11 +400,9 @@ REPEAT CHARANUM
 	Y:COUNT = -1
 REND
 
-;Phモード限定の霧飲まれチェック
-IF FLAG:5 == 10 && TARGET >= 0
-	SIF CFLAG:17	; 【[臨月・育児中]】
-		CALL SET_TMP_PARTNER
-ENDIF
+;Phモードでパートナーが霧に飲まれかけたら外す
+SIF FLAG:5 == 10 && TARGET >= 0 && CFLAG:17	; 【[臨月・育児中]】
+	TARGET = -1
 
 ;Phモード限定の淫乱ボーナス
 IF FLAG:5 == 10 || TALENT:MASTER:淫乱ボーナス || TALENT:MASTER:淫乱ボーナス強化
@@ -708,6 +709,7 @@ REPEAT CHARANUM
 	;待機中指示コマンド実行はSHOP_COM_ACT.ERBに移動
 	D = 0
 	CALL TURNEND_COM
+	STUDY_GAIN = MAX(STUDY_GAIN, RESULT)
 
 	;回復処理
 	;料理技能で回復量増加（女の子のみ適用、上限Lv10相当で最大+30%までに制限し、主人公および高技能時の全回復インフレを防止）
@@ -784,7 +786,7 @@ REPEAT CHARANUM
 	
 
 	;リフレッシュ(2)とイチャイチャ(7)のみ生活費発生
-	IF CFLAG:COUNT:13 == 2 || CFLAG:COUNT:13 == 7 || CFLAG:COUNT:13 == 8 || CFLAG:COUNT:13 == 10 || CFLAG:COUNT:13 == 11 || CFLAG:COUNT:13 == 12 || CFLAG:COUNT:13 == 13
+	IF CFLAG:COUNT:13 == 2 || CFLAG:COUNT:13 == 7 || CFLAG:COUNT:13 == 8 || CFLAG:COUNT:13 == 10 || CFLAG:COUNT:13 == 11 || CFLAG:COUNT:13 == 12 || CFLAG:COUNT:13 == 13 || CFLAG:COUNT:13 == 14
 		LOCAL:0 += C
 	ENDIF
 	LOCAL:1 += D
@@ -846,6 +848,15 @@ REPEAT CHARANUM
 	ENDIF
 REND
 
+;待機中に一緒に勉強した分は、最大の1人分を主人公に加算する。
+IF STUDY_GAIN > 0
+	EXP:MASTER:95 += STUDY_GAIN
+	ABL:MASTER:88 = GET_ACADEMIC_LEVEL(MASTER)
+	FLAG:210 += STUDY_GAIN
+	SIF FLAG:23 & 1p25
+		PRINTFORML %CALLNAME:MASTER%の学習経験と今期の勉強量が{STUDY_GAIN}増えた。
+ENDIF
+
 ;待機行動のペア処理フラグをクリア
 FOR LOCAL:10, 0, CHARANUM
 	CFLAG:(LOCAL:10):1290 = 0
@@ -858,7 +869,7 @@ IF FLAG:23 & 1p25
 ELSE
 	IF FLAG:23 & 1024
 		REPEAT CHARANUM
-			IF CFLAG:COUNT:13 == 12	; 【COUNT:[待機中行動]==12】
+			IF CFLAG:COUNT:13 == 15	; 【COUNT:[待機中行動]==15】
 				WAIT
 				BREAK
 			ENDIF
@@ -1336,8 +1347,10 @@ IF FLAG:63 == 19
 		;あなたの97,浪費癖 98,戦闘素質を設定なし（0）から50に変更
 		SIF NO:LOCAL == 0 && ABL:LOCAL:97 == 0	; 【LOCAL:[浪費癖]Lv==0】
 			ABL:LOCAL:97 = 50
-		SIF NO:LOCAL == 0 && ABL:LOCAL:98 == 0	; 【LOCAL:[学力素質]Lv==0】
+		IF NO:LOCAL == 0 && ABL:LOCAL:98 == 0	; 【LOCAL:[学力素質]Lv==0】
 			ABL:LOCAL:98 = 50
+			ABL:LOCAL:88 = GET_ACADEMIC_LEVEL(LOCAL)
+		ENDIF
 	NEXT
 	FLAG:63 = 20
 ENDIF
@@ -1350,6 +1363,12 @@ IF FLAG:63 == 20
 	SIF FLAG:62 & 16
 		FLAG:62 |= 1p17
 	FLAG:63 = 21
+ENDIF
+
+;旧セーブからショップの開閉状態を引き継ぎ、所持衣装の記録は保持する。
+IF FLAG:63 == 21
+	FLAG:15349 = (FLAG:70 == 1)
+	FLAG:63 = 22
 ENDIF
 
 ;実績システムはFLAG(セーブ固有)へ全面移行済み（旧GLOBAL:199-899の互換移行処理は不要になったため削除）

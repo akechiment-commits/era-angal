@@ -3752,7 +3752,9 @@ SIF RESULT == 0
 ;ウフフ中は無理
 SIF TFLAG:44 == 1	; 【[ウフフ中]==1】
 	RETURN 0
-;デート中でも可能ということで
+;デート中はお互いの家以外では無理
+SIF TEQUIP:2 && TEQUIP:2 != 38 && TEQUIP:2 != 39	; 【[デート中]使用中 / [デート中]!=38 / [デート中]!=39】
+	RETURN 0
 RETURN 1
 
 @COM_ABLE301
@@ -4267,12 +4269,7 @@ IF ARG == 0
 	;段階に応じた快感部位の追加（処女・Ａ未開発・キス未経験時は該当部位・経験をブロックして他部位へ振り替え）
 	SOURCE:0 += LOCAL:20	; 【[快Ｃ]加算（全段階共通）】
 	;快V：非処女(TALENT:0==0) かつ Ｖ経験あり(EXP:0>0) かつ 非オトコ(TALENT:122==0) の場合のみ加算、それ以外は快C・快Bへ振り替え
-	IF TALENT:TARGET:0 == 0 && EXP:TARGET:0 > 0 && TALENT:TARGET:122 == 0	; 【非[処女] かつ [Ｖ経験]>0 かつ 非[オトコ]】
-		SOURCE:1 += LOCAL:21	; 【[快Ｖ]加算】
-	ELSE
-		SOURCE:0 += LOCAL:21 / 2	; 【処女・Ｖ未経験時は[快Ｃ]へ振り替え】
-		SOURCE:17 += LOCAL:21 / 2	; 【処女・Ｖ未経験時は[快Ｂ]へ振り替え】
-	ENDIF
+	CALL APPLY_DOKUJI_UFUFU_V_SOURCE, LOCAL:21
 	;第2段階以上：快B加算
 	IF LOCAL:10 >= 2
 		SOURCE:17 += LOCAL:23	; 【[快Ｂ]加算】
@@ -4372,6 +4369,72 @@ LOCAL:9 = RESULT
 PRINTFORML ＜カード絆ボーナス（全{CFLAG:TARGET:308}種/SR以上{LOCAL:9}種/最高[%LOCALS%]）：威力+{LOCAL:0}\%　ムード+{LOCAL:4}　残り実行可能：{LOCAL:8}/{LOCAL:7}回＞
 RESETCOLOR
 RETURN 1
+
+;------------------------------------------------------------
+; 独自ウフフコマンド(COM280-284)でＶ挿入を行うか判定
+; 【戻り値】1 = 挿入あり（非処女かつ物理的に挿入可能） / 0 = 挿入なし
+;------------------------------------------------------------
+@DOKUJI_UFUFU_CAN_INSERT
+#FUNCTION
+;処女またはオトコの場合は挿入しない（処女喪失させない）
+SIF TALENT:TARGET:0 || TALENT:TARGET:122	; 【[処女] / [オトコ]】
+	RETURNF 0
+;調教者がオトコ・半人半妖・ふたなり・ペニスバンドを持たない場合は挿入なし
+SIF TALENT:PLAYER:119 == 0 && TALENT:PLAYER:121 == 0 && TALENT:PLAYER:122 == 0 && ITEM:PBAND == 0	; 【PLAYER:[半人半妖]なし / PLAYER:[ふたなり]なし / PLAYER:[オトコ]なし】
+	RETURNF 0
+;バイブ・クスコ・焼芋・触手使用中はＶ挿入を行わない
+SIF TEQUIP:11 || TEQUIP:61 || TEQUIP:71 || TEQUIP:90	; 【[バイブ]使用中 / [クスコ]使用中 / [焼芋]使用中 / [触手プレイ]使用中】
+	RETURNF 0
+;子供体型持ちは、双方が調教者と調教対象ならOK。それ以外は主人が禁断の知識持ちでない限り挿入なし
+SIF TALENT:TARGET:149 && ((TALENT:MASTER:125 == 0 && ISASSI:PLAYER == 0) && TALENT:PLAYER:149 == 0)	; 【[子供体型] / MASTER:[禁断の知識]なし / PLAYER:[子供体型]なし】
+	RETURNF 0
+RETURNF 1
+
+;------------------------------------------------------------
+; 独自ウフフコマンド用の快Ｖ／代替快感加算
+; 非処女で挿入可能な場合のみ快Ｖ(SOURCE:1)へ加算し、
+; 処女時・非挿入時は快Ｃ・快Ｂへ振り替える。
+;------------------------------------------------------------
+@APPLY_DOKUJI_UFUFU_V_SOURCE, ARG
+IF DOKUJI_UFUFU_CAN_INSERT()
+	SOURCE:1 += ARG	; 【[快Ｖ]加算】
+ELSE
+	SOURCE:0 += ARG / 2	; 【処女・非挿入時は[快Ｃ]へ振り替え】
+	SOURCE:17 += ARG / 2	; 【処女・非挿入時は[快Ｂ]へ振り替え】
+ENDIF
+RETURN 0
+
+;------------------------------------------------------------
+; 独自ウフフコマンド(COM280-284)共通の後処理
+; 非処女で挿入可能な場合のみ性交処理（Ｖ経験・既成事実3・射精）を行い、
+; 処女時など非挿入時は挿入・射精を行わず既成事実1相当のみを設定する。
+;------------------------------------------------------------
+@DOKUJI_UFUFU_AFTER_SEX_CHECK
+IF DOKUJI_UFUFU_CAN_INSERT()
+	;----- 性交処理（他の性交Ｖコマンドと同等：Ｖ経験／射精）-----
+	;V経験を伴うコマンドのフラグ
+	TFLAG:19 = 1
+	SIF TALENT:85 && ASSIPLAY == 0 && EXP:0 == 0	; 【[恋慕] / [Ｖ経験]==0 / 調教者:[主人]】
+		TFLAG:20 = 1
+	;Ｖ経験
+	EXP:0 += 1
+	PRINTL Ｖ経験＋１
+	;既成事実3相当
+	TFLAG:200 = 3
+	;射精ゲージ加算→射精チェック(正常位の射精量を流用)
+	SIF TALENT:PLAYER:121 || TALENT:PLAYER:122	; 【PLAYER:[ふたなり] / PLAYER:[オトコ]】
+		BASE:PLAYER:2 += CALC_EJAC(20, PLAYER)
+	CALL SAMEN_CHECK
+	IF E >= 1
+		TFLAG:703 = 1
+		TFLAG:704 = 0
+		CALL SAMEN_SHOOT
+	ENDIF
+ELSE
+	;処女時・非挿入時は挿入や膣内射精を行わない
+	TFLAG:200 = 1
+ENDIF
+RETURN 0
 
 ;-------------------------------------------------
 ;気絶時実行可能コマンド判定（ウフフ中のみ、物理的現実性を考慮した判定）

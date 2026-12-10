@@ -41,7 +41,7 @@ IF TFLAG:899 || BASE:TARGET:0 <= 0	; 【[気絶継続中] / TARGET:[体力]<=0】
 	IF SELECTCOM != 7
 		; 1. 基礎コマンドペナルティ
 		; 性交・道具・苦痛・排泄・羞恥・ハード系コマンドは重いペナルティ
-		IF IS_V_INSERT_COM(SELECTCOM) || IS_A_INSERT_COM(SELECTCOM) || (SELECTCOM >= 60 && SELECTCOM <= 79) || (SELECTCOM >= 40 && SELECTCOM <= 59) || (SELECTCOM >= 80 && SELECTCOM <= 89) || (SELECTCOM >= 140 && SELECTCOM <= 159) || (SELECTCOM >= 280 && SELECTCOM <= 284)
+		IF IS_V_INSERT_COM(SELECTCOM) || IS_A_INSERT_COM(SELECTCOM) || (SELECTCOM >= 60 && SELECTCOM <= 79) || (SELECTCOM >= 40 && SELECTCOM <= 59) || (SELECTCOM >= 80 && SELECTCOM <= 89) || (SELECTCOM >= 140 && SELECTCOM <= 159) || ((SELECTCOM >= 280 && SELECTCOM <= 284) && TFLAG:19)
 			LOCAL:81 = 50 + RAND:21
 		ELSE
 			LOCAL:81 = 20 + RAND:11
@@ -404,6 +404,9 @@ IF TARGET >= 0
 			CALL SELF_KOJO
 			PRINTFORMW %NAME:TARGET%は【親愛】を得た
 			TALENT:88 = 1
+			;親愛を得ると狂気は昇華する（素質名は変えず、調教時の補正が良性に切り替わる）
+			SIF TALENT:TARGET:123	; 【TARGET:[狂気]】
+				CALL MADNESS_SUBLIMATE
 	ENDIF
 	IF ABL:0 >= 10 && CFLAG:2 >= 3000 && TALENT:85 == 0	; 【[恋慕]なし / [親密]Lv>=10 / [好感度]>=3000】
 		PRINTFORMW %CALLNAME:TARGET%のこちらを見る目がおかしい…
@@ -696,7 +699,7 @@ SIF TARGET < 0
 SIF (FLAG:62 & 8388608) == 0
 	RETURN 0
 ;反発感情あったらRETURN
-SIF MARK:3	; 【[反発感情]】
+SIF CFLAG:2 <= -100	; 【[好感度]<=-100】
 	RETURN 0
 
 ;親密7以上または好感度2000以上
