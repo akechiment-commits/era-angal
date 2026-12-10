@@ -23,10 +23,12 @@
 ;FLAG:57 どの実績を開いていたかの記録に使用
 ;--------------------------------------------------
 @TROPHY
+#DIM DYNAMIC TROPHY_CARD_TYPE_COUNT
 CALL TROPHY_CHECK_200
 CALL TROPHY_CHECK_202
 CALL TROPHY_CHECK_205
 CALL TROPHY_CHECK_CARDS
+TROPHY_CARD_TYPE_COUNT = RESULT
 
 VARSET B, 0
 VARSET S, 0
@@ -57,7 +59,7 @@ IF FLAG:57 == 3
 	CALL TROPHY_CHAR_LIST
 	GOTO CHAR_LIST_END
 ELSEIF FLAG:57 == 4
-	CALL TROPHY_CARD_LIST
+	CALL TROPHY_CARD_LIST, TROPHY_CARD_TYPE_COUNT
 	GOTO CHAR_LIST_END
 ENDIF
 FOR LOCAL, 0, 50
@@ -451,7 +453,7 @@ SIF FLAG:2666 == 1
 @TROPHY_200_18
 RESULTS:0 = シルバー
 RESULTS:1 = 禁断の知識
-RESULTS:2 = 不死の薬を調合する
+RESULTS:2 = 蓬莱の薬を調合する
 ;達成判定
 SIF FLAG:2002 == 1
 	RETURN 1
@@ -1777,6 +1779,7 @@ SIF ABL:MASTER:93 >= 100 && ABL:MASTER:94 >= 100 && ABL:MASTER:95 >= 100	; 【MAS
 ; charNo 1-63 → bit(charNo-1) in GLOBAL:X, charNo 64-71 → bit(charNo-64) in GLOBAL:(X+1)
 ;--------------------------------------------------
 @TROPHY_CHECK_CARDS
+#DIM DYNAMIC REQUIRED_CARD_TYPES
 LOADGLOBAL
 ;実績フラグリセット
 FLAG:5006 = 0
@@ -1787,7 +1790,7 @@ FLAG:5010 = 0
 FLAG:5011 = 0
 FLAG:5012 = 0
 ;一時領域リセット（300+N=レア度ビット, 400+N=総種類数, 500+N=キラ数, 600+N=所持種類数）
-FOR LOCAL:99, 1, 72
+FOR LOCAL:99, 1, 73
 	FLAG:(5100+LOCAL:99) = 0
 	FLAG:(5200+LOCAL:99) = 0
 	FLAG:(5300+LOCAL:99) = 0
@@ -1795,17 +1798,22 @@ FOR LOCAL:99, 1, 72
 NEXT
 LOCAL:97 = 0	;全体で所持している種類数
 
-;全カード(1-1884)走査
-FOR LOCAL:95, 1, 1885
+;全カードを走査
+FOR LOCAL:95, 1, CARD_MAX_ID + 1
 	CALL CARD_GET_DATA, LOCAL:95
-	LOCAL:90 = RESULT:1	;キャラNo (1-71)
+	LOCAL:90 = RESULT:1	;キャラNo (1-72)
 	LOCAL:91 = RESULT:2	;レア度 (1-6)
-	IF LOCAL:90 >= 1 && LOCAL:90 <= 71 && LOCAL:91 >= 1 && LOCAL:91 <= 6
+	IF LOCAL:90 >= 1 && LOCAL:90 <= 72 && LOCAL:91 >= 1 && LOCAL:91 <= 6
 		FLAG:(5200+LOCAL:90) += 1	;このキャラの総カード種類++
+		;全収集実績は従来の71人分を対象にする。
+		SIF LOCAL:90 <= 71
+			REQUIRED_CARD_TYPES += 1
 		A = 3000 + LOCAL:95
 		LOCAL:96 = FLAG:A	;所持枚数
 		IF LOCAL:96 >= 1
-			LOCAL:97 += 1
+			;既存の全体実績は、従来のキャラ分で集計する。
+			SIF LOCAL:90 <= 71
+				LOCAL:97 += 1
 			FLAG:(5400+LOCAL:90) += 1	;所持種類数++
 			SETBIT FLAG:(5100+LOCAL:90), LOCAL:91 - 1	;レア度ビット（Bronze用）
 		ENDIF
@@ -1814,12 +1822,12 @@ FOR LOCAL:95, 1, 1885
 	ENDIF
 NEXT
 
-;プラチナ全収集: 全1884種所持
-SIF LOCAL:97 == 1884
+;プラチナ全収集: 対象となるカードを全種類所持
+SIF REQUIRED_CARD_TYPES > 0 && LOCAL:97 == REQUIRED_CARD_TYPES
 	SETBIT FLAG:5012, 0
 
 ;各キャラの達成判定
-FOR LOCAL:99, 1, 72
+FOR LOCAL:99, 1, 73
 	LOCAL:88 = FLAG:(5100+LOCAL:99)	;レア度ビット（Bronze用）
 	LOCAL:89 = FLAG:(5200+LOCAL:99)	;総種類数
 	LOCAL:86 = FLAG:(5300+LOCAL:99)	;キラ数
@@ -1848,20 +1856,20 @@ FOR LOCAL:99, 1, 72
 NEXT
 
 ;一時領域クリア
-FOR LOCAL:99, 1, 72
+FOR LOCAL:99, 1, 73
 	FLAG:(5100+LOCAL:99) = 0
 	FLAG:(5200+LOCAL:99) = 0
 	FLAG:(5300+LOCAL:99) = 0
 	FLAG:(5400+LOCAL:99) = 0
 NEXT
 SAVEGLOBAL
-RETURN
+RETURN REQUIRED_CARD_TYPES
 
 ;--------------------------------------------------
 ; @TROPHY_CARD_LIST  カード編一覧表示
 ; 現在パーティのキャラ分、カード収集達成状況を表示
 ;--------------------------------------------------
-@TROPHY_CARD_LIST
+@TROPHY_CARD_LIST(ARG)
 LOADGLOBAL
 DRAWLINE
 PRINTL 　カード収集実績
@@ -1871,8 +1879,8 @@ LOCAL:80 = 0	;B達成数
 LOCAL:81 = 0	;G達成数
 LOCAL:82 = 0	;P達成数
 FOR LOCAL, 1, CHARANUM
-	LOCAL:98 = NO:LOCAL	;キャラNo (1-71)
-	SIF LOCAL:98 < 1 || LOCAL:98 > 71
+	LOCAL:98 = NO:LOCAL	;キャラNo (1-72)
+	SIF LOCAL:98 < 1 || LOCAL:98 > 72
 		CONTINUE
 	;各実績の取得状況
 	IF LOCAL:98 <= 63
@@ -1924,12 +1932,12 @@ IF RESULT
 	SETCOLOR 217, 217, 140
 	PRINT [P]
 	RESETCOLOR
-	PRINTL  全1884枚のカードを収集！
+	PRINTFORML  全{ARG}種類のカードを収集！
 ELSE
 	SETCOLOR 105, 105, 105
 	PRINT [ ]
 	RESETCOLOR
-	PRINTL  全1884枚収集（全キャラ全種類）
+	PRINTFORML  全{ARG}種類のカードを収集
 ENDIF
 PRINTL
 PRINTFORML B達成: {LOCAL:80}  G達成: {LOCAL:81}  P達成: {LOCAL:82}/{CHARANUM-1}人

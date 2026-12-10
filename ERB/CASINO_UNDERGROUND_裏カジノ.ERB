@@ -23,6 +23,7 @@ ENDIF
 VIP_CHIP = 0
 BORROW_AMOUNT = 0
 INITIAL_CHIP = 0
+	TFLAG:111 = 0	; 【今回の訪問で身代わりが執行されたか（精算・帰還口上の 7/8 振り分け用）】
 	;裏カジノ同伴回数加算
 	SIF TARGET >= 1 && TARGET < CHARANUM
 		CFLAG:TARGET:1209 += 1
@@ -404,13 +405,6 @@ ENDIF
 ;-------------------------------------------------
 ; チップ切れ時の担保ペナルティチェック
 ;-------------------------------------------------
-@UNDERGROUND_PENALTY_CHECK, ARG
-IF ARG > 0
-	RETURN ARG
-ENDIF
-CALL UNDERGROUND_BANKRUPTCY_EVENT, ARG
-RETURN RESULT
-
 @UNDERGROUND_STAGE_PENALTY, ARG
 #DIM PENALTY_SUB
 #DIM PENALTY_JUEL
@@ -433,6 +427,7 @@ RETURN RESULT
 #DIM WAS_BROKEN
 
 WAS_BROKEN = IS_UNDERGROUND_PARTNER_BROKEN(TARGET)
+	TFLAG:111 = 1	; 【この訪問で身代わり執行あり】
 
 ;裏カジノ身代わり回数加算（TARGETの個人ログCFLAG:1210に正確に加算）
 SIF TARGET >= 1 && TARGET < CHARANUM
@@ -506,14 +501,17 @@ SELECTCASE ARG
 		IF TEXT_PATTERN == 0
 			PRINTFORML 黒服たちに両腕を掴まれた%CALLNAME:TARGET%は、中央の眩いランウェイへと引きずり出された！
 			PRINTFORML 司会者の下卑たアナウンスと共に着ていた衣服を一枚ずつ乱暴に剥ぎ取られ、下着姿を無数の観客たちの前に晒される！
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 1
 			PRINTFORML 浴びせられる無数のフラッシュと下卑た口笛、好奇の目に晒され、%CALLNAME:TARGET%は必死に腕で肌を隠そうと身を縮めている…
 		ELSEIF TEXT_PATTERN == 1
 			PRINTFORML 円形ステージの中心に立たされた%CALLNAME:TARGET%に、容赦のないスポットライトが一斉に浴びせられた！
 			PRINTFORML 群がる黒服たちに衣服の布地をハサミで切り刻まれ、悲鳴をあげる間もなく無惨に引き裂かれて下着姿を白日の下に晒される！
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 1
 			PRINTFORML 「いいぞ！もっと見せろ！」と怒号のような歓声が響き、あまりの羞恥に%CALLNAME:TARGET%は真っ赤になって震えている…
 		ELSE
 			PRINTFORML ゆっくりと回転するステージの台座に乗せられた%CALLNAME:TARGET%は、大勢のVIP客たちに取り囲まれた！
 			PRINTFORML 逃げ場のない視線の中、一枚一枚衣服を剥ぎ取られ、最後の下着までも冷酷に奪い去られそうになり必死で身悶えする！
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 1
 			PRINTFORML 四方八方から品定めするように舐め回す視線を浴びせられ、%CALLNAME:TARGET%は屈辱に唇を噛み締め、涙を浮かべている…
 		ENDIF
 		
@@ -606,13 +604,16 @@ SELECTCASE ARG
 			PRINTFORML 逃げ場のないステージ中央の台座に押し倒された%CALLNAME:TARGET%は、太い革ベルトで四肢を大の字に固定された！
 			PRINTFORML 逃げることも隠すことも許されない無防備な全身を、至近距離から集まったVIP客たちにじっくりと観察される。
 			PRINTFORML 黒服の手袋が容赦なく肌を這い、敏感な箇所を執拗に弄ばれるたび、屈辱に唇を噛みながらも身体がびくびくと跳ねた…
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 2
 		ELSEIF TEXT_PATTERN == 1
 			PRINTFORML 天井から垂れ下がった太い麻縄で両手首を固く縛られ、%CALLNAME:TARGET%は爪先立ちの吊るし拘束台へと固定された！
 			PRINTFORML 張り詰めた肌に縄が容赦なく食い込み、無防備に晒された柔肌を、群がるVIP客たちが代わる代わる冷笑を浮かべながら指先で弄ぶ！
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 2
 			PRINTFORML 逃げようと身を捩るたびに縄が擦れて激痛が走り、%CALLNAME:TARGET%は痛痒さに甘い嬌声と悲鳴を混じらせて悶えている…
 		ELSE
 			PRINTFORML 木造の拘束台に押し付けられ、手足と首を冷たい鉄の枷でガッチリと締め上げられた%CALLNAME:TARGET%！
 			PRINTFORML 敏感な突起や肌に電極端子を取り付けられ、司会者の合図と共に微弱な電流が全身を容赦なく駆け巡る！
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 2
 			PRINTFORML 激しく全身を跳ねさせて悲鳴をあげながら、観衆の下卑た好奇の視線に晒され、屈辱と激痛に涙を零している…
 		ENDIF
 		
@@ -726,14 +727,17 @@ SELECTCASE ARG
 			PRINTFORML 熱狂渦巻くフロアの中央、マイクを突きつけられた%CALLNAME:TARGET%に冷酷な命令が下る。
 			PRINTFORML 自らの手で秘所を押し広げ、指で弄んで悦ぶ姿を客たちに見せろと強要される…
 			PRINTFORML 観客席から札束が投げ込まれ、狂気の歓声が響く中、%CALLNAME:TARGET%は震える指先を秘唇へと伸ばした…
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 3
 			PRINTFORML 涙を流しながら自らの痴態を開帳し、指を抜き差しして感じている姿を晒し上げる…！
 		ELSEIF TEXT_PATTERN == 1
 			PRINTFORML 透明なガラス板のステージへと仰向けに押し倒され、下から無数の男たちが覗き込む異様な舞台！
 			PRINTFORML 司会者の脅迫を受け、%CALLNAME:TARGET%は両脚を大きくＭ字に開いて、下から見上げる観衆に秘裂を完全開帳させられる！
 			PRINTFORML 「ほら、もっと指を奥まで突っ込んで声を出せ！」と野次が飛び、屈辱に震えながら自ら蜜孔を掻き回す姿を見せつけさせられる…！
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 3
 		ELSE
 			PRINTFORML 競売台の上で椅子に固定された%CALLNAME:TARGET%の秘唇に、強烈なバイブレーションを放つ電動器具が押し当てられた！
 			PRINTFORML 客たちの入札額が吊り上がるたびに振動の出力が引き上げられ、逃げ場のない強制快楽に全身がビクビクと激しく痙攣する！
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 3
 			PRINTFORML 涙をボロボロと零しながら、自ら嬌声を漏らして悶え狂う痴態を、フロア中の視線とカメラに晒され続ける…！
 		ENDIF
 		
@@ -844,16 +848,19 @@ SELECTCASE ARG
 		IF TEXT_PATTERN == 0
 			PRINTFORML もはや後戻りのできない最悪の狂乱。莫大な負債の最終代償として、%CALLNAME:TARGET%はVIP客たちに引き渡された！
 			PRINTFORML 壇上に群がる男たちの手に委ねられ、口も、前も、後ろの窄まりも同時に容赦なく貫かれる！
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 4
 			PRINTFORML 押し寄せる肉棒に次々と中出しされ、尻穴をも抉られ、喉奥にまで白濁を注ぎ込まれる極限の乱交ショー！
 			PRINTFORML 全身の穴を蹂躙され尽くしながら、%CALLNAME:TARGET%は白目を剥いて狂ったように嬌声をあげ続けた…！
 		ELSEIF TEXT_PATTERN == 1
 			PRINTFORML 最奥のVIPルームへと投げ込まれた%CALLNAME:TARGET%を取り囲むのは、欲情にギラついた富豪たち！
 			PRINTFORML 四肢を乱暴に押さえつけられ、抵抗する間もなく複数の男たちに一斉に身体の穴へと挿入される！
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 4
 			PRINTFORML 「最高だ、担保の女の肉壺は極上だぜ！」と下卑た笑い声が響く中、休みなく腰を打ち付けられ、幾度も中出しを受け止める！
 			PRINTFORML 激しいピストン運動の衝撃に頭を揺らしながら、%CALLNAME:TARGET%は抗えない快楽と絶望の濁流に呑み込まれていく…！
 		ELSE
 			PRINTFORML 特設ステージの十字架台に押し付けられ、逃げ場のない四つん這いの姿勢で固定された%CALLNAME:TARGET%！
 			PRINTFORML 前の蜜孔と後ろの窄まりに同時に極太の肉棒が押し込まれ、二穴を同時に引き裂かんばかりの衝撃に絶叫が響き渡る！
+			TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 4
 			PRINTFORML 男たちが代わる代わる列をなし、次から次へと白濁を注ぎ込み続け、床にまで精液が水たまりとなって滴り落ちる！
 			PRINTFORML 終わりの見えない暴力的な輪姦に、%CALLNAME:TARGET%の瞳は焦点を失い、ただ壊れたように痙攣を繰り返している…！
 		ENDIF
@@ -1135,11 +1142,13 @@ SELECTCASE ARG
 				PRINTFORML 既に瞳から光を失い、焦点の合わない目で虚空を見つめるだけの%CALLNAME:TARGET%が、物言わぬ肉塊として再び地下最深部の処刑台へと転がされた！
 				PRINTFORML 「ぎゃははは！ またあの壊れた担保女を差し出してきたぞ！」「もう言葉も話せねえし抵抗もしねえ、最高の肉オモチャだ！」
 				PRINTFORML 飢えた男たちが我先にと群がり、人間としての尊厳など微塵も残さぬ残虐な掃き溜めとして、身体の穴という穴に同時に極太の器具と肉棒がねじ込まれる！
+				TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 5
 				PRINTFORML 激痛にもはや悲鳴すらあげられず、喉奥から壊れた機械のような呻き声を漏らしながら、ただ受動的に大量の白濁を注ぎ込まれ続ける……！
 				PRINTFORML 尿も涎も精液も止め処なく溢れ返り、床一面をドロドロに汚しながら、ただ呼吸を刻むだけの肉塊へと徹底的に蹂躙され尽くした……！
 			ELSEIF TEXT_PATTERN == 1
 				PRINTFORML 限界を超えてボロボロに擦り切れた%CALLNAME:TARGET%の首に太い鉄鎖が巻かれ、犬のように床を引きずられて闇VIP客たちの足元へと投げ出された！
 				PRINTFORML 涎と涙でまみれた虚ろな顔を靴の先で無慈悲に踏みつけられながら、塞がることのない前後の穴へと荒々しいピストンが休みなく叩き込まれる！
+				TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 5
 				PRINTFORML 「ほら見ろよ、完全に脳ミソが溶けちまってやがる！ どんなに犯しても文句一つ言わねえぜ！」
 				PRINTFORML 男たちの欲望のままに弄ばれ、痙攣する四肢からは最後の生命力までもが根こそぎ吸い取られていく……！
 				PRINTFORML もはや女としての輪郭すら崩れ落ち、ただ体液を垂れ流すだけの廃棄玩具として、地下の暗闇に放置された……！
@@ -1147,23 +1156,27 @@ SELECTCASE ARG
 				PRINTFORML 四方を強固なガラス壁に囲まれた特設の『自動観察槽』へと、身動き一つ取れない%CALLNAME:TARGET%がクレーンで吊り降ろされた！
 				PRINTFORML 「おい見ろ、地下カジノ名物の廃棄ショーだ！」「スイッチ一つでいくらでも絶頂を撒き散らす自動オモチャだぜ！」
 				PRINTFORML 壁一面から伸びた冷たい機械アームと電動器具が、無抵抗な四肢を拘束し、秘所や胸元へと無慈悲に吸着して高速駆動を始める！
+				TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 5
 				PRINTFORML 思考を奪われた頭部をガクガクと揺らし、声帯から掠れた吐息を漏らしながら、ただ電気信号と快楽の過負荷に肉体をビクビクと痙攣させ続ける……！
 				PRINTFORML ガラス越しに歓声をあげる観客たちの眼前で、濁った体液を水槽の床へ撒き散らす無残な見世物として晒し上げられた……！
 			ELSEIF TEXT_PATTERN == 3
 				PRINTFORML 贅沢な酒香と煙草の煙が立ち込める最奥VIPラウンジ。豪華な長テーブルの上へと、物言わぬ%CALLNAME:TARGET%が粗雑に寝かせられた！
 				PRINTFORML 「これだけ壊れてりゃ文句のつけようがねえ」「酒の肴には最高の肉人形だな、どれ、一杯注いでやれ！」
 				PRINTFORML 富豪たちが冷笑を浮かべながら胸元や秘裂へと冷えたシャンパンを注ぎ込み、濡れそぼった柔肌を代わる代わる下品に貪り始める！
+				TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 5
 				PRINTFORML 身体の自由も恥じらいも完全に消え失せた%CALLNAME:TARGET%は、酒の混じった白濁を口や下腹からダラダラと滴らせながら、ただ玩具として回され続ける……！
 				PRINTFORML 贅を尽くした闇の宴のただ中で、一人の人間であった面影すら踏みにじられ、狂乱の余興として弄ばれ尽くした……！
 			ELSEIF TEXT_PATTERN == 4
 				PRINTFORML 地下闘技場の中央に聳え立つ鋼鉄の磔台へと、完全に脱力した%CALLNAME:TARGET%の両手足が無造作に鎖で打ち付けられた！
 				PRINTFORML 「さあ並べ並べ！ 今夜は無制限の解放ショーだ！」「いくら注ぎ込んでも壊れねえ極上の肉穴だぞ！」
 				PRINTFORML 飢えたVIP客や粗暴な労働者たちが次々と長蛇の列を作り、塞がることのない前の蜜孔と後ろの窄まりへ代わる代わる激しく腰を叩きつけていく！
+				TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 5
 				PRINTFORML 耐え難い衝撃に頭を揺らし、子宮の奥まで幾重にも白濁を叩き込まれ、受け止めきれぬ熱量が内腿を白く染め上げて滝のように滴り落ちる……！
 				PRINTFORML 終わることのない輪姦の嵐の中、焦点の合わない虚ろな瞳は天井の一点を虚無に見つめたまま、ただの肉穴として機能し続けた……！
 			ELSE
 				PRINTFORML 冷え切った石造りの地下暗渠。幾度もの破壊を経て感覚すら麻痺しきった%CALLNAME:TARGET%が、無造作に冷たい石畳へと転がされた！
 				PRINTFORML 苦痛と快楽の境界すら失われたその肉体は、男たちに乱暴に貫かれ、弄ばれるたびに、虚ろな笑みすら浮かべて甘く壊れた嬌声を漏らす……！
+				TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 5
 				PRINTFORML 「おい、見ろよ……あいつ、壊れすぎて犯されるだけで笑ってやがるぞ……！」「もう完全にイカれちまってら、正真正銘の肉奴隷だ！」
 				PRINTFORML その異様で痛々しい痴態に男たちはさらに興奮を煽られ、競うように肉棒を押し込み、子宮の最奥へ止まることのない熱い雫を注ぎ込んでいく！
 				PRINTFORML 魂の抜け殻となった身体を幾重にも犯し尽くされ、狂気と白濁の泥沼の中へと、底知れず沈み込んでいった……！
@@ -1429,6 +1442,7 @@ SELECTCASE ARG
 				PRINTFORML 
 				PRINTFORML 息つく間もなく、開かれた喉奥へと強烈な媚薬が無理やり流し込まれる。
 				PRINTFORML 激痛に苛まれながらも強制的に性感帯が激しく脈打ち始め、快楽と苦痛の二重の過負荷に脳を灼かれていく。
+				TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 5
 				PRINTFORML 極太の異物や器具による前後の同時拡張責めが行われ、狭い蜜孔と後孔が限界を超えて押し広げられる。
 				PRINTFORML そして、興奮が沸点に達した無数の男たちが次々と台上へと殺到し、終わりのない暴力的な輪姦が幕を開けた！
 				PRINTFORML 
@@ -1443,6 +1457,7 @@ SELECTCASE ARG
 				PRINTFORML 太い革ベルトと鉄の鋲で自由を完全に奪われ、喉元には器具が嵌められて甲高い悲鳴すら押し殺される。
 				PRINTFORML 「さあ、今宵最高の生贄ショーの始まりだ！」と司会者が叫ぶと、飢えた群衆から地鳴りのような歓声が上がる！
 				PRINTFORML 鞭打たれ、焼けた蝋を肌に垂らされる激痛拷問に、%CALLNAME:TARGET%は涙を流して激しく身体を跳ねさせるが、誰も手を緩めない。
+				TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 5
 				PRINTFORML 恐怖と苦痛の極限で太ももを濡らす失禁の音すらも観客の興奮を煽る呼び水となり、無数のカメラがその屈辱を記録していく。
 				PRINTFORML 続けて巨大な器具が前後の窄まりを情け容赦なく抉り広げ、引き裂かれるような苦悶に喘ぐ隙もなく、男たちが次々と肉棒を突き刺していく！
 				PRINTFORML 「最高だぜ、生贄の女を徹底的に壊してやる！」と下卑た哄笑が響く中、何人もの男たちに同時に貫かれ、中出しを重ねられる。
@@ -1452,6 +1467,7 @@ SELECTCASE ARG
 				PRINTFORML 無力な身体を開口器で晒され、全身に電極と刺激器具を仕掛けられ、スイッチが入るたびに激しい電流が肉体を灼く！
 				PRINTFORML 声にならない絶叫をあげ、失禁しながら痙攣する痴態を、観客たちは酒を煽りながら愉悦の笑みで眺めている。
 				PRINTFORML さらに強烈な媚薬を無理やり注ぎ込まれ、激痛と発情の極限過負荷によって狂乱の淵へと突き落とされる。
+				TRYCALLFORM KOJO_CASINO_SACRIFICE_MID_K{NO:TARGET}, 5
 				PRINTFORML そこへ男たちが一斉に雪崩れ込み、吊るされた無防備な肉体へ、口へ、前へ、後ろへと容赦なく肉棒を突き立てていく！
 				PRINTFORML 幾度もの乱暴な射精を受け止めさせられ、子宮の奥まで見知らぬ精液で汚され尽くした頃、%CALLNAME:TARGET%の心は完全に砕け散っていた。
 				PRINTFORML 光を失った瞳にはもはや何も映らず、ただ垂れ流すだけの生贄の肉塊として、冷たい床へと崩れ落ちた……！
@@ -1863,7 +1879,11 @@ IF CFLAG:MASTER:785 > 0 && ARG:1 == 0
 		CALL UNDERGROUND_CASH_OUT, RESULT
 	ENDIF
 ENDIF
-TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 7
+IF TFLAG:111	; 【今回の訪問で生贄にされた場合は 7、無事なら 8】
+	TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 7
+ELSE
+	TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 8
+ENDIF
 PRINTW 重い防音扉を抜け、地上へと戻りました……
 RETURN 1
 

@@ -19,9 +19,12 @@ ELSE
 			PRINTFORML Åi%CALLNAME:TARGET%ÇÕëÃóÕè¡ñ’ÅiãxÇ›ÅjÇÃÇΩÇﬂÅAí©ÇÃÉCÉxÉìÉgÇÕî≠ê∂ÇµÇ‹ÇπÇÒÅj
 			RESETCOLOR
 			;ÉCÉxÉìÉgÉXÉLÉbÉv
-		ELSEIF MARK:3 >= 3	; ÅyîΩî≠ä¥èÓÅzLv>=3
+		ELSEIF CFLAG:2 <= -1000	; ÅyçDä¥ìx<=-1000Åz
 			;îΩî≠çèàÛ3
-			CALL EVENT_NEWDAY_OTO
+			; ìØãèÇ™ëOíÒÇ∆Ç»ÇÈÇ†ÇÒÇ∏ÅiNO:TARGET=72ÅjÇÃÇ›ëõâπÉCÉxÉìÉgÇãñâ¬ÅB
+			IF NO:TARGET == 72
+				CALL EVENT_NEWDAY_OTO
+			ENDIF
 		ELSEIF TALENT:85 == 0 && TALENT:76 == 0	; ÅyóˆïÁÅzÇ»Çµ / Åyà˙óêÅzÇ»Çµ
 			;ÉCÉxÉìÉgÇÕãNÇ´Ç»Ç¢
 		ELSE
@@ -132,6 +135,9 @@ ENDIF
 @EVENT_NEWDAY_CHECK
 ;ÉâÉìÉ_ÉÄÇ…î≠ê∂Ç∑ÇÈÇ©Ç∆É`ÉFÉbÉNÇµÅAëSïîÇ‚Ç¡ÇƒÉ_ÉÅÇ»ÇÁèIóπ
 ;ã^éóóêêîÇæÇ©ÇÁé˚ë©ÇµÇ»Ç¢â¬î\ê´Ç‡Ç†ÇÈÇ™ÅAÇ‹Ç†ëΩï™ëÂè‰ïv
+;åôà´ÅiçDä¥ìx-100à»â∫ÅjÇÃëäéËÇ…ÇÕí©ÉCÉxÉìÉgÇÕî≠ê∂ÇµÇ»Ç¢ÅiîΩî≠ånÇÃOTOÇÕï åoòHÇÃÇΩÇﬂëŒè€äOÅj
+SIF TARGET >= 1 && TARGET < CHARANUM && CFLAG:TARGET:2 <= -100
+	RETURN 0
 I = 0
 $LOOP_M
 R = RAND:14
@@ -211,6 +217,10 @@ SIF RESULT == 0 && I < 16383
 RETURN 0
 
 @EVENT_NEWDAY_PI
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ÉJÉbÉgÉtÉâÉOÇ™óßÇ¡ÇƒÇ¢ÇΩÇÁÉäÉ^Å[Éì
 SIF CFLAG:97 & 1	; Åy[í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
 	RETURN 0
@@ -218,7 +228,7 @@ SIF CFLAG:97 & 1	; Åy[í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
 SIF TALENT:122	; Åy[ÉIÉgÉR]Åz
 	RETURN 0
 ;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 	RETURN 0
 ;ÉpÉCÉYÉäÇ≈ãNÇ±Ç≥ÇÍÇÈ
 ;ó~ñ]8à»è„ïÚédê∏ê_8à»è„ê∏âtåoå±1à»è„Ç≈î≠ê∂ÅAïÚédê∏ê_Ç∆ê∏âtíÜì≈Ç≈âÒêîîªíË
@@ -292,7 +302,15 @@ IF ABL:1 >= 8 && ABL:6 >= 8 && ABL:11 >= 1 && (TALENT:MASTER:119 || TALENT:MASTE
 		LOCAL:100 = CFLAG:99
 		;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 		TFLAG:13 = 8
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_MAEKOJO
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		;ínÇÃï∂èÕÉJÉbÉg
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			PRINTFORML í©ÅA%CALLNAME:MASTER%Ç™ñ⁄äoÇﬂÇÈÇ∆â∫ï†ïîÇ…à·òaä¥Ç™Ç†ÇÈÇÃÇ…ãCÇ√Ç¢ÇΩ
@@ -313,11 +331,15 @@ IF ABL:1 >= 8 && ABL:6 >= 8 && ABL:11 >= 1 && (TALENT:MASTER:119 || TALENT:MASTE
 			ENDIF
 		ENDIF
 		;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-		LOCAL = A
-		LOCAL:1 = A:1
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_KOJO
-		A = LOCAL
-		A:1 = LOCAL:1
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		
 		EXP:20 += A
 		PRINTFORML %EXPNAME:20%Å{{A}
@@ -374,6 +396,10 @@ ELSE
 ENDIF
 
 @EVENT_NEWDAY_SEX
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ãRèÊà /äLçáÇÌÇπÇ≈ãNÇ±Ç≥ÇÍÇÈ
 ;[óˆïÁ]Ç©[à˙óê]Ç≈ó~ñ]8à»è„ïÚédê∏ê_8à»è„Ç≈î≠ê∂
 ;[ÉIÉgÉR]Ç©[Ç”ÇΩÇ»ÇË]Ç©[îºêlîºód]Ç≈[ì∂íÂ]Ç≈Ç»Ç¢Ç»ÇÁÅAÉ^Å[ÉQÉbÉgÇ™îÒèàèóÇ≈Våoå±Ç™óLÇÈÇ∆ãRèÊà 
@@ -430,7 +456,7 @@ IF ABL:1 >= 8 && ABL:6 >= 8 && (TALENT:TARGET:85 || TALENT:TARGET:76) && TALENT:
 		SIF TALENT:74	; Åy[à˙íŸ]Åz
 			A += 1
 		;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-		SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+		SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 			RETURN 0
 		
 				;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃçsà◊âÒêîÉXÉgÉbÉpÅ[Åj
@@ -456,18 +482,30 @@ IF ABL:1 >= 8 && ABL:6 >= 8 && (TALENT:TARGET:85 || TALENT:TARGET:76) && TALENT:
 			LOCAL:100 = CFLAG:99
 			;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 			TFLAG:13 = 9
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_MAEKOJO
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			;ínÇÃï∂èÕÉJÉbÉg
 			IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 				PRINTFORML %CALLNAME:MASTER%Ç™í©ãNÇ´ÇÈÇ∆çòÇÃï”ÇËÇ…èdÇ›Çä¥Ç∂ÇΩ
 				PRINTFORML ñ⁄ÇÇ‚ÇÈÇ∆%CALLNAME:TARGET%Ç™è„Ç…å◊Ç¡ÇƒöbÇ¢Ç≈Ç¢ÇÈÅcÅc
 			ENDIF
 			;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-			LOCAL = A
-			LOCAL:1 = A:1
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_KOJO
-			A = LOCAL
-			A:1 = LOCAL:1
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			
 			EXP:0 += A
 			PRINTFORML %EXPNAME:0%Å{{A}
@@ -542,7 +580,7 @@ IF ABL:1 >= 8 && ABL:6 >= 8 && (TALENT:TARGET:85 || TALENT:TARGET:76) && TALENT:
 		SIF TALENT:75	; Åy[à˙äj]Åz
 			A += 1
 		;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-		SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+		SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 			RETURN 0
 		
 				;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃçsà◊âÒêîÉXÉgÉbÉpÅ[Åj
@@ -568,18 +606,30 @@ IF ABL:1 >= 8 && ABL:6 >= 8 && (TALENT:TARGET:85 || TALENT:TARGET:76) && TALENT:
 			LOCAL:100 = CFLAG:99
 			;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 			TFLAG:13 = 103
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_MAEKOJO
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			;ínÇÃï∂èÕÉJÉbÉg
 			IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 				PRINTFORML %CALLNAME:MASTER%Ç™í©ãNÇ´ÇÈÇ∆ïœÇ»épê®Ç…Ç»Ç¡ÇƒÇ¢ÇÈÇÃä¥Ç∂ÇΩ
 				PRINTFORML ñ⁄ÇÇ‚ÇÈÇ∆%CALLNAME:TARGET%Ç™%CALLNAME:MASTER%ÇÃï–ë´ÇéùÇøè„Ç∞ÅAÇªÇÃåÑä‘Ç…ëÃÇâüÇµçûÇ›ÅAîÈèäìØémÇéCÇËçáÇÌÇπÇƒöbÇ¢Ç≈Ç¢ÇÈÅcÅc
 			ENDIF
 			;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-			LOCAL = A
-			LOCAL:1 = A:1
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_KOJO
-			A = LOCAL
-			A:1 = LOCAL:1
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			
 			EXP:2 += A/2
 			PRINTFORML %EXPNAME:2%Å{{A/2}
@@ -613,6 +663,10 @@ ELSE
 	RETURN 0
 ENDIF
 @EVENT_NEWDAY_YOME
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;í©ÇÃêVç»ÉvÉåÉC
 ;[ëäà§]Ç≈ÉGÉvÉçÉìÇ™Ç†ÇÈÇ∆î≠ê∂
 ;[ÉIÉgÉR]Ç©[Ç”ÇΩÇ»ÇË]Ç©[îºêlîºód]Ç≈[ì∂íÂ]Ç≈Ç»Ç¢Ç»ÇÁÅAÉ^Å[ÉQÉbÉgÇ™îÒèàèóÇ≈Våoå±Ç™Ç†ÇÈÇ∆V
@@ -666,7 +720,7 @@ IF ITEM:19 == 1 && TALENT:89	; Åy[ëäà§] / ÉAÉCÉeÉÄ:[ÉGÉvÉçÉì]==1Åz
 		SIF TALENT:74	; Åy[à˙íŸ]Åz
 			A += 1
 		;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-		SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+		SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 			RETURN 0
 		
 				;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃçsà◊âÒêîÉXÉgÉbÉpÅ[Åj
@@ -692,7 +746,15 @@ IF ITEM:19 == 1 && TALENT:89	; Åy[ëäà§] / ÉAÉCÉeÉÄ:[ÉGÉvÉçÉì]==1Åz
 			LOCAL:100 = CFLAG:99
 			;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 			TFLAG:13 = 10
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_MAEKOJO
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			;ínÇÃï∂èÕÉJÉbÉg
 			IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 				PRINTFORML %CALLNAME:MASTER%Ç™í©ãNÇ´ÇÈÇ∆ÅAÉLÉbÉ`ÉìÇ©ÇÁÇ¢Ç¢ìıÇ¢Ç™ïYÇ¡ÇƒÇ´ÇΩ
@@ -700,11 +762,15 @@ IF ITEM:19 == 1 && TALENT:89	; Åy[ëäà§] / ÉAÉCÉeÉÄ:[ÉGÉvÉçÉì]==1Åz
 				PRINTFORML Å\Å\Å\è’ìÆìIÇ…%CALLNAME:MASTER%ÇÕå„ÇÎÇ©ÇÁèPÇ¢ä|Ç©Ç¡ÇΩ
 			ENDIF
 			;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-			LOCAL = A
-			LOCAL:1 = A:1
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_KOJO
-			A = LOCAL
-			A:1 = LOCAL:1
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			
 			EXP:0 += A
 			PRINTFORML %EXPNAME:0%Å{{A}
@@ -797,7 +863,7 @@ IF ITEM:19 == 1 && TALENT:89	; Åy[ëäà§] / ÉAÉCÉeÉÄ:[ÉGÉvÉçÉì]==1Åz
 		SIF TALENT:78	; Åy[à˙ì˚]Åz
 			B += 1
 		;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-		SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+		SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 			RETURN 0
 		
 		;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃçsà◊âÒêîÉXÉgÉbÉpÅ[Åj
@@ -827,7 +893,15 @@ IF ITEM:19 == 1 && TALENT:89	; Åy[ëäà§] / ÉAÉCÉeÉÄ:[ÉGÉvÉçÉì]==1Åz
 			LOCAL:100 = CFLAG:99
 			;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 			TFLAG:13 = 86
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_MAEKOJO
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			;ínÇÃï∂èÕÉJÉbÉg
 			IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 				PRINTFORML %CALLNAME:MASTER%Ç™í©ãNÇ´ÇÈÇ∆ÅAÉLÉbÉ`ÉìÇ©ÇÁÇ¢Ç¢ìıÇ¢Ç™ïYÇ¡ÇƒÇ´ÇΩ
@@ -835,13 +909,15 @@ IF ITEM:19 == 1 && TALENT:89	; Åy[ëäà§] / ÉAÉCÉeÉÄ:[ÉGÉvÉçÉì]==1Åz
 				PRINTFORML Å\Å\Å\è’ìÆìIÇ…%CALLNAME:MASTER%ÇÕå„ÇÎÇ©ÇÁèPÇ¢ä|Ç©Ç¡ÇΩ
 			ENDIF
 			;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-			LOCAL = A
-			LOCAL:1 = B
-			LOCAL:2 = A:1
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_KOJO
-			A = LOCAL
-			A:1 = LOCAL:2
-			B = LOCAL:1
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			
 			EXP:2 += A + B
 			PRINTFORML %EXPNAME:2%Å{{A+B}
@@ -882,6 +958,10 @@ ELSE
 	RETURN 0
 ENDIF
 @EVENT_NEWDAY_KISS
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ÉJÉbÉgÉtÉâÉOÇ™óßÇ¡ÇƒÇ¢ÇΩÇÁÉäÉ^Å[Éì
 SIF CFLAG:97 & 32	; Åy[í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
 	RETURN 0
@@ -921,7 +1001,7 @@ IF ABL:6 >= 6 && ABL:0 >= 6 && TALENT:TARGET:85 && TALENT:TARGET:151 == 0	; ÅyTA
 	SIF TALENT:155	; Åy[ÉLÉXñÇ]Åz
 		A += 2
 	;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-	SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+	SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 		RETURN 0
 	
 	;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃÉLÉXâÒêîÉXÉgÉbÉpÅ[Åj
@@ -945,7 +1025,15 @@ IF ABL:6 >= 6 && ABL:0 >= 6 && TALENT:TARGET:85 && TALENT:TARGET:151 == 0	; ÅyTA
 		LOCAL:100 = CFLAG:99
 		;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 		TFLAG:13 = 19
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_MAEKOJO
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		;ínÇÃï∂èÕÉJÉbÉg
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			IF TALENT:155	; Åy[ÉLÉXñÇ]Åz
@@ -957,11 +1045,15 @@ IF ABL:6 >= 6 && ABL:0 >= 6 && TALENT:TARGET:85 && TALENT:TARGET:151 == 0	; ÅyTA
 			ENDIF
 		ENDIF
 		;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-		LOCAL = A
-		LOCAL:1 = A:1
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_KOJO
-		A = LOCAL
-		A:1 = LOCAL:1
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		
 		EXP:23 += A/2
 		EXP:96 += A
@@ -1005,6 +1097,10 @@ ENDIF
 ;É}ÉXÉ^Å[Ç™îÒèàèóÇæÇ∆ÅAÉZÉbÉNÉXÇ©ÉpÉCÉYÉä
 ;èàèóÇæÇ∆ÉpÉCÉYÉä
 @EVENT_NEWDAY_FEMALE
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 SIF TALENT:MASTER:122	; ÅyMASTER:[ÉIÉgÉR]Åz
 	RETURN 0
 SIF (TALENT:119 || TALENT:121 || TALENT:122) == 0	; Åy[îºêlîºód] / [Ç”ÇΩÇ»ÇË] / [ÉIÉgÉR]Åz
@@ -1075,16 +1171,30 @@ IF ABL:1 >= 8 && ABL:15 >= 4 && (TALENT:85 || TALENT:TARGET:76)	; Åy[óˆïÁ] / TAR
 			LOCAL:100 = CFLAG:99
 			;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 			TFLAG:13 = 88
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_MAEKOJO
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			;ínÇÃï∂èÕÉJÉbÉg
 			IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 				PRINTFORML í©ÅA%CALLNAME:MASTER%ÇÕì›Ç¢è’åÇÇ≈ñ⁄ÇäoÇ‹ÇµÇΩ
 				PRINTFORML ñ⁄ÇÇ‚ÇÈÇ∆%CALLNAME:TARGET%Ç™%CALLNAME:MASTER%ÇÃñ®íŸÇÊ√ÇËÅAçòÇêUÇ¡ÇƒÇ¢ÇÈ
 			ENDIF
 			;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-			LOCAL = B
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_KOJO
-			B = LOCAL
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			
 			EXP:MASTER:0 += A
 			EXP:2 += A
@@ -1187,7 +1297,15 @@ IF ABL:1 >= 8 && ABL:15 >= 4 && (TALENT:85 || TALENT:TARGET:76)	; Åy[óˆïÁ] / TAR
 			LOCAL:100 = CFLAG:99
 			;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 			TFLAG:13 = 89
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_MAEKOJO
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			;ínÇÃï∂èÕÉJÉbÉg
 			IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 				PRINTFORML %CALLNAME:MASTER%Ç™í©ãNÇ´ÇÈÇ∆çòÇÃï”ÇËÇ…èdÇ›Çä¥Ç∂ÇΩ
@@ -1204,9 +1322,15 @@ IF ABL:1 >= 8 && ABL:15 >= 4 && (TALENT:85 || TALENT:TARGET:76)	; Åy[óˆïÁ] / TAR
 				PRINTL ãπÇ…ÉyÉjÉXÇã≤Ç›ÅAçòÇêUÇ¡ÇƒÇ¢ÇÈÅc
 			ENDIF
 			;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-			LOCAL = B
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_KOJO
-			B = LOCAL
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			
 			EXP:2 += B
 			PRINTFORML %EXPNAME:2%Å{{B}
@@ -1250,6 +1374,10 @@ ENDIF
 
 
 @EVENT_NEWDAY_F
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;í©ÉtÉFÉâ/ÉNÉìÉjÇ≈ãNÇ±Ç≥ÇÍÇÈ
 ;ó~ñ]8ïÚédê∏ê_8Ç©Ç¬[óˆïÁ]Ç©[à˙óê]Ç≈î≠ê∂
 ;[ÉIÉgÉR]Ç©[Ç”ÇΩÇ»ÇË]Ç©[îºêlîºód]Ç»ÇÁê∏âtíÜì≈1à»è„Ç≈ÉtÉFÉâ
@@ -1303,7 +1431,7 @@ IF ABL:1 >= 8 && ABL:6 >= 6 && (TALENT:85 || TALENT:TARGET:76)	; Åy[óˆïÁ] / TARG
 		SIF TALENT:85	; Åy[óˆïÁ]Åz
 			A += 1
 		;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-		SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+		SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 			RETURN 0
 		;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃÉtÉFÉââÒêîÉXÉgÉbÉpÅ[Åj
 		IF TALENT:76 || TALENT:85	; Åyà˙óêÅzÇ‹ÇΩÇÕÅyóˆïÁÅz
@@ -1326,15 +1454,29 @@ IF ABL:1 >= 8 && ABL:6 >= 6 && (TALENT:85 || TALENT:TARGET:76)	; Åy[óˆïÁ] / TARG
 			LOCAL:100 = CFLAG:99
 			;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 			TFLAG:13 = 3
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_MAEKOJO
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			;ínÇÃï∂èÕÉJÉbÉg
 			IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 				PRINTFORML í©ÅA%CALLNAME:MASTER%ÇÕ%CALLNAME:TARGET%ÇÃÉtÉFÉâÇ≈ñ⁄ÇäoÇ‹ÇµÇΩ
 			ENDIF
 			;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-			LOCAL = A
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_KOJO
-			A = LOCAL
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			
 			EXP:22 += A
 			PRINTFORML %EXPNAME:22%Å{{A}
@@ -1419,7 +1561,7 @@ IF ABL:1 >= 8 && ABL:6 >= 6 && (TALENT:85 || TALENT:TARGET:76)	; Åy[óˆïÁ] / TARG
 		SIF TALENT:85	; Åy[óˆïÁ]Åz
 			A += 1
 		;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-		SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+		SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 			RETURN 0
 		;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃÉtÉFÉââÒêîÉXÉgÉbÉpÅ[Åj
 		IF TALENT:76 || TALENT:85	; Åyà˙óêÅzÇ‹ÇΩÇÕÅyóˆïÁÅz
@@ -1442,15 +1584,29 @@ IF ABL:1 >= 8 && ABL:6 >= 6 && (TALENT:85 || TALENT:TARGET:76)	; Åy[óˆïÁ] / TARG
 			LOCAL:100 = CFLAG:99
 			;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 			TFLAG:13 = 87
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_MAEKOJO
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			;ínÇÃï∂èÕÉJÉbÉg
 			IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 				PRINTFORML í©ÅA%CALLNAME:MASTER%ÇÕ%CALLNAME:TARGET%ÇÃÉNÉìÉjÇ≈ñ⁄ÇäoÇ‹ÇµÇΩ
 			ENDIF
 			;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-			LOCAL = A
+			MORNING_A = A
+			MORNING_B = B
+			MORNING_A1 = A:1
+			MORNING_B1 = B:1
 			CALL SELF_KOJO
-			A = LOCAL
+			A = MORNING_A
+			B = MORNING_B
+			A:1 = MORNING_A1
+			B:1 = MORNING_B1
 			
 			IF (TALENT:MASTER:122 == 0) && (TALENT:122 == 0)	; ÅyMASTER:[ÉIÉgÉR]Ç»Çµ / [ÉIÉgÉR]Ç»ÇµÅz
 				PRINTFORML %EXPNAME:40%Å{{A*2}
@@ -1479,6 +1635,10 @@ ELSE
 	RETURN 0
 ENDIF
 @EVENT_NEWDAY_SOINE
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ÉJÉbÉgÉtÉâÉOÇ™óßÇ¡ÇƒÇ¢ÇΩÇÁÉäÉ^Å[Éì
 SIF CFLAG:97 & 1024	; Åy[í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
 	RETURN 0
@@ -1516,7 +1676,7 @@ IF ABL:0 >= 6 && TALENT:85	; Åy[óˆïÁ] / [êeñß]Lv>=6Åz
 	SIF TALENT:89	; Åy[ëäà§]Åz
 		A += 3
 	;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-	SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+	SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 		RETURN 0
 	;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃìYÇ¢êQÉXÉgÉbÉpÅ[Åj
 	IF TALENT:88 || TALENT:89	; Åyêeà§ÅzÇ‹ÇΩÇÕÅyëäà§Åz
@@ -1539,16 +1699,30 @@ IF ABL:0 >= 6 && TALENT:85	; Åy[óˆïÁ] / [êeñß]Lv>=6Åz
 		LOCAL:100 = CFLAG:99
 		;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 		TFLAG:13 = 83
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_MAEKOJO
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		;ínÇÃï∂èÕÉJÉbÉg
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			PRINTFORML í©ÅA%CALLNAME:MASTER%Ç™ñ⁄ÇäoÇ‹Ç∑Ç∆ÅAÇ∑ÇÆó◊Ç≈%CALLNAME:TARGET%Ç™êQëßÇóßÇƒÇƒÇ¢ÇΩ
 			PRINTFORML ïûÇ™óêÇÍÅAîíÇ¢éÒãÿÇ™Ç†ÇÁÇÌÇ…Ç»Ç¡ÇƒÇ¢ÇÈÅBè_ÇÁÇ©Ç»êQäÁÇ…ÅAévÇÌÇ∏å©çõÇÍÇƒÇµÇ‹Ç§
 		ENDIF
 		;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-		LOCAL = A
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_KOJO
-		A = LOCAL
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			IF TALENT:16 >= 1	; Åy[ê∂à”ãC]>=1Åz
@@ -1577,6 +1751,10 @@ ELSE
 	RETURN 0
 ENDIF
 @EVENT_NEWDAY_NEGAO
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ãNÇ´ÇΩÇÁå©ÇÁÇÍÇƒÇΩ
 ;[óˆïÁ]Ç©Ç¬êeñßLV6à»è„Ç≈î≠ê∂
 IF ABL:0 >= 6 && TALENT:85 && (CFLAG:97 & 4096) == 0	; Åy[óˆïÁ] / [êeñß]Lv>=6 / [í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
@@ -1611,7 +1789,7 @@ IF ABL:0 >= 6 && TALENT:85 && (CFLAG:97 & 4096) == 0	; Åy[óˆïÁ] / [êeñß]Lv>=6 / 
 	SIF TALENT:89	; Åy[ëäà§]Åz
 		B += 3
 	;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-	SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+	SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 		RETURN 0
 	;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃêQäÁÉXÉgÉbÉpÅ[Åj
 	IF TALENT:88 || TALENT:89	; Åyêeà§ÅzÇ‹ÇΩÇÕÅyëäà§Åz
@@ -1634,7 +1812,15 @@ IF ABL:0 >= 6 && TALENT:85 && (CFLAG:97 & 4096) == 0	; Åy[óˆïÁ] / [êeñß]Lv>=6 / 
 		LOCAL:100 = CFLAG:99
 		;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 		TFLAG:13 = 84
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_MAEKOJO
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		;ínÇÃï∂èÕÉJÉbÉg
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			PRINTFORML í©ÅA%CALLNAME:MASTER%Ç™ñ⁄ÇäoÇ‹Ç∑Ç∆ÅAäÁÇÇ∑ÇÆÇªÇ±Ç‹Ç≈ãﬂÇ√ÇØÇΩ%CALLNAME:TARGET%Ç∆ñ⁄Ç™Ç†Ç¡ÇΩ
@@ -1643,9 +1829,15 @@ IF ABL:0 >= 6 && TALENT:85 && (CFLAG:97 & 4096) == 0	; Åy[óˆïÁ] / [êeñß]Lv>=6 / 
 		PLAYER = MASTER
 		CALL GET_INITIATIVE_RATE
 		;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-		LOCAL = B
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_KOJO
-		B = LOCAL
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			IF TALENT:16 >= 1	; Åy[ê∂à”ãC]>=1Åz
@@ -1694,13 +1886,18 @@ ELSE
 ENDIF
 
 @EVENT_NEWDAY_OTO
+; åƒÇ—èoÇµå≥Ç≈NO:TARGET==72ÅiÇ†ÇÒÇ∏ÅjÇÃÇ›Ç…å¿íËÅB
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ÉJÉbÉgÉtÉâÉOÇ™óßÇ¡ÇƒÇ¢ÇΩÇÁÉäÉ^Å[Éì
 SIF CFLAG:97 & 8192	; Åy[í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
 	RETURN 0
 ;ëõâπÇ≈ãNÇ±Ç≥ÇÍÇÈ
-;îΩî≠ä¥èÓLV3à»è„Ç≈î≠ê∂
-IF MARK:3 >= 3	; Åy[îΩî≠ä¥èÓ]Lv>=3Åz
-	B = MARK:3 * MARK:3
+;çDä¥ìx-1000à»â∫Ç≈î≠ê∂
+IF CFLAG:2 <= -1000	; Åy[çDä¥ìx]<=-1000Åz
+	B = 9
 	IF ABL:15 == 1	; Åy[ÉTÉhÇ¡ãC]Lv==1Åz
 		B += 1
 	ELSEIF ABL:15 == 2	; Åy[ÉTÉhÇ¡ãC]Lv==2Åz
@@ -1776,7 +1973,15 @@ IF MARK:3 >= 3	; Åy[îΩî≠ä¥èÓ]Lv>=3Åz
 		LOCAL:100 = CFLAG:99
 		;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 		TFLAG:13 = 85
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_MAEKOJO
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		;ínÇÃï∂èÕÉJÉbÉg
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			PRINTFORM í©ÅA%CALLNAME:MASTER%ÇÕÇØÇΩÇΩÇ‹ÇµÇ¢ã‡ëÆâπÇ≈ñ⁄ÇäoÇ‹ÇµÇΩ
@@ -1785,9 +1990,15 @@ IF MARK:3 >= 3	; Åy[îΩî≠ä¥èÓ]Lv>=3Åz
 		PLAYER = MASTER
 		CALL GET_INITIATIVE_RATE
 		;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµÅBCALLëOÇ…AÇLOCALÇ…ëﬁîÅACALLå„ñﬂÇ∑
-		LOCAL = B
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_KOJO
-		B = LOCAL
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			PRINTFORM äÁÇÇµÇ©ÇﬂÇ»Ç™ÇÁãNÇ´è„Ç™ÇÈÇ∆ÅA%CALLNAME:TARGET%Ç™
@@ -1814,6 +2025,10 @@ ELSE
 ENDIF
 
 @EVENT_NEWDAY_TE
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ÉJÉbÉgÉtÉâÉOÇ™óßÇ¡ÇƒÇ¢ÇΩÇÁÉäÉ^Å[Éì
 SIF CFLAG:97 & 16384	; Åy[í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
 	RETURN 0
@@ -1838,7 +2053,7 @@ IF ABL:0 >= 8 && ABL:1 >= 8 && (TALENT:85 || TALENT:76 || TALENT:89)	; Åy[óˆïÁ] 
 	SIF TALENT:89	; Åy[ëäà§]Åz
 		A += 2
 	;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-	SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+	SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 		RETURN 0
 	;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃéËåqÇ¨ÉXÉgÉbÉpÅ[Åj
 	IF TALENT:88 || TALENT:89	; Åyêeà§ÅzÇ‹ÇΩÇÕÅyëäà§Åz
@@ -1861,7 +2076,15 @@ IF ABL:0 >= 8 && ABL:1 >= 8 && (TALENT:85 || TALENT:76 || TALENT:89)	; Åy[óˆïÁ] 
 		LOCAL:100 = CFLAG:99
 		;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 		TFLAG:13 = 90
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_MAEKOJO
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		;ínÇÃï∂èÕÉJÉbÉg
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			PRINTFORML í©ÅAà”éØÇ™ïÇÇ©Ç—è„Ç™Ç¡ÇƒÇ´ÇΩÇ∆Ç´ÅA%CALLNAME:TARGET%ÇÃè_ÇÁÇ©Ç»éËÇ™ìÆÇ¢ÇƒÇ¢ÇÈÇÃÇ…ãCÇ√Ç¢ÇΩ
@@ -1878,9 +2101,15 @@ IF ABL:0 >= 8 && ABL:1 >= 8 && (TALENT:85 || TALENT:76 || TALENT:89)	; Åy[óˆïÁ] 
 			ENDIF
 		ENDIF
 		;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµ
-		LOCAL = A
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_KOJO
-		A = LOCAL
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			IF TALENT:16 >= 1	; Åy[ê∂à”ãC]>=1Åz
@@ -1917,6 +2146,10 @@ ELSE
 ENDIF
 
 @EVENT_NEWDAY_MIMI
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ÉJÉbÉgÉtÉâÉOÇ™óßÇ¡ÇƒÇ¢ÇΩÇÁÉäÉ^Å[Éì
 SIF CFLAG:97 & 32768	; Åy[í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
 	RETURN 0
@@ -1950,7 +2183,7 @@ IF ABL:0 >= 6 && ABL:6 >= 5	; Åy[êeñß]Lv>=6 / [ïÚédê∏ê_]Lv>=5Åz
 	SIF TALENT:155	; Åy[ÉLÉXñÇ]Åz
 		A += 1
 	;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-	SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+	SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 		RETURN 0
 	;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃé®å≥öëÇ´ÉXÉgÉbÉpÅ[Åj
 	IF TALENT:88 || TALENT:89	; Åyêeà§ÅzÇ‹ÇΩÇÕÅyëäà§Åz
@@ -1973,7 +2206,15 @@ IF ABL:0 >= 6 && ABL:6 >= 5	; Åy[êeñß]Lv>=6 / [ïÚédê∏ê_]Lv>=5Åz
 		LOCAL:100 = CFLAG:99
 		;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 		TFLAG:13 = 91
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_MAEKOJO
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		;ínÇÃï∂èÕÉJÉbÉg
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			PRINTFORML í©ÅAé®å≥Çâ∑Ç©Ç¢ëßÇ™Ç≠Ç∑ÇÆÇËÅA%CALLNAME:MASTER%ÇÕÇ‰Ç¡Ç≠ÇËÇ∆ñ⁄ÇäJÇØÇΩ
@@ -1988,9 +2229,15 @@ IF ABL:0 >= 6 && ABL:6 >= 5	; Åy[êeñß]Lv>=6 / [ïÚédê∏ê_]Lv>=5Åz
 			ENDIF
 		ENDIF
 		;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµ
-		LOCAL = A
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_KOJO
-		A = LOCAL
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			IF TALENT:83	; Åy[ÉTÉh]Åz
@@ -2026,6 +2273,10 @@ ENDIF
 
 
 @EVENT_NEWDAY_NORI
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ÉJÉbÉgÉtÉâÉOÇ™óßÇ¡ÇƒÇ¢ÇΩÇÁÉäÉ^Å[Éì
 SIF CFLAG:97 & 65536	; Åy[í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
 	RETURN 0
@@ -2050,7 +2301,7 @@ IF ABL:0 >= 8 && ABL:1 >= 7 && (TALENT:83 || TALENT:16 >= 1)	; Åy[ÉTÉh] / [ê∂à”ã
 	SIF TALENT:82 && TALENT:MASTER:122	; Åy[íjåôÇ¢] / MASTER:[ÉIÉgÉR]Åz
 		A -= 2
 	;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-	SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+	SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 		RETURN 0
 	;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃèÊÇ¡Ç©ÇËÉXÉgÉbÉpÅ[Åj
 	IF TALENT:88 || TALENT:89 || TALENT:83	; Åyêeà§ÅzÅyëäà§ÅzÅyÉTÉhÅz
@@ -2073,7 +2324,15 @@ IF ABL:0 >= 8 && ABL:1 >= 7 && (TALENT:83 || TALENT:16 >= 1)	; Åy[ÉTÉh] / [ê∂à”ã
 		LOCAL:100 = CFLAG:99
 		;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 		TFLAG:13 = 92
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_MAEKOJO
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		;ínÇÃï∂èÕÉJÉbÉg
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			PRINTFORML í©ÅAñ⁄ÇäoÇ‹ÇµÇΩÇ∆Ç´ÅA%CALLNAME:TARGET%ÇÕÇ∑Ç≈Ç…%CALLNAME:MASTER%ÇÃçòÇÃè„Ç…å◊Ç¡Çƒç¿Ç¡ÇƒÇ¢ÇΩ
@@ -2086,9 +2345,15 @@ IF ABL:0 >= 8 && ABL:1 >= 7 && (TALENT:83 || TALENT:16 >= 1)	; Åy[ÉTÉh] / [ê∂à”ã
 			ENDIF
 		ENDIF
 		;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµ
-		LOCAL = A
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_KOJO
-		A = LOCAL
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			IF TALENT:83	; Åy[ÉTÉh]Åz
@@ -2124,6 +2389,10 @@ ENDIF
 
 
 @EVENT_NEWDAY_KUBISUJI
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ÉJÉbÉgÉtÉâÉOÇ™óßÇ¡ÇƒÇ¢ÇΩÇÁÉäÉ^Å[Éì
 SIF CFLAG:97 & 131072	; Åy[í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
 	RETURN 0
@@ -2154,7 +2423,7 @@ IF ABL:0 >= 7 && ABL:1 >= 6	; Åy[êeñß]Lv>=7 / [ó~ñ]]Lv>=6Åz
 	SIF TALENT:82 && TALENT:MASTER:122	; Åy[íjåôÇ¢] / MASTER:[ÉIÉgÉR]Åz
 		A -= 2
 	;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-	SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+	SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 		RETURN 0
 	;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃéÒãÿÉLÉXÉXÉgÉbÉpÅ[Åj
 	IF TALENT:88 || TALENT:89 || TALENT:83	; Åyêeà§ÅzÅyëäà§ÅzÅyÉTÉhÅz
@@ -2177,7 +2446,15 @@ IF ABL:0 >= 7 && ABL:1 >= 6	; Åy[êeñß]Lv>=7 / [ó~ñ]]Lv>=6Åz
 		LOCAL:100 = CFLAG:99
 		;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 		TFLAG:13 = 93
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_MAEKOJO
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		;ínÇÃï∂èÕÉJÉbÉg
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			PRINTFORML í©ÅA%CALLNAME:MASTER%ÇÕéÒãÿÇ…éºÇ¡ÇΩä¥êGÇäoÇ¶Çƒñ⁄Ç™äoÇﬂÇΩ
@@ -2192,9 +2469,15 @@ IF ABL:0 >= 7 && ABL:1 >= 6	; Åy[êeñß]Lv>=7 / [ó~ñ]]Lv>=6Åz
 			ENDIF
 		ENDIF
 		;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµ
-		LOCAL = A
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_KOJO
-		A = LOCAL
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			IF TALENT:83	; Åy[ÉTÉh]Åz
@@ -2235,6 +2518,10 @@ ENDIF
 
 
 @EVENT_NEWDAY_SURI
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ÉJÉbÉgÉtÉâÉOÇ™óßÇ¡ÇƒÇ¢ÇΩÇÁÉäÉ^Å[Éì
 SIF CFLAG:97 & 262144	; Åy[í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
 	RETURN 0
@@ -2262,7 +2549,7 @@ IF ABL:0 >= 9 && ABL:1 >= 9 && (TALENT:76 || TALENT:89 || (TALENT:85 && ABL:1 >=
 	SIF TALENT:82 && TALENT:MASTER:122	; Åy[íjåôÇ¢] / MASTER:[ÉIÉgÉR]Åz
 		A -= 2
 	;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-	SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+	SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 		RETURN 0
 	;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃÇ∑ÇËÇ∑ÇËÉXÉgÉbÉpÅ[Åj
 	IF TALENT:88 || TALENT:89 || TALENT:76	; Åyêeà§ÅzÅyëäà§ÅzÅyà˙óêÅz
@@ -2286,7 +2573,15 @@ IF ABL:0 >= 9 && ABL:1 >= 9 && (TALENT:76 || TALENT:89 || (TALENT:85 && ABL:1 >=
 		;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 		; 94Å®105: îDêPîΩâûå˚è„(94=îDêPî≠äo2)Ç∆ÇÃî‘çÜè’ìÀâÒîÅBí©ÇÃéCÇËïtÇØèÓéñÇÕínÇÃï∂ÇÃÇ›
 		TFLAG:13 = 105
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_MAEKOJO
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		;ínÇÃï∂èÕÉJÉbÉg
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			PRINTFORML í©ÅA%CALLNAME:MASTER%Ç™ñ⁄ÇäoÇ‹ÇµÇΩéûÇ…ÇÕÅA%CALLNAME:TARGET%ÇÃëÃÇ™ñßíÖÇµÇƒèdÇ»Ç¡ÇƒÇ¢ÇΩ
@@ -2301,9 +2596,15 @@ IF ABL:0 >= 9 && ABL:1 >= 9 && (TALENT:76 || TALENT:89 || (TALENT:85 && ABL:1 >=
 			ENDIF
 		ENDIF
 		;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµ
-		LOCAL = A
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_KOJO
-		A = LOCAL
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			IF TALENT:76	; Åy[à˙óê]Åz
@@ -2344,6 +2645,10 @@ ENDIF
 
 
 @EVENT_NEWDAY_ASHIKOSHI
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 ;ÉJÉbÉgÉtÉâÉOÇ™óßÇ¡ÇƒÇ¢ÇΩÇÁÉäÉ^Å[Éì
 SIF CFLAG:97 & 524288	; Åy[í©ÉCÉxÉìÉgÉJÉbÉgÉtÉâÉO]Åz
 	RETURN 0
@@ -2371,7 +2676,7 @@ IF ABL:0 >= 10 && ABL:1 >= 10 && (TALENT:83 || TALENT:76 || (TALENT:89 && ABL:1 
 	SIF TALENT:82 && TALENT:MASTER:122	; Åy[íjåôÇ¢] / MASTER:[ÉIÉgÉR]Åz
 		A -= 3
 	;îΩî≠ä¥èÓÇ™Ç†ÇÈÇ∆É_ÉÅ
-	SIF MARK:3 > 0	; Åy[îΩî≠ä¥èÓ]Lv>0Åz
+	SIF CFLAG:2 <= -100	; Åy[çDä¥ìx]<=-100Åz
 		RETURN 0
 	;É\ÉtÉgÉLÉÉÉbÉvï‚ê≥Åií©ÇÃë´çòéCÇËïtÇØÉXÉgÉbÉpÅ[Åj
 	IF TALENT:88 || TALENT:89 || TALENT:76 || TALENT:83	; Åyêeà§ÅzÅyëäà§ÅzÅyà˙óêÅzÅyÉTÉhÅz
@@ -2395,7 +2700,15 @@ IF ABL:0 >= 10 && ABL:1 >= 10 && (TALENT:83 || TALENT:76 || (TALENT:89 && ABL:1 
 		;å˚è„äJénëOÇÃínÇÃï∂ÇÉJÉbÉgÇ∑ÇÈÇ©
 		; 95Å®106: ÉvÉçÉ|Å[ÉYå˚è„(95)Ç∆ÇÃî‘çÜè’ìÀâÒîÅBí©ÇÃçòâzÇµèÓéñÇÕínÇÃï∂ÇÃÇ›
 		TFLAG:13 = 106
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_MAEKOJO
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 		;ínÇÃï∂èÕÉJÉbÉg
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			PRINTFORML í©ÅAñ⁄Ç™äoÇﬂÇÈëOÇ©ÇÁÅA%CALLNAME:TARGET%Ç™â∫îºêgÇâüÇµÇ¬ÇØçòÇèdÇÀÇƒÇ¢ÇΩ
@@ -2410,9 +2723,15 @@ IF ABL:0 >= 10 && ABL:1 >= 10 && (TALENT:83 || TALENT:76 || (TALENT:89 && ABL:1 
 			ENDIF
 		ENDIF
 		;ÉCÉxÉìÉgéûÇÃå˚è„åƒÇ—èoÇµ
-		LOCAL = A
+		MORNING_A = A
+		MORNING_B = B
+		MORNING_A1 = A:1
+		MORNING_B1 = B:1
 		CALL SELF_KOJO
-		A = LOCAL
+		A = MORNING_A
+		B = MORNING_B
+		A:1 = MORNING_A1
+		B:1 = MORNING_B1
 
 		IF (CFLAG:99 & 1) == 0	; Åy[ínÇÃï∂ÉJÉbÉgÉtÉâÉO]Åz
 			IF TALENT:83	; Åy[ÉTÉh]Åz
@@ -2459,6 +2778,10 @@ ENDIF
 ; éÂêlåˆÇÃëÃóÕÇÃå¿äEÇí¥Ç¶ÇΩçÔéÊÇ∆ÅAéQâ¡é“ëSàıÇ÷ÇÃåoå±ÅEéÏÇÃâ¡éZÇçsÇ§ÅB
 ;-------------------------------------------------
 @EVENT_NEWDAY_INRAN_GROUP
+#DIM MORNING_A
+#DIM MORNING_B
+#DIM MORNING_A1
+#DIM MORNING_B1
 #DIM INRAN_COUNT
 #DIM PARTICIPANTS, 100
 #DIM TIER
@@ -2484,6 +2807,8 @@ FOR LOCAL, 0, CHARANUM
 	SIF CFLAG:LOCAL:21 > 0	; àÁéôíÜ
 		CONTINUE
 	SIF BASE:LOCAL:0 <= 0	; ëÃóÕêÿÇÍ
+		CONTINUE
+	SIF CFLAG:LOCAL:2 <= -100	; åôà´ÉLÉÉÉâÇÕéQâ¡ÇµÇ»Ç¢
 		CONTINUE
 	; Åyà˙óêÅzèäéùé“ÇÉäÉXÉgÉAÉbÉv
 	IF TALENT:LOCAL:76
@@ -2572,21 +2897,53 @@ DRAWLINE
 LOCAL:99 = TARGET
 TARGET = R_NAME1
 TFLAG:13 = 107
+MORNING_A = A
+MORNING_B = B
+MORNING_A1 = A:1
+MORNING_B1 = B:1
 CALL SELF_MAEKOJO
+A = MORNING_A
+B = MORNING_B
+A:1 = MORNING_A1
+B:1 = MORNING_B1
 IF R_NAME2 != R_NAME1
 TARGET = R_NAME2
 TFLAG:13 = 107
+MORNING_A = A
+MORNING_B = B
+MORNING_A1 = A:1
+MORNING_B1 = B:1
 CALL SELF_MAEKOJO
+A = MORNING_A
+B = MORNING_B
+A:1 = MORNING_A1
+B:1 = MORNING_B1
 ENDIF
 IF R_NAME3 != R_NAME1 && R_NAME3 != R_NAME2
 TARGET = R_NAME3
 TFLAG:13 = 107
+MORNING_A = A
+MORNING_B = B
+MORNING_A1 = A:1
+MORNING_B1 = B:1
 CALL SELF_MAEKOJO
+A = MORNING_A
+B = MORNING_B
+A:1 = MORNING_A1
+B:1 = MORNING_B1
 ENDIF
 IF R_NAME4 != R_NAME1 && R_NAME4 != R_NAME2 && R_NAME4 != R_NAME3
 TARGET = R_NAME4
 TFLAG:13 = 107
+MORNING_A = A
+MORNING_B = B
+MORNING_A1 = A:1
+MORNING_B1 = B:1
 CALL SELF_MAEKOJO
+A = MORNING_A
+B = MORNING_B
+A:1 = MORNING_A1
+B:1 = MORNING_B1
 ENDIF
 TARGET = LOCAL:99
 ; --- ï`é ïîÅië„ï\ÉLÉÉÉâÇÃå˚è„ÇÕ SELF_MAEKOJO/SELF_KOJO ÇÃ ID107Åj ---
@@ -2816,21 +3173,53 @@ ENDIF
 LOCAL:99 = TARGET
 TARGET = R_NAME1
 TFLAG:13 = 107
+MORNING_A = A
+MORNING_B = B
+MORNING_A1 = A:1
+MORNING_B1 = B:1
 CALL SELF_KOJO
+A = MORNING_A
+B = MORNING_B
+A:1 = MORNING_A1
+B:1 = MORNING_B1
 IF R_NAME2 != R_NAME1
 TARGET = R_NAME2
 TFLAG:13 = 107
+MORNING_A = A
+MORNING_B = B
+MORNING_A1 = A:1
+MORNING_B1 = B:1
 CALL SELF_KOJO
+A = MORNING_A
+B = MORNING_B
+A:1 = MORNING_A1
+B:1 = MORNING_B1
 ENDIF
 IF R_NAME3 != R_NAME1 && R_NAME3 != R_NAME2
 TARGET = R_NAME3
 TFLAG:13 = 107
+MORNING_A = A
+MORNING_B = B
+MORNING_A1 = A:1
+MORNING_B1 = B:1
 CALL SELF_KOJO
+A = MORNING_A
+B = MORNING_B
+A:1 = MORNING_A1
+B:1 = MORNING_B1
 ENDIF
 IF R_NAME4 != R_NAME1 && R_NAME4 != R_NAME2 && R_NAME4 != R_NAME3
 TARGET = R_NAME4
 TFLAG:13 = 107
+MORNING_A = A
+MORNING_B = B
+MORNING_A1 = A:1
+MORNING_B1 = B:1
 CALL SELF_KOJO
+A = MORNING_A
+B = MORNING_B
+A:1 = MORNING_A1
+B:1 = MORNING_B1
 ENDIF
 TARGET = LOCAL:99
 FOR LOCAL, 0, INRAN_COUNT

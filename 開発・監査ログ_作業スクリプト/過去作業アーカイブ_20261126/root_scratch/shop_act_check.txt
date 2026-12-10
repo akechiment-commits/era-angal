@@ -1,0 +1,292 @@
+681: 		CALL TURNEND_COM_PRINT, "JUEL", 0, G*500
+682: 		JUEL:COUNT:4 += G*100
+683: 		CALL TURNEND_COM_PRINT, "JUEL", 4, G*100
+684: 		JUEL:COUNT:5 += G*250
+685: 		CALL TURNEND_COM_PRINT, "JUEL", 5, G*250
+686: 		
+687: 		IF ABL:COUNT:0+ABL:COUNT:7+ABL:COUNT:8 >= 10	; 【COUNT:[親密] / COUNT:[露出癖] / COUNT:[マゾっ気]Lv>=10】
+688: 			JUEL:COUNT:8 += G*200
+689: 			CALL TURNEND_COM_PRINT, "JUEL", 8, G*200
+690: 		ENDIF
+691: 		
+692: 		;実行したコマンドを保存
+693: 		Y:COUNT = 9
+694: 	ELSEIF (CFLAG:COUNT:13 == 10 || CFLAG:COUNT:13 == 11)	; 【COUNT:[待機行動]==10(避妊) / 11(生)】
+695: 		;既にペア相手のターンで処理済みの場合はスキップ
+696: 		IF CFLAG:COUNT:1290 == 1
+697: 			CFLAG:COUNT:1290 = 0
+698: 			Y:COUNT = CFLAG:COUNT:13
+699: 		ELSE
+700: 			;ペア相手を探す（レズ指示かつ未処理の仲間キャラ）
+701: 			LOCAL:50 = -1
+702: 			;第1優先: 同一の指示（生同士、または避妊同士）
+703: 			FOR LOCAL:51, 1, CHARANUM
+704: 				IF LOCAL:51 != COUNT && CFLAG:(LOCAL:51):17 == 0 && CFLAG:(LOCAL:51):1290 == 0
+705: 					IF CFLAG:(LOCAL:51):13 == CFLAG:COUNT:13
+706: 						LOCAL:50 = LOCAL:51
+707: 						BREAK
+708: 					ENDIF
+709: 				ENDIF
+710: 			NEXT
+711: 			;第2優先: 異なる指示（生×避妊のペア）
+712: 			IF LOCAL:50 == -1
+713: 				FOR LOCAL:51, 1, CHARANUM
+714: 					IF LOCAL:51 != COUNT && CFLAG:(LOCAL:51):17 == 0 && CFLAG:(LOCAL:51):1290 == 0
+715: 						IF CFLAG:(LOCAL:51):13 == 10 || CFLAG:(LOCAL:51):13 == 11
+716: 							LOCAL:50 = LOCAL:51
+717: 							BREAK
+718: 						ENDIF
+719: 					ENDIF
+720: 				NEXT
+721: 			ENDIF
+722: 
+723: 			TIMES A , 0.80
+724: 			TIMES B , 0.80
+725: 			TIMES C , 1.30
+726: 
+727: 			;-------------------------------------------------------------
+728: 			; ペアが成立した場合（二人でレズ行為）
+729: 			;-------------------------------------------------------------
+730: 			IF LOCAL:50 >= 1
+731: 				;相手を処理済みにセット
+732: 				CFLAG:(LOCAL:50):1290 = 1
+733: 				LOCAL:52 = LOCAL:50	; ペア相手キャラID
+734: 
+735: 				;両方が生指示(11)なら生性交あり、片方でも避妊(10)なら避妊具使用
+736: 				LOCAL:53 = (CFLAG:COUNT:13 == 11 && CFLAG:(LOCAL:52):13 == 11) ? 1 # 0
+737: 
+738: 				;ペアがわかる簡素な1行のみ表示（くどい性描写や見出しは全廃）
+739: 				IF (FLAG:23 & 1p25)
+740: 					PRINTFORML %CALLNAME:COUNT%と%CALLNAME:(LOCAL:52)%はレズ行為を行った。
+741: 				ENDIF
+742: 
+743: 				;回数 N の算出（二人のレズ能力から算出）
+744: 				LOCAL:61 = MIN(ABL:COUNT:12, 10) + SQRT(MAX(ABL:COUNT:12 - 10, 0) * 2) + MIN(ABL:COUNT:9, 10) / 2 + MIN(ABL:COUNT:1, 10) / 2
+745: 				LOCAL:62 = MIN(ABL:(LOCAL:52):12, 10) + SQRT(MAX(ABL:(LOCAL:52):12 - 10, 0) * 2) + MIN(ABL:(LOCAL:52):9, 10) / 2 + MIN(ABL:(LOCAL:52):1, 10) / 2
+746: 				N = 3 + (LOCAL:61 + LOCAL:62) / 2
+747: 
+748: 				;素質補正
+749: 				SIF TALENT:COUNT:70 || TALENT:(LOCAL:52):70	; 淫乱
+750: 					N = N * 3 / 2
+751: 				SIF TALENT:COUNT:76 || TALENT:(LOCAL:52):76	; 親愛
+752: 					N = N * 3 / 2
+753: 				SIF TALENT:COUNT:81 || TALENT:(LOCAL:52):81	; 両刀
+754: 					N += 2
+755: 
+756: 				;ソフトキャップ補正
+757: 				IF TALENT:COUNT:76 || TALENT:(LOCAL:52):76
+758: 					IF N > 35
+759: 						N = 35 + SQRT((N - 35) * 2)
+760: 					ENDIF
+761: 					SIF N > 50
+762: 						N = 50
+763: 				ELSE
+764: 					IF N > 25
+765: 						N = 25 + SQRT((N - 25) * 2)
+766: 					ENDIF
+767: 					SIF N > 35
+768: 						N = 35
+769: 				ENDIF
+770: 
+771: 				;自然な振れ幅（85%～110%＋微小ブレ）
+772: 				N = N * (85 + RAND:26) / 100
+773: 				N += RAND:5 - 2
+774: 				SIF N <= 0
+775: 					N = 1
+776: 
+777: 				;-------------------------------------------------------------
+778: 				; 経験値・宝珠の付与（COUNT と LOCAL:52 の両方に加算）
+779: 				;-------------------------------------------------------------
+780: 				FOR LOCAL:54, 0, 2
+781: 					LOCAL:55 = (LOCAL:54 == 0) ? COUNT # LOCAL:52
+782: 					LOCAL:56 = (LOCAL:54 == 0) ? LOCAL:52 # COUNT
+783: 
+784: 					;レズ経験
+785: 					EXP:(LOCAL:55):40 += N * 2
+786: 					;絶頂経験
+787: 					EXP:(LOCAL:55):2 += N
+788: 					CFLAG:(LOCAL:55):1232 += N
+789: 					;奉仕快楽経験
+790: 					EXP:(LOCAL:55):21 += MAX(N / 2, 1)
+791: 
+792: 					;キス経験（双方がキス未経験でない場合のみ加算）
+793: 					IF TALENT:(LOCAL:55):151 == 0 && TALENT:(LOCAL:56):151 == 0
+794: 						EXP:(LOCAL:55):96 += N
+795: 						CFLAG:(LOCAL:55):1231 += N
+796: 					ENDIF
+797: 
+798: 					;好感度・相性
+799: 					LOCAL:57 = RAND:11 + 10
+800: 					CFLAG:(LOCAL:55):2 += LOCAL:57
+801: 					SIF RELATION:(LOCAL:55):(NO:(LOCAL:56)) < 200
+802: 						RELATION:(LOCAL:55):(NO:(LOCAL:56)) += 1
+803: 
+804: 					;ふたなりの射精経験
+805: 					SIF TALENT:(LOCAL:55):121
+806: 						EXP:(LOCAL:55):3 += N
+807: 
+808: 					;母乳体質の噴乳経験
+809: 					SIF TALENT:(LOCAL:55):130
+810: 						EXP:(LOCAL:55):54 += N
+811: 
+812: 					;おもらし癖の放尿経験
+813: 					SIF TALENT:(LOCAL:55):57
+814: 						EXP:(LOCAL:55):31 += N
+815: 
+816: 					;宝珠
+817: 					JUEL:(LOCAL:55):0 += N * 100	; 快Ｃ
+818: 					JUEL:(LOCAL:55):5 += N * 100	; 欲情
+819: 					JUEL:(LOCAL:55):6 += N * 50		; 屈服
+820: 					JUEL:(LOCAL:55):7 += N * 50		; 習得
+821: 					JUEL:(LOCAL:55):15 += N * 80	; 好意
+822: 
+823: 					;ログ表示（性行為指示時と同様の簡素な獲得ログ）
+824: 					IF (FLAG:23 & 1p25)
+825: 						LOCAL:99 = COUNT
+826: 						COUNT = LOCAL:55
+827: 						CALL TURNEND_COM_PRINT, "EXP", 40, N * 2
+828: 						CALL TURNEND_COM_PRINT, "EXP", 2, N
+829: 						SIF TALENT:(LOCAL:55):151 == 0 && TALENT:(LOCAL:56):151 == 0
+830: 							CALL TURNEND_COM_PRINT, "EXP", 96, N
+831: 						SIF TALENT:(LOCAL:55):121
+832: 							CALL TURNEND_COM_PRINT, "EXP", 3, N
+833: 						SIF TALENT:(LOCAL:55):130
+834: 							CALL TURNEND_COM_PRINT, "EXP", 54, N
+835: 						SIF TALENT:(LOCAL:55):57
+836: 							CALL TURNEND_COM_PRINT, "EXP", 31, N
+837: 						CALL TURNEND_COM_PRINT, "CFLAG", 2, LOCAL:57
+838: 						CALL TURNEND_COM_PRINT, "JUEL", 0, N * 100
+839: 						CALL TURNEND_COM_PRINT, "JUEL", 5, N * 100
+840: 						CALL TURNEND_COM_PRINT, "JUEL", 15, N * 80
+841: 						COUNT = LOCAL:99
+842: 					ENDIF
+843: 				NEXT
+844: 
+845: 				;-------------------------------------------------------------
+846: 				; 生レズ時の性交・中出し・妊娠判定
+847: 				; ※相手が非処女(TALENT:0 == 0)の場合のみ挿入・中出しを実行し処女を完全保護
+848: 				;-------------------------------------------------------------
+849: 				IF LOCAL:53 == 1
+850: 					;COUNT(ふたなり)から相手(LOCAL:52/非処女)への射精判定
+
+==================================================
+1181: 		
+1182: 		;実行したコマンドを保存
+1183: 		Y:COUNT = 12
+1184: 	ELSEIF CFLAG:COUNT:13 == 13 && H == 1	; 【COUNT:[待機行動]==12】
+1185: 		;性行為（生・子作り）
+1186: 		TIMES A , 0.70
+1187: 		TIMES B , 0.70
+1188: 		TIMES C , 1.50
+1189: 		LOCAL = RAND:41 + 30
+1190: 		CFLAG:COUNT:2 += LOCAL
+1191: 		BASE:MASTER:4 -= MAXBASE:MASTER:4 / 50
+1192: 
+1193: 		S = 1
+1194: 		;V感覚
+1195: 		IF ABL:COUNT:4 == 1	; 【COUNT:[Ｖ感覚]Lv==1】
+1196: 			S += 1
+1197: 		ELSEIF ABL:COUNT:4 == 2	; 【COUNT:[Ｖ感覚]Lv==2】
+1198: 			S += 2
+1199: 		ELSEIF ABL:COUNT:4 == 3	; 【COUNT:[Ｖ感覚]Lv==3】
+1200: 			S += 2
+1201: 		ELSEIF ABL:COUNT:4 == 4	; 【COUNT:[Ｖ感覚]Lv==4】
+1202: 			S += 3
+1203: 		ELSEIF ABL:COUNT:4 >= 5	; 【COUNT:[Ｖ感覚]Lv>=5】
+1204: 			S += 1 + (MIN(ABL:COUNT:4, 10) * 3/4) + SQRT(MAX(ABL:COUNT:4 - 10, 0))
+1205: 		ENDIF
+1206: 		
+1207: 		;欲望と奉仕精神によるボーナス
+1208: 		IF ABL:COUNT:1 == 4 && ABL:COUNT:6 >= 4	; 【COUNT:[欲望]Lv==4 / COUNT:[奉仕精神]Lv>=4】
+1209: 			S += 1
+1210: 		ELSEIF ABL:COUNT:1 >= 5 && ABL:COUNT:6 >= 4	; 【COUNT:[欲望]Lv>=5 / COUNT:[奉仕精神]Lv>=4】
+1211: 			S += MIN(ABL:COUNT:1, 10) + SQRT(MAX(ABL:COUNT:1 - 10, 0) * 2)
+1212: 		ENDIF
+1213: 		
+1214: 		;V感覚が充分にあれば、欲望ＬＶ３でもSに+1する
+1215: 		IF ABL:COUNT:1 >= 3 && ABL:COUNT:4 >= 3	; 【COUNT:[欲望]Lv>=3 / COUNT:[Ｖ感覚]Lv>=3】
+1216: 			S += 1
+1217: 		ENDIF
+1218: 		
+1219: 		;快感に素直、快感の否定、淫乱化
+1220: 		IF TALENT:COUNT:70	; 【COUNT:[快感に素直]】
+1221: 			S *= 3/2
+1222: 		ELSEIF TALENT:COUNT:71	; 【COUNT:[快感の否定]】
+1223: 			S /= 2
+1224: 		ENDIF
+1225: 		
+1226: 		IF TALENT:COUNT:76	; 【COUNT:[淫乱]】
+1227: 			S *= 2
+1228: 		ENDIF
+1229: 	
+1230: 		SIF S <= 0
+1231: 			S = 1
+1232: 
+1233: 		;ソフトキャップ補正（極限育成時の過剰インフレ防止と自然な飽和）
+1234: 		IF TALENT:COUNT:76	; 【COUNT:[親愛]】
+1235: 			IF S > 50
+1236: 				S = 50 + SQRT((S - 50) * 3)
+1237: 			ENDIF
+1238: 			SIF S > 65
+1239: 				S = 65
+1240: 		ELSE
+1241: 			IF S > 30
+1242: 				S = 30 + SQRT((S - 30) * 3)
+1243: 			ENDIF
+1244: 			SIF S > 45
+1245: 				S = 45
+1246: 		ENDIF
+1247: 
+1248: 		;自然な振れ幅（85%～110%＋微小ブレ）によりカンスト張り付き感を解消
+1249: 		S = S * (85 + RAND:26) / 100
+1250: 		S += RAND:5 - 2
+1251: 		SIF S <= 0
+1252: 			S = 1
+1253: 		;相手の経験加算
+1254: 		EXP:COUNT:0 += S	; Ｖ経験
+1255: 		CALL TURNEND_COM_PRINT, "EXP", 0, S
+1256: 		EXP:COUNT:2 += S	; 絶頂経験
+1257: 		CALL TURNEND_COM_PRINT, "EXP", 2, S
+1258: 		EXP:COUNT:24 += S	; 膣射経験（中出しされている）
+1259: 		CALL TURNEND_COM_PRINT, "EXP", 24, S
+1260: 		EXP:COUNT:23 += S * 2	; 愛情経験（愛し合う性行為）
+1261: 		CALL TURNEND_COM_PRINT, "EXP", 23, S * 2
+1262: 
+1263: 		;ふたなりの射精経験
+1264: 		IF TALENT:COUNT:121
+1265: 			EXP:COUNT:3 += S
+1266: 			CALL TURNEND_COM_PRINT, "EXP", 3, S
+1267: 		ENDIF
+1268: 
+1269: 		;母乳体質の噴乳経験
+1270: 		IF TALENT:COUNT:130
+1271: 			EXP:COUNT:54 += S
+1272: 			CALL TURNEND_COM_PRINT, "EXP", 54, S
+1273: 		ENDIF
+1274: 
+1275: 		;おもらし癖の放尿経験
+1276: 		IF TALENT:COUNT:57
+1277: 			EXP:COUNT:31 += S
+1278: 			CALL TURNEND_COM_PRINT, "EXP", 31, S
+1279: 		ENDIF
+1280: 		;キス未経験でない場合のみキス経験を加算
+1281: 		IF TALENT:COUNT:151 == 0 && TALENT:MASTER:151 == 0
+1282: 			EXP:COUNT:96 += S * 2
+1283: 			EXP:MASTER:96 += S * 2
+1284: 			CFLAG:COUNT:1231 += S * 2
+1285: 			CALL TURNEND_COM_PRINT, "EXP", 96, S * 2
+1286: 		ENDIF
+1287: 
+1288: 		;主人公側の経験加算
+1289: 		CFLAG:MASTER:2 += S	; 主人公好感度
+1290: 		EXP:MASTER:3 += S	; 主人公射精経験
+1291: 		IF (FLAG:23 & 1p25)
+1292: 			PRINTFORML %CALLNAME:MASTER%は射精経験を{S}だけ得ることができた。
+1293: 		ENDIF
+1294: 
+1295: 		CFLAG:COUNT:2 += S * 5	; 好感度ボーナス
+1296: 		CALL TURNEND_COM_PRINT, "CFLAG", 2, LOCAL + S * 5
+1297: 
+1298: 		IF TALENT:MASTER:121 || TALENT:MASTER:122	; 【MASTER:[ふたなり] / MASTER:[オトコ]】
+1299: 			EXP:COUNT:20 += S * 10	; 精液経験
+1300: 			CALL TURNEND_COM_PRINT, "EXP", 20, S * 10

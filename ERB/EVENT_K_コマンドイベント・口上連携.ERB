@@ -51,14 +51,8 @@ TRYCALLFORM KOJO_MESSAGE_COM_ASSI_{NO:ASSI}
 ;助手切り替え時に出力されます。
 ;--------------------------------------------------
 @KOJO_MESSAGE_PLAYERCHANGE
-SIF FLAG:7 <= 0
-	RETURN 0
-
-SIF ASSI < 0
-	RETURN 0
-
-;キャラ別
-TRYCALLFORM KOJO_MESSAGE_PLAYERCHANGE_{NO:ASSI}
+;主人公交代口上は無効化
+RETURN 0
 
 ;--------------------------------------------------
 ;@KOJO_MESSAGE_COM関係
@@ -84,6 +78,51 @@ IF FLAG:23 &1p30
 	ENDIF
 ENDIF
 
+;非合意の強制実行（実行値不足のまま実行）は専用口上を優先
+IF TFLAG:106 == 1 && (SELECTCOM == 20 || SELECTCOM == 2 || SELECTCOM == 6 || SELECTCOM == 11 || SELECTCOM == 13 || SELECTCOM == 22)
+	TRYCALLFORM KOJO_NOCONSENT_COM{SELECTCOM}_K{NO:TARGET}
+	;無理やりされた経験を記録（口上の初回分岐用。脱がせのCFLAG:1299と同じ方式）
+	SELECTCASE SELECTCOM
+		CASE 2
+			CFLAG:TARGET:1293 = 1
+		CASE 6
+			CFLAG:TARGET:1294 = 1
+		CASE 11
+			CFLAG:TARGET:1295 = 1
+		CASE 13
+			CFLAG:TARGET:1296 = 1
+		CASE 20
+			CFLAG:TARGET:1297 = 1
+		CASE 22
+			CFLAG:TARGET:1298 = 1
+	ENDSELECT
+	SIF RESULT == 1
+		RETURN 0
+ENDIF
+
+;嫌悪時（好感度-100以下）は対象コマンドで専用口上を優先
+IF TARGET >= 0 && CFLAG:TARGET:2 <= -100
+	TRYCALLFORM KOJO_HATED_COM_K{NO:TARGET}
+	SIF RESULT == 1
+		RETURN 0
+ENDIF
+
+;助手実行時の口上分岐（新設ファイルPart12：対象の反応、レズっ気で分岐）
+IF ASSIPLAY
+	TRYCALLFORM KOJO_ASSI_COM_K{NO:TARGET}
+	SIF RESULT == 1
+		RETURN 0
+ENDIF
+
+;デート新設口上が表示された時だけ、対象の従来COM口上を省く。
+IF SELECTCOM == 323 || (TEQUIP:2 && TFLAG:44 == 0)
+	LOCAL = RESULT
+	CALL KOJO_DATE_NEWSET_COM
+	SIF RESULT == 1
+		RETURN 0
+	RESULT = LOCAL
+ENDIF
+
 ;キャラ別
 TRYCCALLFORM KOJO_MESSAGE_COM_{NO:TARGET}
 CATCH
@@ -97,17 +136,12 @@ ENDCATCH
 ;パラメータ変動後に口上を発動します
 ;-------------------------------------------------
 @KOJO_MESSAGE_PALAMCNG
-SIF FLAG:7 <= 0
-	RETURN 0
-
-;気絶中判定：意識を失っている場合は口上をスキップし、気絶絶頂・射精地の文を出力
+;気絶中判定：意識を失っている場合は気絶絶頂・射精地の文を出力
 IF TARGET >= 0 && (TFLAG:899 || BASE:TARGET:0 <= 0)	; 【[気絶継続中] / TARGET:[体力]<=0】
 	CALL FAINT_CLIMAX_MESSAGE
-	RETURN 0
 ENDIF
-
-;キャラ別
-TRYCALLFORM KOJO_MESSAGE_PALAMCNG_{NO:TARGET}
+;パラメータ変動ごとの割り込み口上はテンポ改善のため無効化
+RETURN 0
 
 ;-------------------------------------------------
 ;@KOJO_MESSAGE_MARKCNG関係
@@ -115,13 +149,8 @@ TRYCALLFORM KOJO_MESSAGE_PALAMCNG_{NO:TARGET}
 ;刻印変動後に口上を発動します
 ;-------------------------------------------------
 @KOJO_MESSAGE_MARKCNG
-SIF FLAG:7 <= 0
-	RETURN 0
-SIF TARGET >= 0 && (TFLAG:899 || BASE:TARGET:0 <= 0)	; 【[気絶継続中] / TARGET:[体力]<=0】
-	RETURN 0
-
-;キャラ別
-TRYCALLFORM KOJO_MESSAGE_MARKCNG_{NO:TARGET}
+;刻印取得口上はテンポ改善のため無効化
+RETURN 0
 
 ;--------------------------------------------------
 ;@KOJO_EVENT_COM関係
@@ -132,6 +161,13 @@ TRYCALLFORM KOJO_MESSAGE_MARKCNG_{NO:TARGET}
 SIF TARGET >= 0 && (TFLAG:899 || BASE:TARGET:0 <= 0)	; 【[気絶継続中] / TARGET:[体力]<=0】
 	RETURN 0
 
+;嫌悪分岐
+IF TARGET >= 0 && CFLAG:TARGET:2 <= -100
+	TRYCALLFORM KOJO_HATED_EVENTCOM_K{NO:TARGET}
+	SIF RESULT == 1
+		RETURN 0
+ENDIF
+
 ;キャラ別
 TRYCALLFORM KOJO_EVENT_COM_{NO:TARGET}
 
@@ -140,6 +176,24 @@ TRYCALLFORM KOJO_EVENT_COM_{NO:TARGET}
 ;イベント時の口上、イベント開始時に出力します
 ;-------------------------------------------------
 @SELF_KOJO
+#DIM L_A
+#DIM L_B
+#DIM L_A1
+#DIM L_B1
+L_A = A
+L_B = B
+L_A1 = A:1
+L_B1 = B:1
+
+CALL SELF_KOJO_BODY
+
+A = L_A
+B = L_B
+A:1 = L_A1
+B:1 = L_B1
+RETURN RESULT
+
+@SELF_KOJO_BODY
 IF FLAG:7 <= 0
 	TFLAG:13 = 0
 	RETURN 0
@@ -152,17 +206,38 @@ SIF TARGET >= 0 && (TFLAG:899 || BASE:TARGET:0 <= 0)	; 【[気絶継続中] / TARGET:[
 
 ;妊娠・出産・育児系イベント（TFLAG:13 = 20/21/22/23/25/94/98）
 IF TFLAG:13 == 20 || TFLAG:13 == 21 || TFLAG:13 == 22 || TFLAG:13 == 23 || TFLAG:13 == 25 || TFLAG:13 == 94 || TFLAG:13 == 98	; 【[イベント口上]==20 / [イベント口上]==21 / [イベント口上]==22 / [イベント口上]==23 / [イベント口上]==25 / [イベント口上]==94 / [イベント口上]==98】
+	IF CFLAG:TARGET:2 <= -100
+		TRYCALLFORM KOJO_HATED_NINSIN_K{NO:TARGET}
+		SIF RESULT == 1
+			RETURN 0
+	ENDIF
 	TRYCALLFORM KOJO_NINSIN_K{NO:TARGET}
 	RETURN 0
 ENDIF
 
 ;キャラ別（通常イベント）
 ;新設場面編（CHAR_*_新設.ERB の SELF_KOJO_ADD）へ振り分け
+; TFLAG:13=85はあんず（NO:TARGET=72）限定の朝騒音イベント。
 SELECTCASE TFLAG:13
-CASE 19, 3, 87, 8, 9, 103, 10, 86, 88, 89, 83, 84, 85, 90, 91, 92, 93, 105, 106, 107, 28, 29, 14, 15, 7, 31, 48, 50, 49, 16, 102, 100, 200, 36, 77, 1, 2, 211, 212, 215, 216, 4, 213, 214, 5, 104, 217, 218, 220, 224, 225, 221, 222, 223, 76, 80, 97
+CASE 19, 3, 87, 8, 9, 103, 10, 86, 88, 89, 83, 84, 85, 90, 91, 92, 93, 105, 106, 107, 28, 29, 14, 15, 7, 31, 48, 50, 49, 16, 102, 100, 200, 36, 77, 1, 2, 211, 212, 215, 216, 4, 213, 214, 5, 104, 82, 217, 218, 220, 224, 225, 221, 222, 223, 76, 80, 97
+	IF CFLAG:TARGET:2 <= -100
+		TRYCALLFORM KOJO_HATED_SELF_K{NO:TARGET}
+		SIF RESULT == 1
+			RETURN 0
+	ENDIF
 	TRYCALLFORM SELF_KOJO_ADD_K{NO:TARGET}
 	RETURN 0
 ENDSELECT
+
+;嫌悪時のコマンド実行失敗（TFLAG:13 == 99）は専用拒否口上へ（REFUSAL優先、フォールバックでCMDFAIL）
+IF TFLAG:13 == 99 && CFLAG:TARGET:2 <= -100
+	TRYCALLFORM KOJO_HATED_REFUSAL_K{NO:TARGET}
+	SIF RESULT == 1
+		RETURN 0
+	TRYCALLFORM KOJO_HATED_CMDFAIL_K{NO:TARGET}
+	SIF RESULT == 1
+		RETURN 0
+ENDIF
 
 TRYCALLFORM SELF_KOJO_K{NO:TARGET}
 
@@ -255,6 +330,22 @@ SIF TARGET < 0
 SIF TARGET >= 0 && (TFLAG:899 || BASE:TARGET:0 <= 0)	; 【[気絶継続中] / TARGET:[体力]<=0】
 	RETURN 0
 
+;嫌悪中のキャラにはアイテム使用時や脱衣時（TFLAG:600=4,5,7,50-59,61,62）の通常口上を表示しない
+SIF (TFLAG:600 == 4 || TFLAG:600 == 5 || TFLAG:600 == 7 || (TFLAG:600 >= 50 && TFLAG:600 <= 59) || TFLAG:600 == 61 || TFLAG:600 == 62) && CFLAG:TARGET:2 <= -100
+	RETURN 0
+
+;嫌悪中のパートナー交代（外れる側=22 / 就任側=60）は専用口上へ
+IF TFLAG:600 == 22 && CFLAG:TARGET:2 <= -100
+	TRYCALLFORM KOJO_HATED_LEAVE_K{NO:TARGET}
+	SIF RESULT == 1
+		RETURN 0
+ENDIF
+IF TFLAG:600 == 60 && CFLAG:TARGET:2 <= -100
+	TRYCALLFORM KOJO_HATED_APPOINT_K{NO:TARGET}
+	SIF RESULT == 1
+		RETURN 0
+ENDIF
+
 ;攻略ルート選択時、口上表示時だけ難易度変更
 LOCAL = FLAG:5
 FLAG:5 = FLAG:3
@@ -319,6 +410,13 @@ SIF FLAG:7 == 0
 SIF FLAG:7 < 0
 	RETURN 0
 
+;嫌悪分岐
+IF TARGET >= 0 && CFLAG:TARGET:2 <= -100
+	TRYCALLFORM KOJO_HATED_TAIKI_K{NO:TARGET}
+	SIF RESULT == 1
+		RETURN 0
+ENDIF
+
 ;キャラ別
 TRYCALLFORM KOJO_TAIKI_K{NO:TARGET}
 
@@ -336,16 +434,11 @@ TRYCALLFORM DATE_DATE_K{NO:TARGET}
 ;地の文カット用です
 ;-------------------------------------------------
 @SELF_MAEKOJO
-IF FLAG:7 <= 0
-	TFLAG:13 = 0
-	RETURN 0
-ENDIF
+;前口上は廃止（本口上に一本化）
+RETURN 0
 
-SIF TARGET < 0
-	RETURN 0
-
-;キャラ別
-TRYCALLFORM SELF_MAEKOJO_K{NO:TARGET}
+@SELF_MAEKOJO_BODY
+RETURN 0
 
 ;--------------------------------------------------
 ;@MAEKOJO_LUNCH_EXERCISE関係
@@ -353,9 +446,8 @@ TRYCALLFORM SELF_MAEKOJO_K{NO:TARGET}
 ;地の文カット用です
 ;--------------------------------------------------
 @MAEKOJO_LUNCH_EXERCISE
-
-;キャラ別
-TRYCALLFORM MAEKOJO_LUNCH_EXERCISE_K{NO:TARGET}
+;食後の運動の前口上は無効化
+RETURN 0
 
 ;-------------------------------------------------
 ;@KOJO_TRAIN_MESSAGE関係
@@ -377,6 +469,10 @@ ENDCATCH
 ;Notウフフ時のコスプレ内容表示
 ;-------------------------------------------------
 @COSTUME_SHOW
+SIF TARGET >= 0 && CFLAG:TARGET:2 <= -100
+	RETURN 0
+SIF TEQUIP:65 == 0
+	RETURN 0
 
 ;キャラ別
 TRYCALLFORM COSTUME_SHOW_K{NO:TARGET}
@@ -387,6 +483,10 @@ TRYCALLFORM COSTUME_SHOW_K{NO:TARGET}
 ;排他制御の為、関数の戻り値をそのまま返す
 ;-------------------------------------------------
 @COSTUME_PLAY_SHOW
+SIF TARGET >= 0 && CFLAG:TARGET:2 <= -100
+	RETURN 0
+SIF TEQUIP:65 == 0
+	RETURN 0
 
 ;キャラ別
 TRYCALLFORM COSTUME_PLAY_SHOW_K{NO:TARGET}
@@ -405,6 +505,13 @@ SIF FLAG:7 <= 0
 	RETURN 0
 SIF TARGET >= 0 && (TFLAG:899 || BASE:TARGET:0 <= 0)	; 【[気絶継続中] / TARGET:[体力]<=0】
 	RETURN 0
+
+;嫌悪分岐
+IF TARGET >= 0 && CFLAG:TARGET:2 <= -100
+	TRYCALLFORM KOJO_HATED_COUNTER_K{NO:TARGET}
+	SIF RESULT == 1
+		RETURN 0
+ENDIF
 
 ;キャラ別
 TRYCALLFORM COUNTER_KOJO_K{NO:TARGET}
@@ -968,3 +1075,4 @@ PRINTFORML 意識のない%CALLNAME:TARGET%の%PENIS_DESC(TARGET)%ペニスが根元まで怒張
 PRINTFORML 脱力した身体の先端から勢いよく白濁が噴き出し、無防備に晒された腹部やシーツを汚していく……
 PRINTFORML 本人は射精したことすら知覚できず、力なく横たわっている……
 RESETCOLOR
+

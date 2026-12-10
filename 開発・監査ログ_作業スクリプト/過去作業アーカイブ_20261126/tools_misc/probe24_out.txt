@@ -1,0 +1,3185 @@
+===== @KOJO_TAIKI (EVENT_K_コマンドイベント・口上連携.ERB:333)
+@KOJO_TAIKI
+SIF FLAG:7 == 0
+	FLAG:7 = 2
+
+SIF FLAG:7 < 0
+	RETURN 0
+
+;キャラ別
+TRYCALLFORM KOJO_TAIKI_K{NO:TARGET}
+
+;-------------------------------------------------
+;@DATE_DATE関係
+===== @COUNTER_KOJO (EVENT_K_コマンドイベント・口上連携.ERB:421)
+@COUNTER_KOJO
+SIF FLAG:7 <= 0
+	RETURN 0
+SIF TARGET >= 0 && (TFLAG:899 || BASE:TARGET:0 <= 0)	; 【[気絶継続中] / TARGET:[体力]<=0】
+	RETURN 0
+
+;キャラ別
+TRYCALLFORM COUNTER_KOJO_K{NO:TARGET}
+
+
+
+;--------------------------------------------------
+;自動喘ぎ関数@TRAINVOICE
+;及びその子供関数
+===== @KOJO_TAIKI_NAME, ARG (FAKETION_口上名称取得関数.ERB:303)
+@KOJO_TAIKI_NAME, ARG
+#FUNCTIONS
+SELECTCASE ARG
+CASE 0
+	RETURNF "何もさせない"
+CASE 1
+	RETURNF "修行"
+CASE 2
+	RETURNF "リフレッシュ"
+CASE 3
+	RETURNF "自給自足"
+CASE 4
+===== @LUNCH_EXERCISE_0 (LUNCH_EX_昼食拡張.ERB:108)
+@LUNCH_EXERCISE_0
+PRINTFORML %CALLNAME:MASTER%は押し倒したいという衝動を抑え込み、%CALLNAME:TARGET%に別れを告げた……
+PRINTL 
+WAIT
+;押し倒されチェック
+A = 0
+;反抗的
+SIF TALENT:11	; 【[反抗的]】
+	A += 1
+;生意気
+IF TALENT:16 == 1	; 【[生意気]】
+	A += 1
+ELSEIF TALENT:16 == 2	; 【[生意気:強]】
+	A -= 1
+ENDIF
+;好奇心
+SIF TALENT:23	; 【[好奇心]】
+	A += 1
+;楽観的
+SIF TALENT:25	; 【[楽観的]】
+--- REST site @@USERSHOP (SHOP_ショップ.ERB:576)
+ELSEIF RESULT == 105 && (CHARANUM - T) > 1
+	;全員表示フラグオフ
+	U = 0
+	CALL CHANGE_ACTION
+;休憩
+ELSEIF RESULT == 106
+	IF TARGET >= 0
+		IF BASE:TARGET:0 <= 0	; 【TARGET:[体力]<=0】
+			PRINTFORML （%CALLNAME:TARGET%は衰弱療養中のため、保健室のベッドで静かに眠っている……）
+		ELSE
+			TRYCALLFORM CHAR_REST_{NO:TARGET}
+			IF FLAG:7 > 0
+				WAIT
+--- CHAR_VIRGIN_ @@SOURCE_CHECK (SOURCE_ソース計算・口上呼び出し.ERB:100)
+	;処女喪失フラグ(ビデオ撮影)
+	SIF TEQUIP:53	; 【[撮影中]使用中】
+		TFLAG:32 |= 1
+	SIF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		TRYCALLFORM CHAR_VIRGIN_{NO:TARGET}
+ENDIF
+
+--- CHAR_UNAWARE_VIRGIN_ @@SOURCE_CHECK (SOURCE_ソース計算・口上呼び出し.ERB:110)
+	TRYCCALLFORM TRAIN_MESSAGE_UNAWARE_VIRGIN_{NO:TARGET}
+	CATCH
+		TRYCALL TRAIN_MESSAGE_UNAWARE_VIRGIN
+	ENDCATCH
+	TRYCCALLFORM CHAR_UNAWARE_VIRGIN_{NO:TARGET}
+	CATCH
+		TRYCCALL CHAR_UNAWARE_VIRGIN
+--- CHAR_EJAC_ @@SOURCE_CHECK (SOURCE_ソース計算・口上呼び出し.ERB:304)
+IF TFLAG:712 == 1	; 【[射精反応フック]==1】
+	TFLAG:712 = 0
+	IF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		IF TFLAG:703 == 1 || TFLAG:703 == 2	; 【[射精箇所]==1 / [射精箇所]==2】
+			TRYCALLFORM CHAR_EJAC_IN_{NO:TARGET}
+		ELSEIF TFLAG:703 == 4	; 【[射精箇所]==4】
+			TRYCALLFORM CHAR_EJAC_MOUTH_{NO:TARGET}
+--- CHAR_EJAC_IN_ @@SOURCE_CHECK (SOURCE_ソース計算・口上呼び出し.ERB:304)
+IF TFLAG:712 == 1	; 【[射精反応フック]==1】
+	TFLAG:712 = 0
+	IF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		IF TFLAG:703 == 1 || TFLAG:703 == 2	; 【[射精箇所]==1 / [射精箇所]==2】
+			TRYCALLFORM CHAR_EJAC_IN_{NO:TARGET}
+		ELSEIF TFLAG:703 == 4	; 【[射精箇所]==4】
+			TRYCALLFORM CHAR_EJAC_MOUTH_{NO:TARGET}
+--- CHAR_EJAC_ @@SOURCE_CHECK (SOURCE_ソース計算・口上呼び出し.ERB:306)
+	IF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		IF TFLAG:703 == 1 || TFLAG:703 == 2	; 【[射精箇所]==1 / [射精箇所]==2】
+			TRYCALLFORM CHAR_EJAC_IN_{NO:TARGET}
+		ELSEIF TFLAG:703 == 4	; 【[射精箇所]==4】
+			TRYCALLFORM CHAR_EJAC_MOUTH_{NO:TARGET}
+		ELSE
+			TRYCALLFORM CHAR_EJAC_{NO:TARGET}
+--- CHAR_EJAC_MOUTH_ @@SOURCE_CHECK (SOURCE_ソース計算・口上呼び出し.ERB:306)
+	IF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		IF TFLAG:703 == 1 || TFLAG:703 == 2	; 【[射精箇所]==1 / [射精箇所]==2】
+			TRYCALLFORM CHAR_EJAC_IN_{NO:TARGET}
+		ELSEIF TFLAG:703 == 4	; 【[射精箇所]==4】
+			TRYCALLFORM CHAR_EJAC_MOUTH_{NO:TARGET}
+		ELSE
+			TRYCALLFORM CHAR_EJAC_{NO:TARGET}
+--- CHAR_EJAC_ @@SOURCE_CHECK (SOURCE_ソース計算・口上呼び出し.ERB:308)
+			TRYCALLFORM CHAR_EJAC_IN_{NO:TARGET}
+		ELSEIF TFLAG:703 == 4	; 【[射精箇所]==4】
+			TRYCALLFORM CHAR_EJAC_MOUTH_{NO:TARGET}
+		ELSE
+			TRYCALLFORM CHAR_EJAC_{NO:TARGET}
+		ENDIF
+	ENDIF
+--- CHAR_FUTA_EJAC_ @@SOURCE_CHECK (SOURCE_ソース計算・口上呼び出し.ERB:319)
+;-------------------------------------------------
+CALL TARGET_EJAC_CHECK
+IF TFLAG:10	; 【[対象射精]】
+	SIF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		TRYCALLFORM CHAR_FUTA_EJAC_{NO:TARGET}
+ENDIF
+
+--- CHAR_MILK_ @@SOURCE_CHECK (SOURCE_ソース計算・口上呼び出し.ERB:328)
+;-------------------------------------------------
+CALL TARGET_MILK_CHECK
+IF TFLAG:11	; 【[噴乳]】
+	SIF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		TRYCALLFORM CHAR_MILK_{NO:TARGET}
+ENDIF
+
+===== @ORGASM_PROCESS (SOURCE_ソース計算・口上呼び出し.ERB:991)
+--- CHAR_ORGASM_ @@ORGASM_PROCESS (SOURCE_ソース計算・口上呼び出し.ERB:1586)
+;絶頂時口上フック
+IF C || V || A || B || M	; 【Ｃ絶頂あり / Ｖ絶頂あり / Ａ絶頂あり / Ｂ絶頂あり / Ｍ絶頂あり】
+	TFLAG:710 = LOCAL:5
+	SIF TFLAG:899 == 0 && BASE:TARGET:0 > 0	; 【無[気絶継続中] / TARGET:[体力]>0】
+		TRYCALLFORM CHAR_ORGASM_{NO:TARGET}
+ENDIF
+;パートナーのターン追加をONにした場合だけ、射精量と今回の絶頂強度から耐力を消費する。
+===== @KOJO_TAIKI_CHECK (SYSTEM_基本システム処理.ERB:955)
+@KOJO_TAIKI_CHECK
+;LOCAL FOR-NEXTで使用
+;LOCAL:1 ZにMASTERを記録したフラグ
+;LOCAL:2 TARGET保存（ローカル変数でも念のため保存）
+;LOCAL:3 待機中行動口上カウント用
+
+VARSET LOCAL, 0
+Z = TARGET
+LOCAL:2 = TARGET
+;パートナーがいない時は口上のエラー防止にZにMASTERを記録
+IF TARGET <= 0
+	Z = MASTER
+--- MORNING_GREETING site @@EVENTSHOP (SYSTEM_基本システム処理.ERB:1381)
+		WAIT
+	ENDIF
+	IF TFLAG:121 == 0 && TARGET > -1	; 【無[朝イベントスキップフラグ]】
+		IF BASE:TARGET:0 <= 0	; 【TARGET:[体力]<=0】
+			;衰弱療養中はお休み
+		ELSE
+			CALL EVENT_RING
+			DRAWLINE
+			TRYCALLFORM CHAR_MORNING_GREETING_{NO:TARGET}
+		ENDIF
+	ELSE
+===== @KOJO_TAIKI_K1 (CHAR_01_三善かなえ_新設.ERB:1175)
+@KOJO_TAIKI_K1
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……お休み、させてください……。……少しだけ、ですから……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……ご心配は、いりません……。……本当です……」
+ELSE
+PRINTFORMW 「（迷惑ばかりかける私……）……ごめんなさい……」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (CHAR_01_三善かなえ_新設.ERB:1326)
+@KOJO_EVENT_COM_1
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……愛撫の後は、いつも体が熱いままです……」
+ELSEIF A == 1
+PRINTFORMW 「（触られた箇所が、まだ疼いて……）……転校生さん、次は……」
+ELSE
+PRINTFORMW 「んっ……愛撫の余韻で、手が震えます……」
+ENDIF
+===== @COUNTER_KOJO (CHAR_01_三善かなえ_新設.ERB:1360)
+@COUNTER_KOJO_K1
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「きゃっ……！　急に、割り込まないでください……！」
+ELSEIF A == 1
+PRINTFORMW 「（咄嗟の行動に、心臓が……）……驚かせないで、ください……」
+ELSE
+PRINTFORMW 「んっ……私の番では、なかったはず……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_1_0 (CHAR_01_三善かなえ_新設.ERB:1493)
+@KOJO_USERCOM_1_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……私に、ですか？　……承知しました」
+ELSEIF A == 1
+PRINTFORMW 「ふふ、あなたの指示なら、従います♪」
+ELSE
+PRINTFORMW 「（率直な感想を言えば……）……悪くない、選択です」
+ENDIF
+===== @KOJO_TAIKI_K2 (CHAR_02_北川ゆき_新設.ERB:1175)
+@KOJO_TAIKI_K2
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……お休みさせて……。……少しだけ、だから……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……心配はいらないよ……。……本当だよ……」
+ELSE
+PRINTFORMW 「（役立たずだね、わたし……）……ううん、平気。……嘘。平気じゃない」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_02_北川ゆき_新設.ERB:1360)
+@COUNTER_KOJO_K2
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「きゃっ……！　急に割り込まないで……！」
+ELSEIF A == 1
+PRINTFORMW 「（咄嗟のことに心臓が……）……驚かせないで……」
+ELSE
+PRINTFORMW 「んっ……わたしの番じゃなかったはず……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_2_0 (CHAR_02_北川ゆき_新設.ERB:1493)
+@KOJO_USERCOM_2_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……わたしに、ですか？　……承知しました」
+ELSEIF A == 1
+PRINTFORMW 「先輩の指示なら、従うよ」
+ELSE
+PRINTFORMW 「（感想なら、一言で言うね）……悪くないと思うよ」
+ENDIF
+===== @KOJO_TAIKI_K3 (CHAR_03_小野ちよ_新設.ERB:1182)
+@KOJO_TAIKI_K3
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_03_小野ちよ_新設.ERB:1367)
+@COUNTER_KOJO_K3
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_3_0 (CHAR_03_小野ちよ_新設.ERB:1500)
+@KOJO_USERCOM_3_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K4 (CHAR_04_早川きこ_新設.ERB:1182)
+@KOJO_TAIKI_K4
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_04_早川きこ_新設.ERB:1367)
+@COUNTER_KOJO_K4
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_4_0 (CHAR_04_早川きこ_新設.ERB:1500)
+@KOJO_USERCOM_4_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K5 (CHAR_05_桃智あすか_新設.ERB:1182)
+@KOJO_TAIKI_K5
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_05_桃智あすか_新設.ERB:1367)
+@COUNTER_KOJO_K5
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_5_0 (CHAR_05_桃智あすか_新設.ERB:1500)
+@KOJO_USERCOM_5_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K6 (CHAR_06_藍乃あいか_新設.ERB:1182)
+@KOJO_TAIKI_K6
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_06_藍乃あいか_新設.ERB:1367)
+@COUNTER_KOJO_K6
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_6_0 (CHAR_06_藍乃あいか_新設.ERB:1500)
+@KOJO_USERCOM_6_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K7 (CHAR_07_高原ちあき_新設.ERB:1182)
+@KOJO_TAIKI_K7
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_07_高原ちあき_新設.ERB:1367)
+@COUNTER_KOJO_K7
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_7_0 (CHAR_07_高原ちあき_新設.ERB:1500)
+@KOJO_USERCOM_7_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K8 (CHAR_08_丸子みさき_新設.ERB:1182)
+@KOJO_TAIKI_K8
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_08_丸子みさき_新設.ERB:1367)
+@COUNTER_KOJO_K8
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_8_0 (CHAR_08_丸子みさき_新設.ERB:1500)
+@KOJO_USERCOM_8_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K9 (CHAR_09_月永るか_新設.ERB:1182)
+@KOJO_TAIKI_K9
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_09_月永るか_新設.ERB:1367)
+@COUNTER_KOJO_K9
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_9_0 (CHAR_09_月永るか_新設.ERB:1500)
+@KOJO_USERCOM_9_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K10 (CHAR_10_木之下ゆゆ_新設.ERB:1182)
+@KOJO_TAIKI_K10
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (CHAR_10_木之下ゆゆ_新設.ERB:1333)
+@KOJO_EVENT_COM_10
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @COUNTER_KOJO (CHAR_10_木之下ゆゆ_新設.ERB:1367)
+@COUNTER_KOJO_K10
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_10_0 (CHAR_10_木之下ゆゆ_新設.ERB:1500)
+@KOJO_USERCOM_10_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K11 (CHAR_11_氷野くるみ_新設.ERB:1182)
+@KOJO_TAIKI_K11
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (CHAR_11_氷野くるみ_新設.ERB:1333)
+@KOJO_EVENT_COM_11
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @COUNTER_KOJO (CHAR_11_氷野くるみ_新設.ERB:1367)
+@COUNTER_KOJO_K11
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_11_0 (CHAR_11_氷野くるみ_新設.ERB:1500)
+@KOJO_USERCOM_11_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K12 (CHAR_12_神樹いちか_新設.ERB:1182)
+@KOJO_TAIKI_K12
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (CHAR_12_神樹いちか_新設.ERB:1333)
+@KOJO_EVENT_COM_12
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @COUNTER_KOJO (CHAR_12_神樹いちか_新設.ERB:1367)
+@COUNTER_KOJO_K12
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_12_0 (CHAR_12_神樹いちか_新設.ERB:1500)
+@KOJO_USERCOM_12_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K13 (CHAR_13_羽森つばさ_新設.ERB:1182)
+@KOJO_TAIKI_K13
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (CHAR_13_羽森つばさ_新設.ERB:1333)
+@KOJO_EVENT_COM_13
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @COUNTER_KOJO (CHAR_13_羽森つばさ_新設.ERB:1367)
+@COUNTER_KOJO_K13
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_13_0 (CHAR_13_羽森つばさ_新設.ERB:1500)
+@KOJO_USERCOM_13_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K14 (CHAR_14_花音ことり_新設.ERB:1182)
+@KOJO_TAIKI_K14
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (CHAR_14_花音ことり_新設.ERB:1333)
+@KOJO_EVENT_COM_14
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @COUNTER_KOJO (CHAR_14_花音ことり_新設.ERB:1367)
+@COUNTER_KOJO_K14
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_14_0 (CHAR_14_花音ことり_新設.ERB:1500)
+@KOJO_USERCOM_14_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K15 (CHAR_15_長町やえ_新設.ERB:1182)
+@KOJO_TAIKI_K15
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (CHAR_15_長町やえ_新設.ERB:1333)
+@KOJO_EVENT_COM_15
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @COUNTER_KOJO (CHAR_15_長町やえ_新設.ERB:1367)
+@COUNTER_KOJO_K15
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_15_0 (CHAR_15_長町やえ_新設.ERB:1500)
+@KOJO_USERCOM_15_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K16 (CHAR_16_大虎いさみ_新設.ERB:1182)
+@KOJO_TAIKI_K16
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (CHAR_16_大虎いさみ_新設.ERB:1333)
+@KOJO_EVENT_COM_16
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @COUNTER_KOJO (CHAR_16_大虎いさみ_新設.ERB:1367)
+@COUNTER_KOJO_K16
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_16_0 (CHAR_16_大虎いさみ_新設.ERB:1500)
+@KOJO_USERCOM_16_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K17 (CHAR_17_小鳩あずさ_新設.ERB:1182)
+@KOJO_TAIKI_K17
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (CHAR_17_小鳩あずさ_新設.ERB:1333)
+@KOJO_EVENT_COM_17
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @COUNTER_KOJO (CHAR_17_小鳩あずさ_新設.ERB:1367)
+@COUNTER_KOJO_K17
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_17_0 (CHAR_17_小鳩あずさ_新設.ERB:1500)
+@KOJO_USERCOM_17_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K18 (CHAR_18_熊沢ひめの_新設.ERB:1182)
+@KOJO_TAIKI_K18
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (CHAR_18_熊沢ひめの_新設.ERB:1333)
+@KOJO_EVENT_COM_18
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @COUNTER_KOJO (CHAR_18_熊沢ひめの_新設.ERB:1367)
+@COUNTER_KOJO_K18
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_18_0 (CHAR_18_熊沢ひめの_新設.ERB:1500)
+@KOJO_USERCOM_18_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K19 (CHAR_19_猫塚みけ_新設.ERB:1182)
+@KOJO_TAIKI_K19
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (CHAR_19_猫塚みけ_新設.ERB:1333)
+@KOJO_EVENT_COM_19
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @COUNTER_KOJO (CHAR_19_猫塚みけ_新設.ERB:1367)
+@COUNTER_KOJO_K19
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_19_0 (CHAR_19_猫塚みけ_新設.ERB:1500)
+@KOJO_USERCOM_19_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K20 (CHAR_20_藤猪しずく_新設.ERB:1182)
+@KOJO_TAIKI_K20
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_20_藤猪しずく_新設.ERB:1367)
+@COUNTER_KOJO_K20
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_20_0 (CHAR_20_藤猪しずく_新設.ERB:1500)
+@KOJO_USERCOM_20_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K21 (CHAR_21_雉子すみれ_新設.ERB:1182)
+@KOJO_TAIKI_K21
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_21_雉子すみれ_新設.ERB:1367)
+@COUNTER_KOJO_K21
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_21_0 (CHAR_21_雉子すみれ_新設.ERB:1500)
+@KOJO_USERCOM_21_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K22 (CHAR_22_鯱いかり_新設.ERB:1182)
+@KOJO_TAIKI_K22
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_22_鯱いかり_新設.ERB:1367)
+@COUNTER_KOJO_K22
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_22_0 (CHAR_22_鯱いかり_新設.ERB:1500)
+@KOJO_USERCOM_22_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K23 (CHAR_23_鶯木こはる_新設.ERB:1182)
+@KOJO_TAIKI_K23
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_23_鶯木こはる_新設.ERB:1367)
+@COUNTER_KOJO_K23
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_23_0 (CHAR_23_鶯木こはる_新設.ERB:1500)
+@KOJO_USERCOM_23_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K24 (CHAR_24_三波なつみ_新設.ERB:1182)
+@KOJO_TAIKI_K24
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_24_三波なつみ_新設.ERB:1367)
+@COUNTER_KOJO_K24
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_24_0 (CHAR_24_三波なつみ_新設.ERB:1500)
+@KOJO_USERCOM_24_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K25 (CHAR_25_八朔つゆり_新設.ERB:1182)
+@KOJO_TAIKI_K25
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_25_八朔つゆり_新設.ERB:1367)
+@COUNTER_KOJO_K25
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_25_0 (CHAR_25_八朔つゆり_新設.ERB:1500)
+@KOJO_USERCOM_25_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K26 (CHAR_26_堀田さあや_新設.ERB:1182)
+@KOJO_TAIKI_K26
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_26_堀田さあや_新設.ERB:1367)
+@COUNTER_KOJO_K26
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_26_0 (CHAR_26_堀田さあや_新設.ERB:1500)
+@KOJO_USERCOM_26_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K27 (CHAR_27_夏野ゆり_新設.ERB:1182)
+@KOJO_TAIKI_K27
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_27_夏野ゆり_新設.ERB:1367)
+@COUNTER_KOJO_K27
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_27_0 (CHAR_27_夏野ゆり_新設.ERB:1500)
+@KOJO_USERCOM_27_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K28 (CHAR_28_星海こよい_新設.ERB:1182)
+@KOJO_TAIKI_K28
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_28_星海こよい_新設.ERB:1367)
+@COUNTER_KOJO_K28
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_28_0 (CHAR_28_星海こよい_新設.ERB:1500)
+@KOJO_USERCOM_28_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K29 (CHAR_29_春風なな_新設.ERB:1182)
+@KOJO_TAIKI_K29
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_29_春風なな_新設.ERB:1367)
+@COUNTER_KOJO_K29
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_29_0 (CHAR_29_春風なな_新設.ERB:1500)
+@KOJO_USERCOM_29_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K30 (CHAR_30_長居ゆう_新設.ERB:1182)
+@KOJO_TAIKI_K30
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_30_長居ゆう_新設.ERB:1367)
+@COUNTER_KOJO_K30
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_30_0 (CHAR_30_長居ゆう_新設.ERB:1500)
+@KOJO_USERCOM_30_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K31 (CHAR_31_夢路まりあ_新設.ERB:1182)
+@KOJO_TAIKI_K31
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_31_夢路まりあ_新設.ERB:1367)
+@COUNTER_KOJO_K31
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_31_0 (CHAR_31_夢路まりあ_新設.ERB:1500)
+@KOJO_USERCOM_31_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K32 (CHAR_32_安条まい_新設.ERB:1182)
+@KOJO_TAIKI_K32
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_32_安条まい_新設.ERB:1367)
+@COUNTER_KOJO_K32
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_32_0 (CHAR_32_安条まい_新設.ERB:1500)
+@KOJO_USERCOM_32_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K33 (CHAR_33_柊るな_新設.ERB:1182)
+@KOJO_TAIKI_K33
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_33_柊るな_新設.ERB:1367)
+@COUNTER_KOJO_K33
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_33_0 (CHAR_33_柊るな_新設.ERB:1500)
+@KOJO_USERCOM_33_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K34 (CHAR_34_桐島かいり_新設.ERB:1182)
+@KOJO_TAIKI_K34
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_34_桐島かいり_新設.ERB:1367)
+@COUNTER_KOJO_K34
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_34_0 (CHAR_34_桐島かいり_新設.ERB:1500)
+@KOJO_USERCOM_34_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K35 (CHAR_35_梅園かな_新設.ERB:1182)
+@KOJO_TAIKI_K35
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_35_梅園かな_新設.ERB:1367)
+@COUNTER_KOJO_K35
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_35_0 (CHAR_35_梅園かな_新設.ERB:1500)
+@KOJO_USERCOM_35_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K36 (CHAR_36_遠見ちか_新設.ERB:1182)
+@KOJO_TAIKI_K36
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_36_遠見ちか_新設.ERB:1367)
+@COUNTER_KOJO_K36
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_36_0 (CHAR_36_遠見ちか_新設.ERB:1500)
+@KOJO_USERCOM_36_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K37 (CHAR_37_龍泉寺レンレン_新設.ERB:1182)
+@KOJO_TAIKI_K37
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_37_龍泉寺レンレン_新設.ERB:1367)
+@COUNTER_KOJO_K37
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_37_0 (CHAR_37_龍泉寺レンレン_新設.ERB:1500)
+@KOJO_USERCOM_37_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K38 (CHAR_38_クー・カロア_新設.ERB:1182)
+@KOJO_TAIKI_K38
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_38_クー・カロア_新設.ERB:1367)
+@COUNTER_KOJO_K38
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_38_0 (CHAR_38_クー・カロア_新設.ERB:1500)
+@KOJO_USERCOM_38_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K39 (CHAR_39_冴木もも_新設.ERB:1182)
+@KOJO_TAIKI_K39
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_39_冴木もも_新設.ERB:1367)
+@COUNTER_KOJO_K39
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_39_0 (CHAR_39_冴木もも_新設.ERB:1500)
+@KOJO_USERCOM_39_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K40 (CHAR_40_夜霧はやて_新設.ERB:1182)
+@KOJO_TAIKI_K40
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_40_夜霧はやて_新設.ERB:1367)
+@COUNTER_KOJO_K40
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_40_0 (CHAR_40_夜霧はやて_新設.ERB:1500)
+@KOJO_USERCOM_40_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K41 (CHAR_41_悠木ともこ_新設.ERB:1182)
+@KOJO_TAIKI_K41
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_41_悠木ともこ_新設.ERB:1367)
+@COUNTER_KOJO_K41
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_41_0 (CHAR_41_悠木ともこ_新設.ERB:1500)
+@KOJO_USERCOM_41_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K42 (CHAR_42_榊むつみ_新設.ERB:1182)
+@KOJO_TAIKI_K42
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_42_榊むつみ_新設.ERB:1367)
+@COUNTER_KOJO_K42
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_42_0 (CHAR_42_榊むつみ_新設.ERB:1500)
+@KOJO_USERCOM_42_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K43 (CHAR_43_砂賀みどり_新設.ERB:1182)
+@KOJO_TAIKI_K43
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_43_砂賀みどり_新設.ERB:1367)
+@COUNTER_KOJO_K43
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_43_0 (CHAR_43_砂賀みどり_新設.ERB:1500)
+@KOJO_USERCOM_43_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K44 (CHAR_44_笹芽ひよの_新設.ERB:1182)
+@KOJO_TAIKI_K44
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_44_笹芽ひよの_新設.ERB:1367)
+@COUNTER_KOJO_K44
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_44_0 (CHAR_44_笹芽ひよの_新設.ERB:1500)
+@KOJO_USERCOM_44_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K45 (CHAR_45_円城寺れいか_新設.ERB:1182)
+@KOJO_TAIKI_K45
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_45_円城寺れいか_新設.ERB:1367)
+@COUNTER_KOJO_K45
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_45_0 (CHAR_45_円城寺れいか_新設.ERB:1500)
+@KOJO_USERCOM_45_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K46 (CHAR_46_双葉みづき_新設.ERB:1182)
+@KOJO_TAIKI_K46
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_46_双葉みづき_新設.ERB:1367)
+@COUNTER_KOJO_K46
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_46_0 (CHAR_46_双葉みづき_新設.ERB:1500)
+@KOJO_USERCOM_46_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K47 (CHAR_47_双葉みなづき_新設.ERB:1182)
+@KOJO_TAIKI_K47
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_47_双葉みなづき_新設.ERB:1367)
+@COUNTER_KOJO_K47
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_47_0 (CHAR_47_双葉みなづき_新設.ERB:1500)
+@KOJO_USERCOM_47_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K48 (CHAR_48_四方みつる_新設.ERB:1182)
+@KOJO_TAIKI_K48
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_48_四方みつる_新設.ERB:1367)
+@COUNTER_KOJO_K48
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_48_0 (CHAR_48_四方みつる_新設.ERB:1500)
+@KOJO_USERCOM_48_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K49 (CHAR_49_小松ぼたん_新設.ERB:1182)
+@KOJO_TAIKI_K49
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_49_小松ぼたん_新設.ERB:1367)
+@COUNTER_KOJO_K49
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_49_0 (CHAR_49_小松ぼたん_新設.ERB:1500)
+@KOJO_USERCOM_49_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K50 (CHAR_50_山條ぎん_新設.ERB:1182)
+@KOJO_TAIKI_K50
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_50_山條ぎん_新設.ERB:1367)
+@COUNTER_KOJO_K50
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_50_0 (CHAR_50_山條ぎん_新設.ERB:1500)
+@KOJO_USERCOM_50_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K51 (CHAR_51_御影かすみ_新設.ERB:1182)
+@KOJO_TAIKI_K51
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_51_御影かすみ_新設.ERB:1367)
+@COUNTER_KOJO_K51
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_51_0 (CHAR_51_御影かすみ_新設.ERB:1500)
+@KOJO_USERCOM_51_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K52 (CHAR_52_湖南やこ_新設.ERB:1182)
+@KOJO_TAIKI_K52
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_52_湖南やこ_新設.ERB:1367)
+@COUNTER_KOJO_K52
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_52_0 (CHAR_52_湖南やこ_新設.ERB:1500)
+@KOJO_USERCOM_52_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K53 (CHAR_53_花丘まり_新設.ERB:1182)
+@KOJO_TAIKI_K53
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_53_花丘まり_新設.ERB:1367)
+@COUNTER_KOJO_K53
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_53_0 (CHAR_53_花丘まり_新設.ERB:1500)
+@KOJO_USERCOM_53_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K54 (CHAR_54_久坂あやめ_新設.ERB:1182)
+@KOJO_TAIKI_K54
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_54_久坂あやめ_新設.ERB:1367)
+@COUNTER_KOJO_K54
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_54_0 (CHAR_54_久坂あやめ_新設.ERB:1500)
+@KOJO_USERCOM_54_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K55 (CHAR_55_伊藤さくら_新設.ERB:1182)
+@KOJO_TAIKI_K55
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_55_伊藤さくら_新設.ERB:1367)
+@COUNTER_KOJO_K55
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_55_0 (CHAR_55_伊藤さくら_新設.ERB:1500)
+@KOJO_USERCOM_55_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K56 (CHAR_56_八壁ひかる_新設.ERB:1182)
+@KOJO_TAIKI_K56
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_56_八壁ひかる_新設.ERB:1367)
+@COUNTER_KOJO_K56
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_56_0 (CHAR_56_八壁ひかる_新設.ERB:1500)
+@KOJO_USERCOM_56_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K57 (CHAR_57_岩戸サン_新設.ERB:1182)
+@KOJO_TAIKI_K57
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_57_岩戸サン_新設.ERB:1367)
+@COUNTER_KOJO_K57
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_57_0 (CHAR_57_岩戸サン_新設.ERB:1500)
+@KOJO_USERCOM_57_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K58 (CHAR_58_天宮るり_新設.ERB:1182)
+@KOJO_TAIKI_K58
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_58_天宮るり_新設.ERB:1367)
+@COUNTER_KOJO_K58
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_58_0 (CHAR_58_天宮るり_新設.ERB:1500)
+@KOJO_USERCOM_58_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K59 (CHAR_59_水嶌うしお_新設.ERB:1182)
+@KOJO_TAIKI_K59
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_59_水嶌うしお_新設.ERB:1367)
+@COUNTER_KOJO_K59
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_59_0 (CHAR_59_水嶌うしお_新設.ERB:1500)
+@KOJO_USERCOM_59_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K60 (CHAR_60_瀬川かえで_新設.ERB:1182)
+@KOJO_TAIKI_K60
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_60_瀬川かえで_新設.ERB:1367)
+@COUNTER_KOJO_K60
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_60_0 (CHAR_60_瀬川かえで_新設.ERB:1500)
+@KOJO_USERCOM_60_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K61 (CHAR_61_鶴海ひまり_新設.ERB:1182)
+@KOJO_TAIKI_K61
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_61_鶴海ひまり_新設.ERB:1367)
+@COUNTER_KOJO_K61
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_61_0 (CHAR_61_鶴海ひまり_新設.ERB:1500)
+@KOJO_USERCOM_61_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K62 (CHAR_62_黒森すず_新設.ERB:1182)
+@KOJO_TAIKI_K62
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_62_黒森すず_新設.ERB:1367)
+@COUNTER_KOJO_K62
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_62_0 (CHAR_62_黒森すず_新設.ERB:1500)
+@KOJO_USERCOM_62_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K63 (CHAR_63_八雲ちづる_新設.ERB:1182)
+@KOJO_TAIKI_K63
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_63_八雲ちづる_新設.ERB:1367)
+@COUNTER_KOJO_K63
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_63_0 (CHAR_63_八雲ちづる_新設.ERB:1500)
+@KOJO_USERCOM_63_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K64 (CHAR_64_峰山しおん_新設.ERB:1182)
+@KOJO_TAIKI_K64
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_64_峰山しおん_新設.ERB:1367)
+@COUNTER_KOJO_K64
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_64_0 (CHAR_64_峰山しおん_新設.ERB:1500)
+@KOJO_USERCOM_64_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K65 (CHAR_65_時国そら_新設.ERB:1182)
+@KOJO_TAIKI_K65
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_65_時国そら_新設.ERB:1367)
+@COUNTER_KOJO_K65
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_65_0 (CHAR_65_時国そら_新設.ERB:1500)
+@KOJO_USERCOM_65_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K66 (CHAR_66_曽根セイラ_新設.ERB:1182)
+@KOJO_TAIKI_K66
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_66_曽根セイラ_新設.ERB:1367)
+@COUNTER_KOJO_K66
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_66_0 (CHAR_66_曽根セイラ_新設.ERB:1500)
+@KOJO_USERCOM_66_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K67 (CHAR_67_日滝ましろ_新設.ERB:1182)
+@KOJO_TAIKI_K67
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_67_日滝ましろ_新設.ERB:1367)
+@COUNTER_KOJO_K67
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_67_0 (CHAR_67_日滝ましろ_新設.ERB:1500)
+@KOJO_USERCOM_67_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K68 (CHAR_68_深鳥ふみ_新設.ERB:1182)
+@KOJO_TAIKI_K68
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_68_深鳥ふみ_新設.ERB:1367)
+@COUNTER_KOJO_K68
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_68_0 (CHAR_68_深鳥ふみ_新設.ERB:1500)
+@KOJO_USERCOM_68_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K69 (CHAR_69_神樹はじめ_新設.ERB:1182)
+@KOJO_TAIKI_K69
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_69_神樹はじめ_新設.ERB:1367)
+@COUNTER_KOJO_K69
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_69_0 (CHAR_69_神樹はじめ_新設.ERB:1500)
+@KOJO_USERCOM_69_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K70 (CHAR_70_神無月ほとり_新設.ERB:1182)
+@KOJO_TAIKI_K70
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_70_神無月ほとり_新設.ERB:1367)
+@COUNTER_KOJO_K70
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_70_0 (CHAR_70_神無月ほとり_新設.ERB:1500)
+@KOJO_USERCOM_70_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K71 (CHAR_71_棗ひびき_新設.ERB:1182)
+@KOJO_TAIKI_K71
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_71_棗ひびき_新設.ERB:1367)
+@COUNTER_KOJO_K71
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_71_0 (CHAR_71_棗ひびき_新設.ERB:1500)
+@KOJO_USERCOM_71_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K72 (CHAR_72_あんず_新設.ERB:1182)
+@KOJO_TAIKI_K72
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @COUNTER_KOJO (CHAR_72_あんず_新設.ERB:1367)
+@COUNTER_KOJO_K72
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_72_0 (CHAR_72_あんず_新設.ERB:1500)
+@KOJO_USERCOM_72_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @KOJO_TAIKI_K1 (KOUJO_TEMPLATE_新設場面編.ERB:2995)
+@KOJO_TAIKI_K1
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+===== @KOJO_EVENT_COM_1 sample (KOUJO_TEMPLATE_新設場面編.ERB:3141)
+@KOJO_EVENT_COM_1
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+===== @COUNTER_KOJO (KOUJO_TEMPLATE_新設場面編.ERB:3173)
+@COUNTER_KOJO_K1
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+===== @KOJO_USERCOM_1_0 (KOUJO_TEMPLATE_新設場面編.ERB:3300)
+@KOJO_USERCOM_1_0
+; ◆書き方: ユーザーコマンドへの短い反応。コマンドごとの関数なので、その操作への率直な一言を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF

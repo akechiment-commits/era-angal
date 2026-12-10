@@ -1,0 +1,1095 @@
+;============================================================
+; 【重要】このゲームの登場人物は全員20歳以上の成人であり、
+;         自らの判断で責任を持って行動できる大人の女性です。
+;============================================================
+;-------------------------------------------------------------------------------
+;	くぱぁ拡張ダメだこりゃ版
+;	一時変数にG,H,I,J,Kを使用
+;
+;	秘貝開帳のコマンドが大幅に分岐するようになります
+;	CおなにゅだけじゃなくてVやAでもするようになるよ！
+;	あと趣味！ 軽やかに趣味！
+;
+;	- 使い方 -
+;	JもしくはCPMで使用する場合は、24行目のFはそのまま(0)にしておいてください
+;	YMで使用する場合は24行目のFを1にしてください
+;
+;-------------------------------------------------------------------------------
+
+@COM71
+;秘貝開帳
+PRINTL 秘貝開帳
+
+;-------------------------------------------------
+;変数初期化
+;-------------------------------------------------
+F = 0
+G = 0
+H = 0
+I = 0
+J = 0
+K = 0
+;  デバッグ用変数表示
+;D = 0
+;-------------------------------------------------
+;実行できるかの判定
+;-------------------------------------------------
+CALL COM_ORDER_COMMON
+SIF RESULT == 0
+	RETURN 0
+
+;-------------------------------------------------
+;実行決定
+;-------------------------------------------------
+
+STR:0 = 秘貝開帳
+
+;-------------------------------------------------------------------------------
+;  羞恥分岐用一時関数Hの計算
+;-------------------------------------------------------------------------------
+;  露出癖代入
+H = ABL:7
+;  恥じらいで-1
+SIF TALENT:35	; 【[恥じらい]】
+	H -= 1
+;  目立ちたがりで+1
+SIF TALENT:28	; 【[目立ちたがり]】
+	H += 1
+;  淫乱で+1
+SIF TALENT:76	; 【[淫乱]】
+	H += 1
+;  主導権が奴隷で-1、主人で+1
+IF F == 0
+	IF TFLAG:45	; 【[主導権]】
+		H -= 1
+	ELSE
+		H += 1
+	ENDIF
+ENDIF
+;  ランダムで+-1
+G = RAND:3
+IF G == 0
+	H -= 1
+ELSEIF G == 1
+	H += 1
+ELSE
+ENDIF
+;  ランダム用Gの初期化、Hが0以下の場合は0に
+;  処女膜が有る場合Hの最大値を3に
+G = 0
+SIF H < 0
+	H = 0
+SIF TALENT:0 && H > 3	; 【[処女]】
+	H = 3
+;-------------------------------------------------------------------------------
+;  自慰分岐用一時関数Iの計算
+;  I = 3以上で自慰箇所分岐、5以上で自慰効果上昇
+;-------------------------------------------------------------------------------
+;  自慰中毒LV代入
+I = ABL:10
+;  先のH(羞恥)で判断、Hが低いとマイナス
+I -= (5 - H)
+;  自制心で-1
+SIF TALENT:20	; 【[自制心]】
+	I -= 1
+;  自慰しやすいで+1
+SIF TALENT:60	; 【[自慰しやすい]】
+	I += 1
+;  淫乱で+1
+SIF TALENT:76	; 【[淫乱]】
+	I += 1
+;  主導権が奴隷で+1、主人で-1
+IF F == 0
+	IF TFLAG:45	; 【[主導権]】
+		I += 1
+	ELSE
+		I -= 1
+	ENDIF
+ENDIF
+;  ランダムで+-1
+G = RAND:3
+IF G == 0
+	I -= 1
+ELSEIF G == 1
+	I += 1
+ELSE
+ENDIF
+;  ランダム用Gの初期化、Iが0以下の場合は0に
+G = 0
+SIF I < 0
+	I = 0
+;-------------------------------------------------------------------------------
+;  自慰分岐用一時関数Jの計算
+;  J = 1でC自慰、J = 2でV自慰、J = 3でA自慰、J = 0で自慰しない
+;-------------------------------------------------------------------------------
+IF I >= 3
+	G = RAND:3
+	;  C自慰分岐
+	IF G == 1
+		J = 1
+	;  V自慰分岐
+	ELSEIF G == 2
+		J = 2
+		;  潤滑LV3以下、処女もしくはV経験10以下の場合V自慰せずC自慰
+		SIF ( PALAM:3 < PALAMLV:3 || TALENT:0 || EXP:0 <= 10 )	; 【[処女] / [Ｖ経験]<=10 / [潤滑]<PALAMLV:3】
+			J = 1
+	;  A自慰分岐
+	ELSEIF G == 3
+		J = 3
+		;  潤滑LV2以下、A感覚0もしくはA経験10以下の場合A自慰せずC自慰
+		SIF ( PALAM:3 < PALAMLV:2 || ABL:5 == 0 || EXP:1 <= 10 )	; 【[Ａ感覚]Lv==0 / [Ａ経験]<=10 / [潤滑]<PALAMLV:2】
+			J = 1
+	ELSE
+		I = 0
+		J = 0
+	ENDIF
+ENDIF
+G = 0
+;-------------------------------------------------------------------------------
+;  膣内射精フラグ時の分岐用関数Kの計算
+;  K = 0で膣内に精液なし、K = 1で表示だけ、
+;  K = 2でいきんで出せ、K = 3で指でかきだせ
+;-------------------------------------------------------------------------------
+IF F == 0
+	IF TFLAG:703 == 1	; 【[射精箇所]==1】
+		;追加自慰が無しのとき K = いきめ
+		IF J == 0
+			K = 2
+		;追加自慰がＶのとき K = かきだせ
+		ELSEIF J == 2
+			K = 3
+		;その他 K = 表示だけ
+		ELSE
+			K = 1
+		ENDIF
+	ENDIF
+ELSEIF F == 1
+	IF TFLAG:63
+		;追加自慰が無しのとき K = いきめ
+		IF J == 0
+			K = 2
+		;追加自慰がＶのとき K = かきだせ
+		ELSEIF J == 2
+			K = 3
+		;その他 K = 表示だけ
+		ELSE
+			K = 1
+		ENDIF
+	ENDIF
+ENDIF
+;-------------------------------------------------------------------------------
+;  K = 2以上のとき
+;  50%で膣内射精フラグの消去
+;-------------------------------------------------------------------------------
+IF F == 0
+	IF K >= 2
+		G = RAND:99
+		IF G >= 50
+			TFLAG:703 = 0
+			SIF CFLAG:101 > 0	; 【[中出し]>0】
+				CFLAG:101 -= 1
+			SIF CFLAG:102 > 0	; 【[対助手射精量]>0】
+				CFLAG:102 -= 1
+		ELSE
+		ENDIF
+	ENDIF
+ELSEIF F == 1
+	IF K >= 2
+		G = RAND:99
+		IF G >= 50
+			TFLAG:63 = 0
+		ELSE
+		ENDIF
+	ENDIF
+ENDIF
+G = 0
+;-------------------------------------------------
+;  デバッグ用変数表示
+;-------------------------------------------------
+IF D > 0 
+	PRINT { H(羞恥ＬＶ) = 
+	PRINTV H
+	PRINT  } 
+	PRINT { I(自慰有無) = 
+	PRINTV I
+	PRINT  } 
+	PRINT { J(自慰箇所) = 
+	PRINTV J
+	PRINT  } 
+	PRINT { K(膣内精旗) = 
+	PRINTV K
+	PRINTL  } 
+ENDIF
+;-------------------------------------------------
+;ソースの計算
+;-------------------------------------------------
+LOSEBASE:0 += 50
+LOSEBASE:1 += 90
+
+SOURCE:10 = 10
+SOURCE:12 = 250
+SOURCE:13 = 250
+SOURCE:14 = 500
+
+;Ｃオナニー
+IF J == 1
+	;ABL:Ｃ感覚をみる
+	IF ABL:3 == 0	; 【[Ｃ感覚]Lv==0】
+		SOURCE:0 = 50
+		SOURCE:13 += 200
+	ELSEIF ABL:3 == 1	; 【[Ｃ感覚]Lv==1】
+		SOURCE:0 = 100
+		SOURCE:13 += 300
+	ELSEIF ABL:3 == 2	; 【[Ｃ感覚]Lv==2】
+		SOURCE:0 = 175
+		SOURCE:13 += 600
+	ELSEIF ABL:3 == 3	; 【[Ｃ感覚]Lv==3】
+		SOURCE:0 = 350
+		SOURCE:13 += 900
+	ELSEIF ABL:3 == 4	; 【[Ｃ感覚]Lv==4】
+		SOURCE:0 = 700
+		SOURCE:13 += 1300
+	ELSE
+		SOURCE:0 = 400 + (ABL:3 * 100)
+		SOURCE:13 += 700 + (ABL:3 * 200)
+	ENDIF
+	IF I >= 5
+		TIMES SOURCE:0 , 2.00
+		TIMES SOURCE:12 , 2.00
+	ENDIF
+;Ｖオナニー
+ELSEIF J == 2
+	;ABL:Ｖ感覚をみる
+	IF ABL:4 == 0	; 【[Ｖ感覚]Lv==0】
+		SOURCE:1 = 25
+		SOURCE:13 += 300
+	ELSEIF ABL:4 == 1	; 【[Ｖ感覚]Lv==1】
+		SOURCE:1 = 50
+		SOURCE:13 += 450
+	ELSEIF ABL:4 == 2	; 【[Ｖ感覚]Lv==2】
+		SOURCE:1 = 88
+		SOURCE:13 += 900
+	ELSEIF ABL:4 == 3	; 【[Ｖ感覚]Lv==3】
+		SOURCE:1 = 175
+		SOURCE:13 += 1350
+	ELSEIF ABL:4 == 4	; 【[Ｖ感覚]Lv==4】
+		SOURCE:1 = 350
+		SOURCE:13 += 1950
+	ELSE
+		SOURCE:1 = 200 + (ABL:4 * 50)
+		SOURCE:13 += 1050 + (ABL:4 * 300)
+	ENDIF
+	IF I >= 5
+		TIMES SOURCE:1 , 2.00
+		TIMES SOURCE:12 , 2.00
+	ENDIF
+;Ａオナニー
+ELSEIF J == 3
+	;ABL:Ａ感覚をみる
+	IF ABL:5 == 0	; 【[Ａ感覚]Lv==0】
+		SOURCE:2 = 25
+		SOURCE:13 += 400
+	ELSEIF ABL:5 == 1	; 【[Ａ感覚]Lv==1】
+		SOURCE:2 = 50
+		SOURCE:13 += 600
+	ELSEIF ABL:5 == 2	; 【[Ａ感覚]Lv==2】
+		SOURCE:2 = 88
+		SOURCE:13 += 1200
+	ELSEIF ABL:5 == 3	; 【[Ａ感覚]Lv==3】
+		SOURCE:2 = 175
+		SOURCE:13 += 1800
+	ELSEIF ABL:5 == 4	; 【[Ａ感覚]Lv==4】
+		SOURCE:2 = 350
+		SOURCE:13 += 2600
+	ELSE
+		SOURCE:2 = 200 + (ABL:5 * 50)
+		SOURCE:13 += 1400 + (ABL:5 * 400)
+	ENDIF
+	IF I >= 5
+		TIMES SOURCE:2 , 2.00
+		TIMES SOURCE:12 , 2.00
+	ENDIF
+ENDIF
+
+;ABL:露出癖をみる
+IF ABL:7 == 0	; 【[露出癖]Lv==0】
+	SOURCE:8 = 2000
+	SOURCE:12 += 1500
+ELSEIF ABL:7 == 1	; 【[露出癖]Lv==1】
+	SOURCE:8 = 1000
+	SOURCE:12 += 1250
+	SOURCE:10 *= 5
+ELSEIF ABL:7 == 2	; 【[露出癖]Lv==2】
+	SOURCE:8 = 500
+	SOURCE:12 += 750
+	SOURCE:10 *= 10
+ELSEIF ABL:7 == 3	; 【[露出癖]Lv==3】
+	SOURCE:8 = 200
+	SOURCE:12 += 500
+	SOURCE:10 *= 50
+ELSEIF ABL:7 == 4	; 【[露出癖]Lv==4】
+	SOURCE:8 = 100
+	SOURCE:12 += 250
+	SOURCE:10 *= 100
+ELSE
+	SOURCE:8 = 50
+	SOURCE:10 *= 200
+ENDIF
+
+;EXP:自慰経験をみる
+IF EXP:10 < EXPLV:1	; 【[自慰経験]<EXPLV:1】
+	TIMES SOURCE:8, 1.50
+	TIMES SOURCE:13, 0.20
+ELSEIF EXP:10 < EXPLV:2	; 【[自慰経験]<EXPLV:2】
+	TIMES SOURCE:8, 1.20
+	TIMES SOURCE:13, 0.50
+ELSEIF EXP:10 < EXPLV:3	; 【[自慰経験]<EXPLV:3】
+	TIMES SOURCE:8, 1.00
+	TIMES SOURCE:13, 0.80
+ELSEIF EXP:10 < EXPLV:4	; 【[自慰経験]<EXPLV:4】
+	TIMES SOURCE:8, 0.80
+	TIMES SOURCE:13, 1.00
+ELSEIF EXP:10 < EXPLV:5	; 【[自慰経験]<EXPLV:5】
+	TIMES SOURCE:8, 0.50
+	TIMES SOURCE:13, 1.20
+ELSE
+	TIMES SOURCE:8, 0.20
+	TIMES SOURCE:13, 1.50
+ENDIF
+
+;PALAM:欲情をみる
+IF PALAM:5 < PALAMLV:1	; 【[欲情]<PALAMLV:1】
+	TIMES SOURCE:8 , 1.80
+	TIMES SOURCE:10 , 0.50
+ELSEIF PALAM:5 < PALAMLV:2	; 【[欲情]<PALAMLV:2】
+	TIMES SOURCE:8 , 1.50
+	TIMES SOURCE:10 , 0.80
+ELSEIF PALAM:5 < PALAMLV:3	; 【[欲情]<PALAMLV:3】
+	TIMES SOURCE:8 , 1.20
+	TIMES SOURCE:10 , 1.20
+ELSEIF PALAM:5 < PALAMLV:4	; 【[欲情]<PALAMLV:4】
+	TIMES SOURCE:8 , 0.80
+	TIMES SOURCE:10 , 1.50
+ELSEIF PALAM:5 >= PALAMLV:4	; 【[欲情]>=PALAMLV:4】
+	TIMES SOURCE:8 , 0.50
+	TIMES SOURCE:10 , 1.80
+ENDIF
+
+;恥じらい・恥薄い
+SIF TALENT:35	; 【[恥じらい]】
+	TIMES SOURCE:8 , 1.20
+SIF TALENT:36	; 【[恥薄い]】
+	TIMES SOURCE:8 , 0.50
+
+;それぞれの箇所の敏感、鈍感をみる
+;快Ｃ自体のチェックは後でまとめてやる
+IF J == 1
+	IF TALENT:102	; 【[Ｃ敏感]】
+		TIMES SOURCE:0 , 1.50
+		TIMES SOURCE:13 , 1.50
+		TIMES SOURCE:14 , 1.50
+	ELSEIF TALENT:101	; 【[Ｃ鈍感]】
+		TIMES SOURCE:0 , 0.60
+		TIMES SOURCE:13 , 0.60
+		TIMES SOURCE:14 , 1.50
+	ENDIF
+ELSEIF J == 2
+	IF TALENT:104	; 【[Ｖ敏感]】
+		TIMES SOURCE:1 , 1.50
+		TIMES SOURCE:13 , 1.50
+		TIMES SOURCE:14 , 1.50
+	ELSEIF TALENT:103	; 【[Ｖ鈍感]】
+		TIMES SOURCE:1 , 0.60
+		TIMES SOURCE:13 , 0.60
+		TIMES SOURCE:14 , 1.50
+	ENDIF
+ELSEIF J == 3
+	IF TALENT:106	; 【[Ａ敏感]】
+		TIMES SOURCE:2 , 1.50
+		TIMES SOURCE:13 , 1.50
+		TIMES SOURCE:14 , 1.50
+	ELSEIF TALENT:105	; 【[Ａ鈍感]】
+		TIMES SOURCE:2 , 0.60
+		TIMES SOURCE:13 , 0.60
+		TIMES SOURCE:14 , 1.50
+	ENDIF
+ELSE
+ENDIF
+
+;処女、貞操観念
+IF TALENT:0	; 【[処女]】
+	TIMES SOURCE:8 , 1.20
+	IF TALENT:0 == 1	; 【[処女]】
+		TIMES SOURCE:8 , 2.00
+		TIMES SOURCE:13 , 2.00
+		SOURCE:12 += 2000
+		SIF TALENT:30	; 【[貞操観念]】
+			TIMES SOURCE:12 , 2.00
+	ENDIF
+ENDIF
+
+CALL TRAIN_MESSAGE_B
+
+;素質発覚イベント
+CALL FINE_VIRGIN
+
+IF ABL:7 >= 3 && J > 0	; 【[露出癖]Lv>=3】
+	EXP:10 += 1
+	PRINTL 自慰経験＋１
+ENDIF
+
+;奴隷のＶ⇔指の汚れが移動
+STAIN:3 |= STAIN:1
+STAIN:1 |= STAIN:3
+;奴隷のＡ⇔指の汚れが移動
+IF J == 3
+	STAIN:4 |= STAIN:1
+	STAIN:1 |= STAIN:4
+ENDIF
+
+;同性チェック
+IF F == 0
+	T = TARGET
+	U = PLAYER
+	V:0 = 7
+	V:1 = 7
+	IF TALENT:T:122 == 0 && TALENT:U:122 == 0 && V:0	; 【T:[オトコ]なし / U:[オトコ]なし】
+		PRINTFORML %EXPNAME:40%+{V:0}
+		EXP:T:40 += V:0
+		EXP:U:40 += V:0
+	ELSEIF TALENT:T:122 == 1 && TALENT:U:122 == 1 && V:1	; 【T:[オトコ] / U:[オトコ]】
+		PRINTFORML %EXPNAME:41%+{V:1}
+		EXP:T:41 += V:1
+		EXP:U:41 += V:1
+	ENDIF
+ENDIF
+
+;既成事実１に相当
+TFLAG:200 = 1
+
+
+
+;主導権をチェック
+IF F == 0
+	IF TFLAG:45 == 0	; 【無[主導権]】
+		;主導権が主人公側
+		;ABL:従順をみる
+		IF ABL:0 <= 1	; 【[親密]Lv<=1】
+			SOURCE:21 += 300 + (ABL:0 * 50)
+		ELSEIF ABL:0 <= 3	; 【[親密]Lv<=3】
+			SOURCE:21 += 600 + (ABL:0 * 100)
+		ELSEIF ABL:0 <= 5	; 【[親密]Lv<=5】
+			SOURCE:21 += 800 + (ABL:0 * 120)
+		ELSEIF ABL:0 <= 8	; 【[親密]Lv<=8】
+			SOURCE:21 += 1000 + (ABL:0 * 140)
+		ELSEIF ABL:0 <= 11	; 【[親密]Lv<=11】
+			SOURCE:21 += 1200 + (ABL:0 * 160)
+		ELSE
+			SOURCE:21 += 1500 + (ABL:0 * 180)
+		ENDIF
+	ELSE
+		;主導権が相手側
+		;ABL:サドっ気をみる
+		IF ABL:15 == 0	; 【[サドっ気]Lv==0】
+			SOURCE:20 = 600
+		ELSEIF ABL:15 == 1	; 【[サドっ気]Lv==1】
+			SOURCE:20 = 900
+		ELSEIF ABL:15 == 2	; 【[サドっ気]Lv==2】
+			SOURCE:20 = 1200
+		ELSEIF ABL:15 == 3	; 【[サドっ気]Lv==3】
+			SOURCE:20 = 1600
+		ELSEIF ABL:15 == 4	; 【[サドっ気]Lv==4】
+			SOURCE:20 = 2000
+		ELSE
+			SOURCE:20 = 1000 + (ABL:15 * 300)
+		ENDIF
+	ENDIF
+ENDIF
+
+;好感度ランダム変化
+A = RAND:10 + 5
+
+IF F == 0
+	;合意がないと好感度が下がる
+	IF TALENT:152 == 0 && TFLAG:48 == 0	; 【[合意]なし / 無[よっぱウフフ]】
+		A -= 8
+		SOURCE:15 += 300
+	ENDIF
+	TFLAG:30 += A
+	TFLAG:37 += A / 2
+ELSEIF F == 1
+	CFLAG:2 += A
+ENDIF
+
+RETURN 1
+
+@TRAIN_MESSAGE_COM71
+;  合意か主人のサド(素質)を見る
+IF TALENT:152 || TALENT:MASTER:83	; 【[合意] / MASTER:[サド]】
+	PRINTFORM %CALLNAME:PLAYER%に頼まれた%CALLNAME:TARGET%は、
+ELSE
+	PRINTFORM %CALLNAME:PLAYER%に命令された%CALLNAME:TARGET%は、
+ENDIF
+
+;  Hで羞恥関連分岐
+IF H == 0
+	SELECTCASE RAND:3
+	CASE 0
+		PRINTFORML 涙を浮かべてこちらを睨んだが、
+	CASE 1
+		PRINTFORML 屈辱に唇を震わせてこちらを睨んだが、
+	CASE 2
+		PRINTFORML 恨めしげな視線をこちらへ向けたが、
+	CASEELSE
+		PRINTFORML 涙を浮かべてこちらを睨んだが、
+	ENDSELECT
+	;  合意か主人のサド(素質)を見る
+	IF TALENT:152 || TALENT:MASTER:83	; 【[合意] / MASTER:[サド]】
+		PRINTFORM 再度懇願されるとしぶしぶといった様子で自分の
+	ELSE
+		PRINTFORM 再度命令されると絶望した様子で自分の
+	ENDIF
+	;小柄体形
+	IF TALENT:149	; 【[子供体型]】
+		PRINT いたいけなワレメに
+	ELSEIF TALENT:100	; 【[小柄体型]】
+		PRINT 幼いワレメに
+	ELSE
+		PRINT 陰唇に
+	ENDIF
+	SELECTCASE RAND:3
+	CASE 0
+		PRINTL 指を当て、左右に広げて見せた
+	CASE 1
+		PRINTL 指を添え、おずおずと左右に開いて見せた
+	CASE 2
+		PRINTL 震える指をあてがい、無理やり左右へ割り開いて見せた
+	CASEELSE
+		PRINTL 指を当て、左右に広げて見せた
+	ENDSELECT
+ELSEIF H == 1
+	SELECTCASE RAND:5
+	CASE 0
+		PRINTFORML 顔を真っ赤にしながらもおずおずと自分の陰唇を拡げて見せた
+	CASE 1
+		PRINTFORML 羞恥に震える指で、それでも言いつけ通りそっと陰唇を割り開いて見せた
+	CASE 2
+		PRINTFORML 唇を噛んで俯きながら、指先で慎ましく秘裂を左右へ押し拡げた
+	CASE 3
+		PRINTFORML 頬を朱に染め、目を逸らしたまま両の指でぎこちなく花弁を開いて見せた
+	CASE 4
+		PRINTFORML 恥ずかしげに身を縮めながらも、言いつけ通りに陰唇をくぱりと拡げて見せた
+	CASEELSE
+		PRINTFORML 顔を真っ赤にしながらもおずおずと自分の陰唇を拡げて見せた
+	ENDSELECT
+ELSEIF H == 2
+	SELECTCASE RAND:3
+	CASE 0
+		PRINTFORML 下腹部に手を置き、
+		PRINTFORML 人差し指と中指でチョキを作るようにして%CALLNAME:PLAYER%に自分の秘所を曝した
+		PRINTFORML 広がりきった陰門からこちらを覗く膣口が
+		PRINTFORML まるで何かを待っているかのように怪しげに蠢いている……
+	CASE 1
+		PRINTFORML 自ら下腹に手を添え、二本の指で秘唇をくつろげて%CALLNAME:PLAYER%の眼前に晒した
+		PRINTFORML ぱっくりと口を開けた膣口が、視線を浴びてひくり、ひくりと収縮を繰り返し、
+		PRINTFORML 奥からとろりと透明な蜜を滲ませている……
+	CASE 2
+		PRINTFORML 恥じらいながらも両の指で陰唇を左右に引っ張り、%CALLNAME:PLAYER%へ秘部を突き出した
+		PRINTFORML 露わになった媚肉が視線に炙られてじわりと熱を持ち、
+		PRINTFORML はしたなく蜜を湛えた膣口がもの欲しげにひくついている……
+	CASEELSE
+		PRINTFORML 下腹部に手を置き、
+		PRINTFORML 人差し指と中指でチョキを作るようにして%CALLNAME:PLAYER%に自分の秘所を曝した
+		PRINTFORML 広がりきった陰門からこちらを覗く膣口が
+		PRINTFORML まるで何かを待っているかのように怪しげに蠢いている……
+	ENDSELECT
+ELSEIF H == 3
+	SELECTCASE RAND:3
+	CASE 0
+		PRINTFORML 慣れた様子で片手で陰唇を開いて
+		PRINTFORML こちらの反応を窺うように見つめてきた
+	CASE 1
+		PRINTFORML 手慣れた仕草で指を添えて秘裂をくつろげると、
+		PRINTFORML 上目遣いに%CALLNAME:PLAYER%の表情を窺ってきた
+	CASE 2
+		PRINTFORML ためらいもなく指で陰唇を割り開き、
+		PRINTFORML どう、と言わんばかりに%CALLNAME:PLAYER%を見つめてきた
+	CASEELSE
+		PRINTFORML 慣れた様子で片手で陰唇を開いて
+		PRINTFORML こちらの反応を窺うように見つめてきた
+	ENDSELECT
+ELSEIF H == 4
+	SELECTCASE RAND:3
+	CASE 0
+		PRINTFORML 両手の指を使って陰唇だけでなく、膣口も同時に拡げた
+		PRINTFORML 膣の中まで見られていることに感じているのか、%CALLNAME:TARGET%の頬は仄かに紅く染まっている
+	CASE 1
+		PRINTFORML 両手の指を駆使して花弁を割り、ぬめる膣口までぱっくりと開いて見せつけた
+		PRINTFORML 内壁の奥まで覗かれる倒錯に昂ぶっているのか、%CALLNAME:TARGET%の息は浅く乱れている
+	CASE 2
+		PRINTFORML 指で陰唇を限界まで広げ、ぽっかりと口を開けた膣口を惜しげもなく晒した
+		PRINTFORML 濡れ光る内壁を覗かれる興奮からか、%CALLNAME:TARGET%は太腿を小刻みに震わせている
+	CASEELSE
+		PRINTFORML 両手の指を使って陰唇だけでなく、膣口も同時に拡げた
+		PRINTFORML 膣の中まで見られていることに感じているのか、%CALLNAME:TARGET%の頬は仄かに紅く染まっている
+	ENDSELECT
+ELSEIF H >= 5 && TALENT:76	; 【[淫乱]】
+	SELECTCASE RAND:2
+	CASE 0
+		PRINTFORML 両手の指を陰唇にひっかけて膣口ごと
+		PRINTFORML %CALLNAME:PLAYER%に見せつけるように大きく拡げた
+		PRINTFORML だらしなく開いた膣口から覗く膣内はたっぷりと粘液にまみれた襞がざわめき、
+		PRINTFORML まるでこちらを誘うかのようだ……
+	CASE 1
+		PRINTFORML 指を陰唇に深く引っかけ、膣口を限界までぱっくりと開帳してみせた
+		PRINTFORML 露わになった媚肉は物欲しげにうねり、%CALLNAME:PLAYER%を奥へ奥へと誘い込もうとする
+		PRINTFORML 絡みつく襞からは粘ついた糸が引き、淫らな匂いが立ちのぼっている……
+	CASEELSE
+		PRINTFORML 両手の指を陰唇にひっかけて膣口ごと
+		PRINTFORML %CALLNAME:PLAYER%に見せつけるように大きく拡げた
+		PRINTFORML だらしなく開いた膣口から覗く膣内はたっぷりと粘液にまみれた襞がざわめき、
+		PRINTFORML まるでこちらを誘うかのようだ……
+	ENDSELECT
+ELSEIF H >= 5
+	SELECTCASE RAND:2
+	CASE 0
+		PRINTFORML 両手の指を陰唇にひっかけ、
+		PRINTFORML 膣口ごと%CALLNAME:PLAYER%に見せつけるように大きく拡げた
+		PRINTFORML 広がりきった下の口からは愛液がとめどなく溢れ出ている……
+	CASE 1
+		PRINTFORML 両手で陰唇を限界まで引き伸ばし、ぽっかりと口を開けた膣口を晒してみせた
+		PRINTFORML ひくつく膣道の奥まで%CALLNAME:PLAYER%の視線に晒され、
+		PRINTFORML 押し開かれた花弁からは熱い愛液がしとどに滴り落ちている……
+	CASEELSE
+		PRINTFORML 両手の指を陰唇にひっかけ、
+		PRINTFORML 膣口ごと%CALLNAME:PLAYER%に見せつけるように大きく拡げた
+		PRINTFORML 広がりきった下の口からは愛液がとめどなく溢れ出ている……
+	ENDSELECT
+ENDIF
+;体型に応じた、開かれた中身の描写
+IF TALENT:149	; 【[子供体型]】
+	;子供体型：極端な小ささ・狭さ・未熟さを強調
+	SELECTCASE RAND:3
+	CASE 0
+		PRINTFORML 限界まで拡げてもなお、あどけないほど小さな膣口は指一本がやっとというほど狭くすぼまり、穢れを知らない淡い桜色の媚肉がきゅうきゅうと収縮している……
+	CASE 1
+		PRINTFORML 幼く未成熟なそこは押し拡げられても慎ましく、奥で覗く蜜口はあまりにも小さく、こんな身体で受け入れられるのかと危ぶむほどきつく窄まったまま健気にひくついていた……
+	CASEELSE
+		PRINTFORML 一筋の毛も生えていないつるりとした恥丘の下で、未熟な割れ目に開いた小指の先ほどの膣口がひっそりと閉じ、淡紅の内壁が物慣れない様子で震えている……
+	ENDSELECT
+ELSEIF TALENT:100	; 【[小柄体型]】
+	;小柄体型：小ささ・狭さを強調
+	SELECTCASE RAND:3
+	CASE 0
+		PRINTFORML 拡げられた花弁の奥では、小ぶりな膣口が窮屈そうに口を開け、狭い内壁がきゅっと締まったまま薄く濡れ光っている……
+	CASE 1
+		PRINTFORML 小柄な身体に見合った慎ましい蜜壺が覗き、まだ狭いその入口が物欲しげにひくりと震えた……
+	CASEELSE
+		PRINTFORML こぢんまりとした膣口がきつそうに綻び、桜色の内壁がしっとりと潤んでいるのが見て取れた……
+	ENDSELECT
+ELSEIF H <= 1
+	;通常体型：H低（中身未描写）の時だけ淫らな中身を補う
+	SELECTCASE RAND:3
+	CASE 0
+		PRINTFORML 拡げられた花弁の奥では、しっとりと濡れた膣口がこちらを覗き、媚肉がもの欲しげにひくついている……
+	CASE 1
+		PRINTFORML 露わになった蜜壺がとろりと潤み、ヒダの一枚一枚が視線を浴びて妖しく蠢いた……
+	CASEELSE
+		PRINTFORML 綻んだ膣口が透明な蜜をじわりと滲ませ、誘うように口を開けていた……
+	ENDSELECT
+ENDIF
+WAIT
+
+;  膣内射精フラグとか処女とか
+IF K == 1
+	PRINTL  
+	SELECTCASE RAND:2
+	CASE 0
+		PRINTFORML 先ほど膣内にたっぷりと注ぎ込んだ精液が、%CALLNAME:TARGET%の呼吸のリズムに合わせて、
+		PRINTFORML 膣口からこぽり、こぽりと溢れ出ている……
+	CASE 1
+		PRINTFORML 注ぎ込まれたばかりの白濁が、%CALLNAME:TARGET%が身じろぐたびに掻き混ぜられ、
+		PRINTFORML 押し開かれた膣口から泡立ちながらとろりと逆流している……
+	CASEELSE
+		PRINTFORML 先ほど膣内にたっぷりと注ぎ込んだ精液が、%CALLNAME:TARGET%の呼吸のリズムに合わせて、
+		PRINTFORML 膣口からこぽり、こぽりと溢れ出ている……
+	ENDSELECT
+ELSEIF K == 2
+	PRINTL  
+	PRINTFORM 先ほどたっぷりと注ぎ込んだものを膣圧で押し出すように
+	;  合意か主人のサド(素質)を見る
+	IF TALENT:152 || TALENT:MASTER:83	; 【[合意] / MASTER:[サド]】
+		PRINTFORML 言うと、
+	ELSE
+		PRINTFORML 命じると、
+	ENDIF
+	PRINTFORML 精液と愛液が混じりあって薄く濁った液体がとろとろと流れ出てきた……
+;  処女＆淫乱なし
+ELSEIF TALENT:0 && TALENT:76 == 0	; 【[処女] / [淫乱]なし】
+	PRINTL  
+	SELECTCASE RAND:2
+	CASE 0
+		PRINTFORML 陰門の入り口に純潔の証が頼りなさげにひくついているのが見て取れる
+	CASE 1
+		PRINTFORML まだ誰も触れていない純潔の薄膜が、入り口の奥で頼りなく震えているのが見て取れる
+	CASEELSE
+		PRINTFORML 陰門の入り口に純潔の証が頼りなさげにひくついているのが見て取れる
+	ENDSELECT
+;  処女＆淫乱あり
+ELSEIF TALENT:0 && TALENT:76	; 【[処女] / [淫乱]】
+	PRINTL  
+	SELECTCASE RAND:2
+	CASE 0
+		PRINTFORML 陰門の入り口には純潔の証が貫かれるのを待っているかのように艶めいている
+	CASE 1
+		PRINTFORML 手つかずの純潔の証が、はやく貫いてほしいとねだるように妖しく濡れ光っている
+	CASEELSE
+		PRINTFORML 陰門の入り口には純潔の証が貫かれるのを待っているかのように艶めいている
+	ENDSELECT
+ENDIF
+
+;  Iで自慰関連分岐
+IF J > 0
+	IF J == 1
+		PRINTL  
+		SELECTCASE RAND:2
+		CASE 0
+			PRINTFORML じっと見られているだけでは我慢が出来なくなったのか、
+			IF TALENT:121	; 【[ふたなり]】
+				PRINTFORML %CALLNAME:TARGET%は空いた手でそそり勃った肉棒を擦り始めた……
+			ELSE
+				PRINTFORML %CALLNAME:TARGET%は空いた指で陰核を擦り始めた……
+			ENDIF
+		CASE 1
+			PRINTFORML 視線に炙られる疼きに耐えかねたのか、
+			IF TALENT:121	; 【[ふたなり]】
+				PRINTFORML %CALLNAME:TARGET%は空いた手を伸ばし、自らペニスをゆるゆるとしごき始めた……
+			ELSE
+				PRINTFORML %CALLNAME:TARGET%は空いた手を伸ばし、自ら陰核をくりくりと弄り始めた……
+			ENDIF
+		CASEELSE
+			PRINTFORML じっと見られているだけでは我慢が出来なくなったのか、
+			IF TALENT:121	; 【[ふたなり]】
+				PRINTFORML %CALLNAME:TARGET%は空いた手でそそり勃った肉棒を擦り始めた……
+			ELSE
+				PRINTFORML %CALLNAME:TARGET%は空いた指で陰核を擦り始めた……
+			ENDIF
+		ENDSELECT
+		IF I >= 5
+			IF TALENT:121	; 【[ふたなり]】
+				PRINTFORML %CALLNAME:TARGET%の手がペニスをしごくたびに、先端から先走りを滴らせている……
+			ELSE
+				PRINTFORML %CALLNAME:TARGET%の指が陰核をかすめるたびに膣口から愛液を滴らせている……
+			ENDIF
+		ENDIF
+	ELSEIF J == 2
+		PRINTL  
+		PRINTFORML じっと見られているだけでは我慢が出来なくなったのか、
+		PRINTFORML %CALLNAME:TARGET%は膣口を広げた指を、ぬかるんだそこに挿し込んだ……
+		IF K == 3
+			PRINTFORM それを見た%CALLNAME:PLAYER%が、
+			PRINTFORM 自分で膣内の精液を掻き出すように
+			IF TALENT:152 || TALENT:MASTER:83	; 【[合意] / MASTER:[サド]】
+				PRINTFORML 言うと、
+			ELSE
+				PRINTFORML 命じると、
+			ENDIF
+			PRINTFORML うなずいた%CALLNAME:TARGET%の指が自らの膣壁を引っ掻くたびに
+			PRINTFORML 白濁が泡立ちながら流れ落ちてくる……
+		ELSEIF I >= 5
+			PRINTFORML ぐちゅぐちゅと下品な音を立てながら
+			PRINTFORML 自らの感じる箇所を探すのに必死になっている……
+		ENDIF
+	ELSEIF J == 3
+		PRINTL  
+		SELECTCASE RAND:2
+		CASE 0
+			PRINTFORML %CALLNAME:TARGET%は迸る愛液をたっぷりと指にまぶすと、不浄の門すら拡げてみせた……
+		CASE 1
+			PRINTFORML %CALLNAME:TARGET%は溢れる愛液を指に絡めると、慎ましい菊蕾まで指で押し開いて晒してみせた……
+		CASEELSE
+			PRINTFORML %CALLNAME:TARGET%は迸る愛液をたっぷりと指にまぶすと、不浄の門すら拡げてみせた……
+		ENDSELECT
+		IF I >= 5
+			PRINTFORML じっと見られているだけでは我慢が出来なくなったのか、
+			PRINTFORML 拡げている菊門に指を抜き差し始めた
+		ENDIF
+	ENDIF
+ENDIF
+
+IF (TALENT:PLAYER:35 || TALENT:PLAYER:122) && CFLAG:2 < 20	; 【MASTER:[恥じらい] / MASTER:[オトコ] / [好感度]<20】
+	PRINTL  
+	PRINTFORML 自分で命令を出しておきながらいざ%CALLNAME:TARGET%の痴態を目の当たりにした%CALLNAME:PLAYER%は
+	PRINTL 微かな罪悪感と羞恥心を煽られ、朱に染まった顔を僅かにそむけてしまった
+ENDIF
+
+PRINTL  
+
+;-------------------------------------------------
+;固有の実行判定
+;-------------------------------------------------
+@COM_ORDER_71
+A = 0
+S = 0
+V = 70
+
+;すべての命令に共通の要素を考慮
+;(従順が高いと命令に従いやすいなど)
+CALL COM_ORDER
+
+;ABL:欲望
+IF ABL:1	; 【[欲望]】
+	A += ABL:1 * 3
+ENDIF
+;ABL:奉仕精神
+IF ABL:6	; 【[奉仕精神]】
+	A += ABL:6 * 4
+ENDIF
+;ABL:露出癖
+IF ABL:7	; 【[露出癖]】
+	A += ABL:7 * 3
+ENDIF
+
+IF MARK:1	; 【[快楽依存]】
+	A += MARK:1 * 3
+ENDIF
+
+;PALAM:欲情
+IF PALAM:5 < PALAMLV:1	; 【[欲情]<PALAMLV:1】
+	L = 0
+ELSEIF PALAM:5 < PALAMLV:2	; 【[欲情]<PALAMLV:2】
+	L = 1
+ELSEIF PALAM:5 < PALAMLV:3	; 【[欲情]<PALAMLV:3】
+	L = 2
+ELSEIF PALAM:5 < PALAMLV:4	; 【[欲情]<PALAMLV:4】
+	L = 3
+ELSEIF PALAM:5 < PALAMLV:5	; 【[欲情]<PALAMLV:5】
+	L = 4
+ELSE
+	L = 5
+ENDIF
+IF L
+	A += L * 3
+ENDIF
+
+;自制心
+IF TALENT:20 == 1	; 【[自制心]】
+	A -= 5
+ENDIF
+;恥じらい
+IF TALENT:35	; 【[恥じらい]】
+	A -= 5
+ENDIF
+;恥薄い
+IF TALENT:36	; 【[恥薄い]】
+	A += 2
+ENDIF
+;男嫌い
+IF TALENT:82 && TALENT:PLAYER:122	; 【[男嫌い] / PLAYER:[オトコ]】
+	A -= 5
+ENDIF
+;恋慕
+IF TALENT:85 && ASSIPLAY == 0	; 【[恋慕] / 調教者:[主人]】
+	A += 5
+	S = 5
+ENDIF
+
+;媚薬
+IF TEQUIP:21	; 【[媚薬効果発揮中]使用中】
+	A += 6
+ENDIF
+
+
+;好感度
+IF CFLAG:2 < 1000	; 【[好感度]<1000】
+	B = 0
+	IF CFLAG:2 < 300	; 【[好感度]<300】
+		B = 50
+	ELSEIF CFLAG:2 < 500	; 【[好感度]<500】
+		B = 20
+	ELSEIF CFLAG:2 < 700	; 【[好感度]<700】
+		B = 10
+	ELSE
+		B = 5
+	ENDIF
+	A -= B
+ENDIF
+;好感度
+IF CFLAG:2 >= 1500	; 【[好感度]>=1500】
+	B = 0
+	IF CFLAG:2 < 2000	; 【[好感度]<2000】
+		B = 5
+	ELSE
+		B = CFLAG:2 / 150
+	ENDIF
+	A += B
+ENDIF
+
+;合意
+IF F == 0
+	IF TALENT:152 == 0	; 【[合意]なし】
+		A -= 20
+	ENDIF
+ENDIF
+
+IF ((FLAG:23 & 1p27) == 0) && FLAG:2 != 1
+	;ABL:欲望
+	IF ABL:1	; 【[欲望]】
+		SIF S
+			PRINT  + 
+		PRINTS ABLNAME:1
+		PRINTV 'LV,ABL:1,'(,ABL:1 * 3,')
+		S = 1
+	ENDIF
+	;ABL:奉仕精神
+	IF ABL:6	; 【[奉仕精神]】
+		SIF S
+			PRINT  + 
+		PRINTS ABLNAME:6
+		PRINTV 'LV,ABL:6,'(,ABL:6 * 4,')
+		S = 1
+	ENDIF
+	;ABL:露出癖
+	IF ABL:7	; 【[露出癖]】
+		SIF S
+			PRINT  + 
+		PRINTS ABLNAME:7
+		PRINTV 'LV,ABL:7,'(,ABL:7 * 3,')
+		S = 1
+	ENDIF
+
+	IF MARK:1	; 【[快楽依存]】
+		SIF S
+			PRINT  + 
+		PRINTS MARKNAME:1
+		PRINTV 'LV,MARK:1,'(,MARK:1 * 3,')
+		S = 1
+	ENDIF
+
+	;PALAM:欲情
+	IF PALAM:5 < PALAMLV:1	; 【[欲情]<PALAMLV:1】
+		L = 0
+	ELSEIF PALAM:5 < PALAMLV:2	; 【[欲情]<PALAMLV:2】
+		L = 1
+	ELSEIF PALAM:5 < PALAMLV:3	; 【[欲情]<PALAMLV:3】
+		L = 2
+	ELSEIF PALAM:5 < PALAMLV:4	; 【[欲情]<PALAMLV:4】
+		L = 3
+	ELSEIF PALAM:5 < PALAMLV:5	; 【[欲情]<PALAMLV:5】
+		L = 4
+	ELSE
+		L = 5
+	ENDIF
+	IF L
+		SIF S
+			PRINT  + 
+		PRINTS PALAMNAME:5
+		PRINTV 'LV,L,'(,L * 3,')
+		S = 1
+	ENDIF
+
+	;自制心
+	IF TALENT:20	; 【[自制心]】
+		PRINT  - 
+		PRINTS TALENTNAME:20
+		PRINTV '(,5,')
+		S = 1
+	ENDIF
+	;恥じらい
+	IF TALENT:35	; 【[恥じらい]】
+		PRINT  - 
+		PRINTS TALENTNAME:35
+		PRINTV '(,5,')
+		S = 1
+	ENDIF
+	;恥薄い
+	IF TALENT:36	; 【[恥薄い]】
+		SIF S
+			PRINT  + 
+		PRINTS TALENTNAME:36
+		PRINTV '(,2,')
+		S = 1
+	ENDIF
+	;男嫌い
+	IF TALENT:82 && TALENT:PLAYER:122	; 【[男嫌い] / PLAYER:[オトコ]】
+		PRINT  - 
+		PRINTS TALENTNAME:82
+		PRINTV '(,5,')
+		S = 1
+	ENDIF
+	;恋慕
+	IF TALENT:85 && ASSIPLAY == 0	; 【[恋慕] / 調教者:[主人]】
+		SIF S
+			PRINT  + 
+		PRINTS TALENTNAME:85
+		PRINTV '(,5,')
+		S = 5
+	ENDIF
+
+	;媚薬
+	IF TEQUIP:21	; 【[媚薬効果発揮中]使用中】
+		SIF S
+			PRINT  + 
+		PRINTS ITEMNAME:26
+		PRINTV '(,6,')
+		S = 1
+	ENDIF
+
+
+	;好感度
+	IF CFLAG:2 < 1000	; 【[好感度]<1000】
+		B = 0
+		PRINT  - 
+		IF CFLAG:2 < 300	; 【[好感度]<300】
+			B = 50
+		ELSEIF CFLAG:2 < 500	; 【[好感度]<500】
+			B = 20
+		ELSEIF CFLAG:2 < 700	; 【[好感度]<700】
+			B = 10
+		ELSE
+			B = 5
+		ENDIF
+		PRINT 好感度不足
+		PRINTV '(,B,')
+		S = 1
+	ENDIF
+	;好感度
+	IF CFLAG:2 >= 1500	; 【[好感度]>=1500】
+		B = 0
+		SIF S
+			PRINT  + 
+		IF CFLAG:2 < 2000	; 【[好感度]<2000】
+			B = 5
+		ELSE
+			B = CFLAG:2 / 150
+		ENDIF
+		PRINT 好感度
+		PRINTV '(,B,')
+		S = 1
+	ENDIF
+
+	;合意
+	IF F == 0
+		IF TALENT:152 == 0	; 【[合意]なし】
+			PRINT  - 
+			PRINTFORM %TALENTNAME:152%無し
+			PRINTV '(,20,')
+			S = 1
+		ENDIF
+	ENDIF
+
+	;'合計を表示(70以上で実行)
+	PRINT  = 
+	PRINTV A
+
+	SIF A < V
+		PRINT  < 
+	SIF A == V
+		PRINT  = 
+	SIF A > V
+		PRINT  > 
+	PRINT 実行値
+	PRINTV V
+	WAIT
+ENDIF
+

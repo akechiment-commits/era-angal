@@ -1,0 +1,4508 @@
+;---------------------------------------------------------
+; 君咲学院 新設場面口上ファイル（独立ファイル）
+; [棗ひびき]　NO:71
+; KOUJO_TEMPLATE_新設場面編.ERB から生成。既存の CHAR ファイルとは独立しており、
+; 台詞はすべて執筆待ち（空台詞）。SELF_KOJO_ADD は EVENT_K の @SELF_KOJO から
+; 対象IDのときだけ振り分けて呼ばれる。
+;---------------------------------------------------------
+
+
+;---------------------------------------------------------
+; 【共通の作法】執筆前に必ず読むこと
+; ・視点（誰が誰に何をするか）は、コマンド名の印象で決めない。
+;   必ず TRAIN_MESSAGE の地の文と、既存口上（_COMファイル）の ▼【視点】注釈で確認する。
+;   名前と視点が逆になるコマンドが複数ある（例: COM4 フェラする＝キャラ受けの逆フェラ）。
+; ・台詞は「その瞬間に本人が実際に言う言葉」だけを書く。
+;   場面の前提（初回かどうか等）を台詞の中で説明しない。違いは反応の温度や言い方で出す。
+; ・（…）の心の声は多用しない。頻度はキャラの性格から決める（目安: 多くても台詞の1割）。
+;   声に出せない場面（気絶寸前・口枷・壊れかけ等）以外は、発話として書く。
+; ・台詞の中にゲームの仕組みの言葉（刻印・パラメータ・素質・経験値・モード名・調教 等）を入れない。
+; ・使える記号は CP932 の範囲だけ（― は U+2015、♪ は可。ハート記号等、CP932に無い記号は不可）。
+; ・関数を書き上げたら先頭の RETURN 0 を外す。未執筆の間は RETURN 0 のままにし、
+;   通常口上へのフォールバックを維持する。
+;---------------------------------------------------------
+
+;=========================================================
+; 第1部 カジノ生贄（裏カジノ）
+; 【新規ディスパッチ】既存の呼び出し口はないため、以下の組み込みが前提。
+;  ・破産宣告: CASINO_UNDERGROUND @UNDERGROUND_BANKRUPTCY_EVENT の
+;    パートナー反応地の文（淫乱/恋慕/通常の3分岐）の直後に
+;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 0
+;  ・各ステージ: @UNDERGROUND_STAGE_PENALTY の各 CASE 冒頭に
+;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, ARG
+;  ・廃棄処分: @UNDERGROUND_DISPOSAL_STAGE_EVENT の壇上連行地の文の直後に
+;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 6
+;  ・精算: @UNDERGROUND_SETTLEMENT の帰還描写の直後に
+;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 7
+; ARG: 0=破産宣告・担保差し出し 1-4=ステージ1-4 5=ステージ5以降（リピート深化）
+;      6=廃棄処分・生贄執行 7=精算・帰還
+; 関係性の目安（本体の判定に合わせる）:
+;  相愛/親愛 = TALENT:89/88、完璧な愛は CFLAG:2>=8000 かつ ABL:0>=5 も見る
+;  淫乱系 = TALENT:76/70/79/80 または ABL:1>=4 または ABL:8>=3（CAN_LUST相当）
+;=========================================================
+@KOJO_CASINO_SACRIFICE_K71, ARG
+; （概要）: 段階が進むほど台詞は短く、断片的に。支配人・観客への恐怖と、主人公への感情。
+SELECTCASE ARG
+
+CASE 0
+;--- 破産宣告・担保として差し出された瞬間 ---
+; ※ 状況: 借金返済不能となり、支配人にパートナーを担保として差し出せと宣告された。
+;   本人の意思ではなくその場で連行される。本人の最後の理知的な反応になる。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「うそ……っちよね？ 転校生くん……うち、身代わりだなんて……っ。信じてるっち……絶対に、助けに来てくれるって……！」
+	ELSEIF A == 1
+		PRINTFORMW 「転校生くんの借金なら、うちが背負うのは構わないっち……。でも、ここだけは……っ。早く……迎えに来てっちよ……！」
+	ELSE
+		PRINTFORMW 「泣かないで、転校生くん……うち、大丈夫だから……っ。でも、なるべく早くお金作ってっちね……信じて待ってるっちから……！」
+	ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「えっ……うちを置いていくっちか……？ 転校生くん、冗談だよね……っ！？ こんな所に置いていかれたら、うち……！」
+	ELSEIF A == 1
+		PRINTFORMW 「借金のカタって……そんなのあんまりだっち……！ 転校生くんのこと、好きだったのに……どうしてこんなことするっちか……っ！」
+	ELSE
+		PRINTFORMW 「待って、置いていかないでっち……！ 転校生くん……っ！ うち、ここで何されるか分からないっちよ……っ！」
+	ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST）】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あは……うちをここに売っちゃうんだっち？ ふふ、転校生くんも大概ひどい男だっちねぇ……ぞくぞくしてきちゃったっち……♪」
+	ELSEIF A == 1
+		PRINTFORMW 「担保って……ここ、そういう見せ物小屋だっちよね？ 転校生くん以外の男に見られるなんて……体が疼いちゃうかもだっち……」
+	ELSE
+		PRINTFORMW 「うちを売るなんていい度胸だっち……。でも、どんなことされちゃうんだろ……っ、変な期待しちゃうっちよ……♪」
+	ENDIF
+ELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「ちょっと待ってよ……っ！ なんでうちがこんな連中の担保にならなきゃいけないっちか！？ 冗談じゃないっち……！」
+	ELSEIF A == 1
+		PRINTFORMW 「転校生くん、本気なの……っち！？ 自分の借金くらい自分でなんとかしてっちよ……！ うちを巻き込まないでっち……！」
+	ELSE
+		PRINTFORMW 「嘘でしょ……っ！？ 離してっち、うちを誰だと思ってるっちか！ 転校生くん、早くなんとかしてっちよ……！」
+	ENDIF
+ENDIF
+
+CASE 1
+;--- 生贄ステージ 第1段階 ---
+; ※ 状況: 生贄進行度 Level 1。ステージに上げられた直後の困惑・警戒心。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「見ないで……っ！ こんな、大勢の男の人たちの前で服を脱がされるなんて……っ。転校生くん、早く来てっち……！」
+	ELSEIF A == 1
+		PRINTFORMW 「ひっ……っ、触らないでっち……！ うちの体は、転校生くんだけのものなんだっちから……っ！」
+	ELSE
+		PRINTFORMW 「くっ……水着なら見慣れてるはずなのに……こんな目で見られるの、全然違うっち……っ、恥ずかしくて死にそうだっち……！」
+	ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「やめて……っ！ 服を引っ張らないでっち……！ 転校生くん、助けて……っ、こんなの見られたくないっちよ……！」
+	ELSEIF A == 1
+		PRINTFORMW 「うぅ……っ、こんなスポットライト当てられて……っ。うち、水泳部の部長なのに……こんなの、恥ずかしすぎるっち……！」
+	ELSE
+		PRINTFORMW 「やだ……っ、じろじろ見回さないでっち……！ 転校生くん……うち、もう耐えられないっちよ……っ！」
+	ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST）】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あは……っ、みんなうちの裸をそんなに凝視して……っ。ステージの上って、こんなに興奮しちゃうんだっち……♪」
+	ELSEIF A == 1
+		PRINTFORMW 「服を破かれちゃうなんて……っ。んっ、たくさんの視線が刺さって……肌が粟立ってきちゃったっち……♪」
+	ELSE
+		PRINTFORMW 「ふふっ、見たいならもっとよく見てっちよ……？ ほら、うちの体の隅々まで……値踏みしてみてっち……♪」
+	ENDIF
+ELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「服を返してっち……！ なんでこんな大勢の前で見世物にされなきゃいけないっちか……っ！ 最悪だっち……！」
+	ELSEIF A == 1
+		PRINTFORMW 「くっ……触るなっち……！ 寄ってたかってうちの体を触りまくって……っ、絶対に許さないっちからね……！」
+	ELSE
+		PRINTFORMW 「ひぃっ……やめてっち！ そんな目で舐め回すように見ないで……っ！ 誰か、助けてっち……！」
+	ENDIF
+ENDIF
+
+CASE 2
+;--- 生贄ステージ 第2段階 ---
+; ※ 状況: 生贄進行度 Level 2。観客の前で愛撫、恥辱が進み始める。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「んんっ……っ！ やめ……っ、転校生くん以外の手に……弄ばれるなんて……っ、気持ち悪いのに……っ！」
+	ELSEIF A == 1
+		PRINTFORMW 「あくっ……！ はぁ、はぁ……っ、ダメ……っ！ こんなの感じちゃったら……転校生くんに、顔向けできないっち……っ！」
+	ELSE
+		PRINTFORMW 「お願い……離してっち……っ！ うちのここ、弄らないで……っ！ 転校生くん……助けて、早く……っ！」
+	ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「ひゃぅっ……！？ そ、そこを指で撫でないでっち……っ！ やだ……っ、声が出ちゃうっち……っ！」
+	ELSEIF A == 1
+		PRINTFORMW 「くぅっ……！ なんで……なんでこんなに濡れてきちゃうっちか……っ！ やめて、うちを壊さないでっち……！」
+	ELSE
+		PRINTFORMW 「んぁっ……！ 転校生くん……っ、うち、もう限界だっち……っ！ 早く助けて……っ、お願いだから……！」
+	ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST）】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あんっ……♪ そんなに大勢の指で……っ、どこ触られてるか分かんなくなっちゃうっち……っ♪」
+	ELSEIF A == 1
+		PRINTFORMW 「ふぁっ……！ すごい……っ、歓声の中でイジられるの、頭が真っ白になっちゃうっち……もっと、触ってっち……♪」
+	ELSE
+		PRINTFORMW 「んんぅっ……！ ほら、うちの身体……もっと熱くしてっちよ……♪ 観客のみんな、興奮してるっち……？」
+	ENDIF
+ELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「んくっ……！ 汚い手で触らないでっち……っ！ 誰が……あんたなんかに……っ、あぁっ！」
+	ELSEIF A == 1
+		PRINTFORMW 「やだ……っ、離して……っ！ なんで、こんな……っ、体が勝手に熱くなって……っ、信じられないっち……！」
+	ELSE
+		PRINTFORMW 「うぐっ……！ ひ、引っ張らないでっち……っ！ 痛い……っ、助けて……誰か、やめさせてっち……！」
+	ENDIF
+ENDIF
+
+CASE 3
+;--- 生贄ステージ 第3段階 ---
+; ※ 状況: 生贄進行度 Level 3。身体の反応が進み（本体では気絶判定が出る段階）、言葉が途切れがちに。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「はぁ……っ、はぁ……っ。息が……続かないっち……。転校生くん……うち……沈んでいっちゃう……っち……」
+	ELSEIF A == 1
+		PRINTFORMW 「ダメぇ……っ！ 行っちゃう……っ、こんなところで……っ！ 転校生くん……ごめんなさいっち……っ、んぁああっ！」
+	ELSE
+		PRINTFORMW 「もう……やだぁ……っ。体じゅうが……熱くて、おかしくなっちゃうっち……。転校生くん……助けて……っち……」
+	ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あはっ……んっ……！ なんで……こんなに……っ。声が……止まらないっち……っ、だめぇ……っ！」
+	ELSEIF A == 1
+		PRINTFORMW 「うそ……っ、うち……こんなの……っ。転校生くん……見ないで……っ、もう、うち……ダメになっちゃうっち……！」
+	ELSE
+		PRINTFORMW 「ひっ……くぅ……っ！ 頭が……ぼーっとして……っ。水の中に……深く、潜らされてるみたいだっち……っ」
+	ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST）】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あはぁ……っ♪ もっと……っ、もっと激しくしてっち……っ！ お客さんの視線で……溶けちゃいそうだっち……♪」
+	ELSEIF A == 1
+		PRINTFORMW 「んぎゅっ……！ 行くぅ……っ、ステージの上で……何回も……っ！ 転校生くん、見てるっちかぁ……っ♪」
+	ELSE
+		PRINTFORMW 「ふぅーっ……ふぅーっ……♪ 身体中が……じんじんして……たまんないっち……もっと、いっぱい頂戴っち……♪」
+	ENDIF
+ELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「はぁ……っ、はぁ……っ。息が……苦しいっち……っ。もう……やめて……頼むから……っ」
+	ELSEIF A == 1
+		PRINTFORMW 「あぐっ……！ なんで……こんな……っ。体が……言うこと利かないっち……っ、やだぁ……っ！」
+	ELSE
+		PRINTFORMW 「うぅ……っ、足が……ガクガクして……っ。もう……立っていられないっち……許してっち……」
+	ENDIF
+ENDIF
+
+CASE 4
+;--- 生贄ステージ 第4段階 ---
+; ※ 状況: 生贄進行度 Level 4。限界点、肉体・精神ともに生の淵の瀬戸際。台詞は短く断片的に。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あ……ぅ……っ。てんこーせー、くん……。うち……もう……泳げないっち……ぷくぷく……沈んじゃう……っ」
+	ELSEIF A == 1
+		PRINTFORMW 「んぁ……っ……。だれの手……？ わかんない……っち……。ただ……くるしい……息、つぎ……できない……」
+	ELSE
+		PRINTFORMW 「てんこーせーくん……たす、けて……っ。うちの、なかが……ぜんぶ……ぐちゃぐちゃだっち……っ」
+	ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あぅ……っ……。もう……なにも……みえないっち……。あたまが……まっしろで……っ」
+	ELSEIF A == 1
+		PRINTFORMW 「ひぅ……っ……！ やだ……っ……もう、お水から……あげて……っ。いきが……できないっち……」
+	ELSE
+		PRINTFORMW 「てんこーせー、くん……？ どこ……にいるっち……か……？ 暗くて……なにも……っ」
+	ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST）】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あへぇ……っ♪ ぜんぶ……イッちゃうっち……っ。もっと……いっぱい……ちょうだいっちぃ……♪」
+	ELSEIF A == 1
+		PRINTFORMW 「んふぅ……っ……♪ お客さんたちの……おもちゃ……だっち……。うち……すっごく……いい気持ち……っ」
+	ELSE
+		PRINTFORMW 「あは……っ、頭の中……ぽわぽわだっち……♪ もっと……もっと……壊れるくらい……してっち……♪」
+	ENDIF
+ELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「う……あ……っ。もう……やめて……っち……。なんでも……するから……たすけて……」
+	ELSEIF A == 1
+		PRINTFORMW 「あぐ……っ……。いきが……くるしい……っ。だれか……ひきあげて……っち……」
+	ELSE
+		PRINTFORMW 「ひっ……ぅ……っ。からだが……しびれて……うごかないっち……。もう……むり……」
+	ENDIF
+ENDIF
+
+CASE 5
+;--- 生贄ステージ 第5段階以降（リピート深化） ---
+; ※ 状況: Level 5 超過、または生贄リピート（CFLAG:786 が蓄積）。REPEAT_TIER で深度が上がる。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あ……う……転校生くん……どこ……？ プールの底……暗いよ……冷たいよ……っ」
+	ELSEIF A == 1
+		PRINTFORMW 「ん……っ……。息……継ぎ……させて……っ。もう、水面が……見えないっち……」
+	ELSE
+		PRINTFORMW 「てんこーせー……くん……。うち……ずっと……待ってる……から……ね……」
+	ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST）】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あはぁ……っ♪ 毎日……このステージで……っ、うち、狂っちゃいそうだっち……♪」
+	ELSEIF A == 1
+		PRINTFORMW 「んっ……ふふ……♪ 体が……歓声に……馴染んじゃったっち……もっと……頂戴……♪」
+	ELSE
+		PRINTFORMW 「もう……戻れないっちね……♪ うちの体……すっかり……みんなの物だっち……」
+	ENDIF
+ELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「うぅ……っ……。また……これ……っちか……？ もう……何も……考えられない……」
+	ELSEIF A == 1
+		PRINTFORMW 「あ……あ……。息が……吸えない……。水の中で……溺れてる……みたい……」
+	ELSE
+		PRINTFORMW 「だれでも……いいから……っ。ここから……出して……っち……」
+	ENDIF
+ENDIF
+
+CASE 6
+;--- 廃棄・生贄執行（壊れかけパートナー） ---
+; ※ 状況: WAS_BROKEN 状態での追加執行。意識は混濁としており、台詞は呻き・断片のみ。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛の場合の残滓】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「……あ……てんこー……せー……くん……？ ……あぶく……ぽこぽこ……沈んじゃった……」
+	ELSEIF A == 1
+		PRINTFORMW 「……ん……っ……。もう……泳げないよ……。手も……足も……動かない……っち……」
+	ELSE
+		PRINTFORMW 「……てん……こー……せ……。……ずっと……すき……だった……よ……」
+	ENDIF
+ELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「……あ……ぅ……。……水……ちょうだい……。……のどが……渇いた……よ……」
+	ELSEIF A == 1
+		PRINTFORMW 「……う……。……なにも……きこえない……。……暗い……よ……」
+	ELSE
+		PRINTFORMW 「……あ……。……だれ……？ ……もう……なにも……わからない……っち……」
+	ENDIF
+ENDIF
+
+CASEELSE
+;--- 清算・帰還（ARG=7 等で呼ぶ想定） ---
+; ※ 状況: 清算終了、パートナーを買い戻して帰還。意識を取り戻しつつある安堵と疲労。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「転校生くん……っ！ 本当に……本当に迎えに来てくれたんだっち……っ！ うぅ……怖かった……っ、すごく怖かったっちよ……！」
+	ELSEIF A == 1
+		PRINTFORMW 「転校生くん……っ！ 信じてた……絶対に助けに来てくれるって、ずっと信じて待ってたっち……！ もう二度と離さないでっち……！」
+	ELSE
+		PRINTFORMW 「あぁ……っ、転校生くんだ……本物の転校生くんだっち……！ よかった……うち、もう二度と会えないかと思ってたっち……！」
+	ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「転校生くん……っ！ よかった……借金、返してくれたんだっちね……っ！ 早く……早くここから連れ出してっち……！」
+	ELSEIF A == 1
+		PRINTFORMW 「うわぁんっ、転校生くん……っ！ うち、怖くて死にそうだったんだっちよ……！ もう絶対こんな目に遭わせないでっちね……！」
+	ELSE
+		PRINTFORMW 「転校生くん……来てくれたんだ……。うぅっ、ありがとうっち……！ うち、信じてよかったっち……！」
+	ENDIF
+ELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「はぁ……っ、やっと出られるっちか……。転校生くん、ホントに懲り懲りだっちよ……二度とあんなギャンブルしないでっち！」
+	ELSEIF A == 1
+		PRINTFORMW 「ふぅ……っ、なんとか助かったっち……。あんな場所に放り込まれて、本気で死ぬかと思ったっちよ……！」
+	ELSE
+		PRINTFORMW 「……帰れるんだっちね。転校生くんには言いたいことが山ほどあるっちけど……まずは、プールで頭を冷やしたいっち……」
+	ENDIF
+ENDIF
+
+ENDSELECT
+RETURN 0
+
+;=========================================================
+; 第4部 気絶・衰弱療養（新規ディスパッチ）
+; 設計前提: 気絶中は口上を出さないのが本体仕様（EVENT_K の遮断）。
+; 本テンプレは「意識のある前後」だけを対象にする。
+; 【組み込み案】
+;  ・気絶の瞬間: SYSTEM @EVENTCOMEND の初回気絶通知（TFLAG:898 分岐）の直前に
+;      TRYCALLFORM KOJO_FAINT_K{NO:TARGET}, 0
+;  ・目覚め発覚: AFTERTRA の好感度一括低下処理の3分岐地の文に対応させ
+;      TRYCALLFORM KOJO_FAINT_K{NO:TARGET}, 1 / 2 / 3
+;  ・気絶妊娠発覚: EVENT_N @PREGNANCY_FEEL_UNCONSCIOUS の冒頭に , 4
+;  ・療養入り: SYSTEM の衰弱療養通知の直後に , 5
+;  ・療養復帰: SYSTEM の復帰通知（体力が回復し復帰）の直後に , 6
+;  ・心身損壊: SYSTEM の最大体力/気力減少通知の直後に , 7
+;=========================================================
+@KOJO_FAINT_K71, ARG
+SIF CFLAG:2 <= -100
+	RETURN 0
+; 気絶・疲労・療養イベント（嫌悪時は口上を出さない）
+SIF CFLAG:2 <= -100
+	RETURN 0
+SELECTCASE ARG
+
+CASE 0
+;--- 体力・気力限界で倒れる瞬間 ---
+IF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「転校生くん……ごめん、ちょっと……目の前が……っ」
+ELSEIF A == 1
+PRINTFORMW 「水底に……沈んでいくみたい……転校生、くん……」
+ELSE
+PRINTFORMW 「ハァ……ハァ……ダメ、息が……続かない、っち……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「う……視界が……真っ暗に……っ」
+ELSEIF A == 1
+PRINTFORMW 「ぷはっ……だめ、身体が……動かないっち……」
+ELSE
+PRINTFORMW 「もう……限界、っち……力が入ら……」
+ENDIF
+ENDIF
+
+CASE 1
+;--- 目覚め・喪失発覚 ---
+IF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「う……ん……あれ、うち……？　……えっ、どうして……っ」
+ELSEIF A == 1
+PRINTFORMW 「転校生くん……？　うち、眠ってる間に……そんな……」
+ELSE
+PRINTFORMW 「……嘘、っちよね？　ちゃんと、起きてるときに……あげたかったのに……っ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……っ!?　身体が痛い……？　ちょっと、何があったっちか……!?」
+ELSEIF A == 1
+PRINTFORMW 「うそでしょ……うちが気絶してる間に……何したっちか……!?」
+ELSE
+PRINTFORMW 「ひどいっちよ……！　こんなの、あんまりだっち……っ」
+ENDIF
+ENDIF
+
+CASE 2
+;--- 目覚め・体力限界からの覚醒 ---
+IF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ん……転校生くん……？　うち、倒れちゃってたっちか……心配かけちゃったっちね」
+ELSEIF A == 1
+PRINTFORMW 「ふぅ……まだ手足が鉛みたいに重いっち……もう少しだけ、隣にいてほしいっち……♪」
+ELSE
+PRINTFORMW 「ぷはぁっ……！　やっと息が吸えたっち。転校生くんの顔見たら、ホッとしたっちよ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「う～……全身バキバキだっち。ちょっと無理しすぎたっちかね……」
+ELSEIF A == 1
+PRINTFORMW 「んん……ここは……？　あちゃ～、完全にスタミナ切れで沈没しちゃってたっち」
+ELSE
+PRINTFORMW 「ふぅ……なんとか生還したっち。転校生くん、水……持ってきてもらってもいいっちか？」
+ENDIF
+ENDIF
+
+CASE 3
+;--- 目覚め・気力限界からの覚醒 ---
+IF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ん……頭がぼーっとするっち……でも、転校生くんの手、すっごく温かいっちね……♪」
+ELSEIF A == 1
+PRINTFORMW 「転校生くん……ぎゅーってしてほしいっち。あなたの温もりがあれば、すぐ元気になれるっちから」
+ELSE
+PRINTFORMW 「ふふ……悪い夢見てたみたいっち。目を開けたら転校生くんがいてくれて、本当によかったっちよ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ふわぁ……頭が締め付けられるみたいに痛いっち。精神的に参っちゃったっちかね……」
+ELSEIF A == 1
+PRINTFORMW 「ん～……深く潜りすぎて酸欠になった気分だっち。少し静かに休ませてほしいっちね」
+ELSE
+PRINTFORMW 「……やっと意識が戻ってきたっち。転校生くん、うち、変なうわ言とか言ってなかったっちか？」
+ENDIF
+ENDIF
+
+CASE 4
+;--- 衝撃の事態発覚 ---
+IF CFLAG:TARGET:104 == 1 && TALENT:85	; 主人公の子・恋慕
+A = RAND:3
+IF A == 0
+PRINTFORMW 「えっ……うそ……転校生くん、うちの中に……？　……ふふ、転校生くんの子なら、嬉しいっちけど……♪」
+ELSEIF A == 1
+PRINTFORMW 「あは……こんな形で繋がっちゃうなんてね。……責任、ちゃんと取ってくれるっちよね？」
+ELSE
+PRINTFORMW 「……びっくりしたっち。でも、転校生くんとなら……うち、覚悟できてるっちよ」
+ENDIF
+ELSEIF CFLAG:TARGET:104 == 1	; 主人公の子・恋慕なし
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ちょ、ちょっと転校生くん……!?　うちの中に何出したっちか……!?　冗談きついっちよ……！」
+ELSEIF A == 1
+PRINTFORMW 「うそでしょ……気絶してるうちにするなんて、反則だっち……！　どうするつもりっちか……!?」
+ELSE
+PRINTFORMW 「ハァ……ハァ……頭が追いつかないっち……。転校生くん、本気で言ってるっちか……？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「うそ……なんで……!?　何が起きたっちか……頭が真っ白だっち……っ」
+ELSEIF A == 1
+PRINTFORMW 「こんなの……悪夢だっち……！　誰か、嘘だって言ってほしいっち……っ！」
+ELSE
+PRINTFORMW 「……っ、触らないで……！　うち、どうなっちゃうっちか……っ」
+ENDIF
+ENDIF
+
+CASE 5
+;--- 療養入り ---
+IF TALENT:153 || TALENT:85	; 【恋人】/【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「しばらく療養することになっちゃったっち……。転校生くんに会えなくなるの、すっごく寂しいっちよ……」
+ELSEIF A == 1
+PRINTFORMW 「元気になったら、また一緒にプール行こうね……約束っちよ、転校生くん」
+ELSE
+PRINTFORMW 「うちのこと、忘れないで待っててね……？　早く治して、転校生くんのところに戻ってくるっちから……！」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「しばらくドクターストップだっち……。部活も水泳もできないなんて、干からびちゃいそうだっちよ」
+ELSEIF A == 1
+PRINTFORMW 「う～、情けないっちね……。しっかり休んで、元の元気なうちに戻してくるっち」
+ELSE
+PRINTFORMW 「転校生くん、留守中の水泳部のこと、たまに気にかけてあげてほしいっち。じゃあ、行ってくるっちね」
+ENDIF
+ENDIF
+
+CASE 6
+;--- 療養から復帰 ---
+IF TALENT:153 || TALENT:85	; 【恋人】/【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「転校生くん、ただいまっち――！　えへへ、会いたくて会いたくて、たまらなかったっち♪」
+ELSEIF A == 1
+PRINTFORMW 「もうすっかり全快だっち！　ほら、どこも痛くないっちよ？　ぎゅーって抱きしめて確かめていいっちよ♪」
+ELSE
+PRINTFORMW 「待たせちゃってごめんね。今日からはまた、ずっと転校生くんの隣にいられるっち♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ぷはーっ！　完全復活だっち！　やっぱり外の空気と水面の匂いは最高っちね～♪」
+ELSEIF A == 1
+PRINTFORMW 「転校生くん、心配かけて悪かったっちね！　見ての通り、もうバッチリ泳げるっちよ！」
+ELSE
+PRINTFORMW 「ただいまっち！　休んでたぶんを取り戻す勢いで、今日からまた元気にいくっちよ～！」
+ENDIF
+ENDIF
+
+CASEELSE
+RETURN 0
+
+ENDSELECT
+RETURN 0
+@KOJO_CLUB_K71
+;--- 運動系 (TFLAG:82 == 0) ---
+; 水泳部：プール練習、泳ぎの指導
+IF TFLAG:82 == 0
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「転校生くん、だいぶフォームが綺麗になってきたっちね♪　……うん、すっごくかっこいいっちよ？」
+ELSEIF A == 1
+PRINTFORMW 「ぷはっ！　ふふ、転校生くんが応援してくれると、いつもよりぐんぐん進めちゃうっちね～♪」
+ELSE
+PRINTFORMW 「疲れたっちか？　じゃあプールサイドでちょっと休憩っち。……ほら、うちの肩にもたれていいっちよ♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ほらほら転校生くん、足が沈んでるっちよ！　もっと力を抜いて、水に身を預けるっち♪」
+ELSEIF A == 1
+PRINTFORMW 「ふぅ～、今日もいい汗かいたっちね！　……って、プールだから汗か水かわかんないっちけど♪」
+ELSE
+PRINTFORMW 「全国優勝経験のあるうちが特別に教えてあげるっち。ビート板持って、バタ足の練習からっちよ～」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 表現系 (TFLAG:82 == 1) ---
+; 飛び込み、フォームの美しさ
+IF TFLAG:82 == 1
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ねえ、今の飛び込み……転校生くんに見せるために、ちょっと気合い入れすぎちゃったっち♪」
+ELSEIF A == 1
+PRINTFORMW 「転校生くんが見つめてると、なんだか水の中で踊ってるみたいな気分になっちゃうっちね……♪」
+ELSE
+PRINTFORMW 「ふふっ、今のうち、綺麗だったっち？　転校生くんにだけは、一番いいとこ見ててほしいっちよ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「水泳もスピードだけじゃないっち。抵抗のない綺麗なフォームって、見てて気持ちいいっちよね～」
+ELSEIF A == 1
+PRINTFORMW 「飛び込みのフォーム、見ててくれたっちか？　水しぶきを立てないように入るのがコツっちよ♪」
+ELSE
+PRINTFORMW 「イルカみたいに滑らかに泳げたら最高っちね。ほら、転校生くんも手先をすっと伸ばすっち！」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 制作系 (TFLAG:82 == 2) ---
+; メニュー作成、プール掃除、道具手入れ
+IF TFLAG:82 == 2
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「転校生くんと一緒にプール掃除してると、なんだか部活っていうよりデートみたいっちね♪」
+ELSEIF A == 1
+PRINTFORMW 「はい、冷たいスポンジどうぞっち♪　……冷たっ！　あはは、水かけっこしちゃったっちね！」
+ELSE
+PRINTFORMW 「二人で書く部誌って、なんだか交換日記みたいでくすぐったいっちね。……ふふ、何書こうっちか♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「今日のメニューはインターバル中心っちかね。転校生くん、タイムキーパーお願いしていいっちか？」
+ELSEIF A == 1
+PRINTFORMW 「コースロープの点検とビート板の片付けっちね。ういうい、手伝ってくれて助かるっち♪」
+ELSE
+PRINTFORMW 「水泳部の日誌、たまにはうちが書かないとしゃっちんに怒られるっち～。字、汚くないっちかね？」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 思考系 (TFLAG:82 == 3) ---
+; タイム分析、作戦、受験勉強相談
+IF TFLAG:82 == 3
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「うちは将来、イルカのトレーナーになりたいっち。……転校生くんには、ちゃんと一番に話しておくっちね」
+ELSEIF A == 1
+PRINTFORMW 「勉強で疲れた頭には、水の音が一番の特効薬っち。ほら、一緒に水面見てぼーっとするっちよ♪」
+ELSE
+PRINTFORMW 「転校生くんと一緒なら、どんな難しい壁でも乗り越えられる気がするっち。……ほんとだっちよ？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「タイムの伸び悩みっちか……。力みすぎてるのかもっちね。一度頭を空っぽにして泳いでみるっち」
+ELSEIF A == 1
+PRINTFORMW 「受験勉強と部活の両立、なかなか骨が折れるっちね～。でも夢のためだっち、へこたれないっちよ！」
+ELSE
+PRINTFORMW 「しゃっちんの無茶な特訓メニュー、どうやって軌道修正するか……転校生くんも知恵を貸してっち」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 交流系・その他 (TFLAG:82 == 4) ---
+; プールサイドでの雑談、お世話
+IF TFLAG:82 == 4
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「転校生くん、ちょっと髪拭いてあげるっち。タオル持って動かないでね……ふふ、いい匂いっち♪」
+ELSEIF A == 1
+PRINTFORMW 「がんばり屋さんの転校生くんを、うちがたっぷり癒やしてあげるっち……♪　肩、揉んであげるね」
+ELSE
+PRINTFORMW 「誰もいない夕方のプール、二人きりって……なんだか特別っちね。もう少しだけ、このままでいよっか」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「プールサイドで日向ぼっこしながら飲むスポーツドリンク、最高っちね～！　一口飲むっちか？」
+ELSEIF A == 1
+PRINTFORMW 「泳げない子の水泳講座、転校生くんも手伝ってくれて助かったっち。ほんと面倒見がいいっちね♪」
+ELSE
+PRINTFORMW 「しゃっちんがまた溺れかけてたから蘇生してきたっち……。ふぅ、あの子は目が離せないっちよ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+RETURN 0
+@KOJO_MESSAGE_PASSIVEMODE_ACTIVEPHASE_K71, ARG, ARG:1
+; パートナーターン（攻め手・リード）
+SELECTCASE ARG
+CASE 0
+; 愛撫・スキンシップ
+IF ARG:1 <= 4	; 控えめ
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ふふっ、今度はうちの番っちね♪　ほら、力を抜いて……のんびり気持ちよくなっていいっちよ」
+ELSEIF A == 1
+PRINTFORMW 「ういうい、どこが気持ちいいっちか？　うちが優しくほぐしてあげるっちね♪」
+ELSE
+PRINTFORMW 「転校生くんの身体、あったかいっちね～。マッサージみたいに、じっくり愛でてあげるっち」
+ENDIF
+ELSE	; 積極的
+A = RAND:3
+IF A == 0
+PRINTFORMW 「逃がさないっちよ～♪　がんばり屋さんの転校生くんを、うちがたっぷり癒やしてあげる番だっち！」
+ELSEIF A == 1
+PRINTFORMW 「んふふ、転校生くんがビクッてするの、すっごく可愛いっち♪　もっと攻めちゃおっかな～」
+ELSE
+PRINTFORMW 「うちに全部任せるっち♪　ほら、波に身を任せるみたいに……うちだけ見ててっちね」
+ENDIF
+ENDIF
+CASEELSE
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ふふっ、転校生くんの恥ずかしそうな顔、独り占めだっち♪　もっと可愛がってあげるっちね」
+ELSEIF A == 1
+PRINTFORMW 「うちのリード、嫌じゃないっちか？　……えへへ、すっごく素直でいい子っちね♪」
+ELSE
+PRINTFORMW 「転校生くんが喜んでくれるのが、うちの一番の幸せだっち……♪　いっぱい気持ちよくなってね」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「たまにはうちが主導権握るのも新鮮でいいっちね！　大人しくうちの言うこと聞くっちよ♪」
+ELSEIF A == 1
+PRINTFORMW 「ほらほら、我慢しなくていいっちよ～？　転校生くんの弱いとこ、どんどん見つけちゃうっち！」
+ELSE
+PRINTFORMW 「あはは、顔真っ赤だっち！　男の子が照れてる姿って、なんだかそそられちゃうっちね～」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+@KOJO_MESSAGE_PASSIVEMODE_PASSIVEPHASE_K71, ARG, ARG:1
+; パートナーターン（受け手・反応）
+SELECTCASE ARG
+CASE 0
+IF ARG:1 <= 4	; 控えめ
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ん……転校生くんの手、優しいっちね……なんだか水の中にふわふわ浮いてる気分だっち♪」
+ELSEIF A == 1
+PRINTFORMW 「ふぅ……気持ちいいっち……。転校生くんに触られてると、力が抜けちゃうっちね……」
+ELSE
+PRINTFORMW 「あは……うちの身体、素直すぎっちかね？　転校生くんになら、どこ触られても平気だっちよ」
+ENDIF
+ELSE	; 積極的
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……♪　ちょ、そこは……っ！　んんっ、急に攻めすぎっちよ転校生くん……っ！」
+ELSEIF A == 1
+PRINTFORMW 「ひゃんっ!?　も、もう……っ、うちを翻弄する気っちか……？　負けないんだから……っ♪」
+ELSE
+PRINTFORMW 「んん……っ♪　頭がくらくらしてきたっち……転校生くんの意地悪……でも、すっごくいいっち……」
+ENDIF
+ENDIF
+CASEELSE
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「転校生くんの愛撫、全身に染み渡るっち……♪　もっと、ぎゅーってしてほしいっち……」
+ELSEIF A == 1
+PRINTFORMW 「はぁ……っ♪　転校生くんに触られるたびに、身体が熱くなって止まらないっちよ……」
+ELSE
+PRINTFORMW 「ふふ……うちの全部、転校生くんに預けちゃうっち。好きにしていいっちよ……♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「うひゃっ、くすぐったいっち！　……って、なんかちょっと熱くなってきたかもっち……」
+ELSEIF A == 1
+PRINTFORMW 「んん～、結構やるっちね転校生くん……！　うちを蕩けさせるつもりっちか……？」
+ELSE
+PRINTFORMW 「ふぅ……水泳の後のクールダウンみたいに……全身がじーんと痺れてきちゃったっち」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+@TRAIN_MESSAGE_PASSIVEMODE_ACTIVEPHASE_K71, ARG, ARG:1
+RETURN 0
+;--- パートナーターン・地の文（個別地の文。台詞ではなく描写文を書く） ---
+; ◆書き方: 台詞ではなく三人称の描写文。攻める彼女の仕草・表情を彼女らしく書く。
+SELECTCASE ARG
+CASE 0
+PRINTFORML 
+CASEELSE
+PRINTFORML 
+ENDSELECT
+RETURN 0
+
+
+@TRAIN_MESSAGE_PASSIVEMODE_PASSIVEPHASE_K71, ARG, ARG:1
+RETURN 0
+;--- パートナーターン・地の文（受け側フェーズ） ---
+; ◆書き方: 台詞ではなく三人称の描写文。受ける彼女の反応の描写。
+SELECTCASE ARG
+CASE 0
+PRINTFORML 
+CASEELSE
+PRINTFORML 
+ENDSELECT
+RETURN 0
+
+
+@KOJO_MESSAGE_REVMODE_ACTIVEPHASE_K71, ARG, ARG:1
+; リバースモード（攻め手・リード）
+SELECTCASE ARG
+CASE 0
+IF ARG:1 <= 4
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ふふん、立場逆転っちね♪　転校生くん、覚悟はできてるっちか？」
+ELSEIF A == 1
+PRINTFORMW 「ういうい、大人しく横になっててね？　うちがたっぷりご奉仕してあげるっち♪」
+ELSE
+PRINTFORMW 「力抜いて、うちの動きに合わせてね。……ほら、気持ちいいとこ、教えてあげるっち」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「逃がさないっちよ～♪　今日はうちが転校生くんを骨抜きにしちゃうんだから！」
+ELSEIF A == 1
+PRINTFORMW 「あはっ、声出ちゃってるっちよ？　可愛い可愛い転校生くん、もっと攻めちゃおっかな♪」
+ELSE
+PRINTFORMW 「うちの波に呑まれちゃいなさいっち♪　最後までリードしてあげるからね！」
+ENDIF
+ENDIF
+CASEELSE
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「転校生くん、すっごく可愛いっち……♪　うちからいっぱい愛してあげるっちね」
+ELSEIF A == 1
+PRINTFORMW 「ふふっ、うちの身体に夢中になってる転校生くん、たまらなく愛おしいっちよ……♪」
+ELSE
+PRINTFORMW 「転校生くんが息を呑む顔、間近で見られるの最高っちね♪　もっと乱しちゃうっちよ？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ふふん、男の子のくせに翻弄されちゃって！　うちの腕前、舐めないでほしいっちね♪」
+ELSEIF A == 1
+PRINTFORMW 「ほら、もっと声出していいっちよ～？　恥ずかしがらなくていいっち♪」
+ELSE
+PRINTFORMW 「うちのペースに巻き込まれちゃったっちね！　最後まで付き合ってもらうっちよ♪」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+@KOJO_MESSAGE_REVMODE_PASSIVEPHASE_K71, ARG, ARG:1
+; リバースモード（受け手・反応）
+SELECTCASE ARG
+CASE 0
+IF ARG:1 <= 4
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……♪　転校生くん、攻め返してくるなんて……生意気っちね……でも、いいっち……」
+ELSEIF A == 1
+PRINTFORMW 「ふぅ……っ、うちから仕掛けたはずなのに……転校生くんに呑まれそうっち……」
+ELSE
+PRINTFORMW 「あは……っ、そこ触られるの、ちょっと弱点かもっち……んんっ♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ひゃんっ!?　だ、ダメ……っ！　そこ強すぎるっち……っ、声出ちゃうっち……！」
+ELSEIF A == 1
+PRINTFORMW 「んん――っ♪　ちょ、転校生くん本気出しすぎっちよ……！　うち、溶けちゃいそうだっち……！」
+ELSE
+PRINTFORMW 「あっ、あっ……♪　ダメ、頭が真っ白に……っ、転校生くんに負けちゃうっち……！」
+ENDIF
+ENDIF
+CASEELSE
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「はぁ……っ♪　転校生くんに求められるの、すっごく幸せだっち……もっと触ってほしいっち……」
+ELSEIF A == 1
+PRINTFORMW 「んふ……っ、身体が熱くてたまらないっち……転校生くん、うちをめちゃくちゃにしてぇ……♪」
+ELSE
+PRINTFORMW 「ふふ……っ、転校生くんの温もりで満たされていくっち……ずっと離さないでね……♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「うひゃっ、急に激しくなるのは反則っちよ……！　息が止まるかと思ったっち……！」
+ELSEIF A == 1
+PRINTFORMW 「んんっ……！　転校生くん、意外と積極的っちね……うちのほうがドキドキしてきちゃったっち」
+ELSE
+PRINTFORMW 「ぷはっ……！　大波に揉まれてるみたいだっち……転校生くん、降参……かもっち……♪」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+@TRAIN_MESSAGE_REVMODE_ACTIVEPHASE_K71, ARG, ARG:1
+RETURN 0
+;--- リバースモード・地の文（個別地の文。台詞ではなく描写文を書く） ---
+; ◆書き方: 台詞ではなく三人称の描写文。リバースモードで攻める彼女の描写。
+SELECTCASE ARG
+CASE 0
+PRINTFORML 
+CASEELSE
+PRINTFORML 
+ENDSELECT
+RETURN 0
+
+
+@TRAIN_MESSAGE_REVMODE_PASSIVEPHASE_K71, ARG, ARG:1
+RETURN 0
+;--- リバースモード・地の文（受け側フェーズ） ---
+; ◆書き方: 台詞ではなく三人称の描写文。リバースモードで受ける彼女の描写。
+SELECTCASE ARG
+CASE 0
+PRINTFORML 
+CASEELSE
+PRINTFORML 
+ENDSELECT
+RETURN 0
+
+;=========================================================
+; 第7部 その他の休眠ディスパッチ
+; 呼び出し口は実在するが全キャラ未実装のファミリー群。
+; 各関数の先頭コメントに呼び出し元とキーを記した。
+;=========================================================
+;---------------------------------------------------------
+; 待機中の一言: SYSTEM @KOJO_TAIKI_CHECK → EVENT_K @KOJO_TAIKI
+; キーなし。そのターンの彼女の状態（平常/衰弱療養中）で書き分ける。
+@KOJO_TAIKI_K71
+; 待機行動
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【療養の目安】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「う～……ちょっと泳ぎすぎたっちかね……手足が鉛みたいに重いっち……」
+ELSEIF A == 1
+PRINTFORMW 「転校生くん……ごめんっち、今だけここで、少し横にならせてっちね……」
+ELSE
+PRINTFORMW 「ぷはぁ……さすがのうちも、今は水に入ったらそのまま沈んじゃうっち……休むっちよ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おや、転校生くん。ちょうど一息ついてたとこっちよ。一緒にのんびりするっち？」
+ELSEIF A == 1
+PRINTFORMW 「次の休み時間、またひと泳ぎしようっちかね～♪　水に入ってると落ち着くっち」
+ELSE
+PRINTFORMW 「ん～、いい天気っちね！　こういう日はプールサイドで寝転がってると、最高の気分だっち」
+ENDIF
+ENDIF
+RETURN 0
+@KOJO_PUSH_OVER_71
+; ※【視点】押し倒すのはキャラ→主人公。主人公が押し倒され、キャラが主人公の服を脱がしていく場面（COMMON @PUSH_OVER の地の文どおり）。キャラが押し倒される側の台詞は誤り。
+; 押し倒し（女の子から主人公を押し倒す）
+IF TFLAG:48 == 1	; 【酔い・エフェクト】
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んん……身体が熱くて、水の中に飛び込みたい気分っち……でも、それより転校生くんが欲しいっち……♪」
+ELSEIF A == 1
+PRINTFORMW 「あは……視界がゆらゆらするっちけど、転校生くんの匂いだけははっきりわかるっち……ねえ、うちを冷ましてぇ……？」
+ELSE
+PRINTFORMW 「酔った勢い……とかじゃないっちよ。ずっと、こうやって転校生くんの上に乗りたかったんだっち……♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「どぼんっ……じゃなくて、どしんっ♪　転校生くんの上にダイブっち！　……ふふ、柔らかくていい寝床っちね～」
+ELSEIF A == 1
+PRINTFORMW 「うひゃ～、身体がぽかぽかするっち……転校生くん、ひんやりして気持ちいいっち……もっとくっついていいっちか？」
+ELSE
+PRINTFORMW 「ふわぁ……なんだか頭がふわふわして、歯止めが利かないっちよ？　転校生くんが悪いんだっち……♪」
+ENDIF
+ENDIF
+ELSE
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……捕まえたっち♪　ふふっ、もう逃がさないっちよ、転校生くん。……今日はうちから、たっぷり可愛がってあげるっち」
+ELSEIF A == 1
+PRINTFORMW 「ハァ……ハァ……転校生くんの顔見てたら、もう我慢できなくなっちゃったっち……。服、脱がしちゃうっちね……♪」
+ELSE
+PRINTFORMW 「覚悟してね、転校生くん。……ういうい、力抜いて？　うちが気持ちいいこと、全部教えてあげるっち……♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「えいっ♪　……あはは、押し倒しちゃったっち！　転校生くん、油断大敵っちよ？　……今夜はうちのペースだっち」
+ELSEIF A == 1
+PRINTFORMW 「ふふん、男の子のくせに簡単に組み敷かれちゃうなんて隙だらけっちね♪　……ねえ、うちのこと、抱いてほしいっち……？」
+ELSE
+PRINTFORMW 「ちょっと身体がうずいちゃって……転校生くんのせいにしちゃうっちね。……脱がすの手伝ってくれるっちか？」
+ENDIF
+ENDIF
+ENDIF
+RETURN 0
+
+
+@KOJO_EVENT_COM_71
+; 日常イベント（お茶・お菓子等）
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「わ、美味しそうなおやつっちね！　ひと泳ぎしてお腹ペコペコだったから、すっごく嬉しいっち♪」
+ELSEIF A == 1
+PRINTFORMW 「転校生くんとお茶してると、なんだかホッとするっちね～。のんびりした時間、大好物だっち」
+ELSE
+PRINTFORMW 「はい、半分こっち！　美味しいものは二人で分けたほうが、もっと美味しくなるっちよね♪」
+ENDIF
+CASEELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「わ、美味しそうなおやつっちね！　ひと泳ぎしてお腹ペコペコだったから、すっごく嬉しいっち♪」
+ELSEIF A == 1
+PRINTFORMW 「転校生くんとお茶してると、なんだかホッとするっちね～。のんびりした時間、大好物だっち」
+ELSE
+PRINTFORMW 「はい、半分こっち！　美味しいものは二人で分けたほうが、もっと美味しくなるっちよね♪」
+ENDIF
+ENDSELECT
+RETURN 0
+@KOJO_TRAIN_MESSAGE_K71
+RETURN 0
+; ◆書き方: コミュニケーション場面の地の文差し替え。台詞ではなく、彼女らしい仕草・様子の描写文を書く。
+SELECTCASE SELECTCOM
+CASE 300
+PRINTFORML 
+TFLAG:99 = 1	; 【個別地の文を出した印（呼び出し側の作法に合わせる）】
+CASEELSE
+ENDSELECT
+RETURN 0
+
+
+;---------------------------------------------------------
+; カウンター（相手の割り込み行動）時: EVENT_K @COUNTER_KOJO
+@COUNTER_KOJO_K71
+; カウンター口上
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「油断大敵っちよ～♪　……ふふっ、転校生くんが隙だらけだから、後ろからぎゅーってしちゃったっち」
+ELSEIF A == 1
+PRINTFORMW 「んふふ、転校生くんの耳元でささやいてみたっち。……わ、真っ赤になってる！　可愛いっちね～♪」
+ELSE
+PRINTFORMW 「うちがリードしてあげるっち。ほら、ちからを抜いて……うちのぬくもり、感じてほしいっち……♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ほらほら、ぼーっとしてると水鉄砲くらわせちゃうっちよ～♪　……あはは、冗談っち！」
+ELSEIF A == 1
+PRINTFORMW 「んん？　転校生くん、ちょっと肩凝ってないっちか？　ほら、うちがマッサージしてあげるっち♪」
+ELSE
+PRINTFORMW 「ちょいちょいっと♪　ふふ、転校生くんのリアクションって、見てて飽きないっちね～」
+ENDIF
+ENDIF
+RETURN 0
+@LOOK_VIDEO_KOJO_K71
+; ビデオ鑑賞
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「うわっ……こうやって二人で並んで見てると、なんだかすごく恥ずかしいっちね……顔から火が出そうだっち」
+ELSEIF A == 1
+PRINTFORMW 「……ねえ、画面の中のうち、転校生くんにはどう見えてるっちか？　……綺麗、っち？　えへへ、嬉しいっち……♪」
+ELSE
+PRINTFORMW 「もう、転校生くんったら画面に釘付けっちね！　……本物のうちは、ここにいるっちよ……？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「客観的に自分の泳ぎのビデオ見るのって大事っちよね。……って、これ泳ぎのビデオじゃなかったっちー!?」
+ELSEIF A == 1
+PRINTFORMW 「ふふん、うちの身体、結構しなやかで綺麗に映ってるっちよね？　……って、どこ見てるっちか転校生くん！」
+ELSE
+PRINTFORMW 「うひゃ～、自分の声って録音で聞くと変な感じだっちね！　転校生くん、笑わないでほしいっちよ～」
+ENDIF
+ENDIF
+RETURN 0
+@KOJO_LUNCH_K71
+; 昼食口上
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ご飯より泳ぎたい派のうちが、お昼休みを陸上で過ごすなんて……全部、転校生くんのせいっちね♪」
+ELSEIF A == 1
+PRINTFORMW 「はい、今日のお弁当のおかず、一口あげるっち！　……ほら、恥ずかしがらないで、あーんっちよ♪」
+ELSE
+PRINTFORMW 「転校生くんと食べるご飯って、なんでこんなに美味しいっちかね～。胸がいっぱいで、お腹もいっぱいだっち♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ご飯なんかより泳ぐほうが好きっちけど……転校生くんが誘ってくれたから、一緒に食べるっち！」
+ELSEIF A == 1
+PRINTFORMW 「購買のパン、争奪戦をくぐり抜けてゲットしてきたっちよ～！　転校生くんの分も買っておいたっち♪」
+ELSE
+PRINTFORMW 「早食いすると後で水に入ったとき横腹痛くなるっちからね。よく噛んで、のんびり食べるっちよ～」
+ENDIF
+ENDIF
+RETURN 0
+@KOJO_LUNCH_EXERCISE_K71
+; 昼食運動
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「食後の運動はストレッチが基本っち♪　転校生くん、身体かた～い！　うちが後ろから押してあげるっちね♪」
+ELSEIF A == 1
+PRINTFORMW 「ふぅ、軽く手足伸ばすだけでも気持ちいいっちね。……ふふ、転校生くんの背中、大きくて頼もしいっち♪」
+ELSE
+PRINTFORMW 「あんまり激しく動くとお腹痛くなっちゃうっちから……ふたりで手を繋いで、ゆっくり歩こっか♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「食後すぐに激しく動くのは厳禁っちよ。まずは準備体操！　いっち、にっ、さん、しっ♪」
+ELSEIF A == 1
+PRINTFORMW 「プールサイドを軽くウォーキングっち。水面のキラキラ見てると、すっごくリフレッシュできるっちね～」
+ELSE
+PRINTFORMW 「転校生くん、ちゃんと深呼吸するっち。肺いっぱいに空気を吸い込むと、午後も頑張れるっちよ！」
+ENDIF
+ENDIF
+RETURN 0
+@DATE_DATE_K71
+RETURN 0
+
+
+;---------------------------------------------------------
+; コスチューム表示: EVENT_K @COSTUME_SHOW / @COSTUME_PLAY_SHOW
+; 戻り値で排他制御する設計（RESULT == 1 で『表示した』扱い）。
+@COSTUME_SHOW_K71
+RETURN 0
+; ◆書き方: 衣装を見せる場面の決め台詞と照れ。衣装の種類は地の文側にある前提で、着た本人の気持ちを。
+PRINTFORML 
+RETURN 1
+
+
+@COSTUME_PLAY_SHOW_K71
+RETURN 0
+; ◆書き方: ウフフ時のコスプレ表示。衣装を着たままの色気と照れ。
+PRINTFORML 
+RETURN 1
+
+
+;---------------------------------------------------------
+; TEQUIP対応宣言: EVENT_K @KOJO_MESSAGE_COM 内から呼ばれる
+; 台詞ではなく『このキャラの口上は当該 TEQUIP 状態に対応する』ことを
+; RETURN 1 で宣言する関数。対応する装着状態だけ 1 を返す。
+@KOJO_TEQUIP_ABLE_K71
+RETURN 0
+IF TEQUIP:オムツ
+RETURN 1
+ENDIF
+IF TEQUIP:着衣ローター
+RETURN 1
+ENDIF
+RETURN 0
+
+
+;---------------------------------------------------------
+; 操作者別コマンド口上（旧来系統）: EVENT_K @KOJO_MESSAGE_COM の分岐先
+; 通常は _COM（KOJO_MESSAGE_COM_{n}）側に書くため、必要な場合のみ。
+@KOJO_MESSAGE_COM_MASTER_71
+; ◆書き方: 操作者が主人公のとき専用の言い回し。通常口上と重複する場合は無理に書かなくてよい。
+RETURN 0
+
+
+@KOJO_MESSAGE_COM_ASSI_71
+; ◆書き方: 操作者が助手のとき専用の言い回し。相手が主人公でない場合の距離感を出す。
+RETURN 0
+
+
+;---------------------------------------------------------
+; キャラ別ボイス上書き: EVENT_K の汎用 VOICE_A-D で足りるため任意。
+; 喘ぎ声パターンをキャラ専用にしたい場合のみ用意する。
+;@VOICE_K71_A
+; ◆書き方: 喘ぎ声の音韻パターン。キャラの声の癖（高い/低い、語尾の崩し方）を音で表現する。
+;RETURN 0
+
+;=========================================================
+; 第8部 校内定期戦（新規ディスパッチ）
+; 対戦はスコア比較の一発判定で、結果は 圧勝/勝利/惜敗/敗北 の4段階。
+; パーティ制（最大5人）のため、呼び出し側はメンバーを TARGET に
+; 切り替えながら人数分ループして呼ぶ設計を想定する。
+; 【組み込み案】
+;  ・試合前: RUN_DECK_BATTLE のスコア表示後・結果発表前に ARG=0
+;  ・結果: RUN_DECK_BATTLE / MONTHLY_DECK_RESULT / SEMESTER_DECK_RESULT の
+;    結果4分岐（圧勝/勝利/惜敗/敗北）の直後に ARG=1/2/3/4（全関数で共通）
+;  ・祝勝会: DECK_BATTLE_HAREM_AFTER のメンバー描写の直前に ARG=5
+;=========================================================
+@KOJO_DECK_BATTLE_K71, ARG
+; 校内定期戦
+SELECTCASE ARG
+
+CASE 0
+;--- 試合前（意気込み） ---
+IF TALENT:88 || TALENT:89	; 【親愛】/【相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「転校生くんの隣なら、うち、どんな強敵が相手でも負ける気がしないっち！　絶対勝ってくるっちね♪」
+ELSEIF A == 1
+PRINTFORMW 「うちの最高の泳ぎ、ううん、最高の力……全部転校生くんに捧げるっち！　しっかり見ててっちよ♪」
+ELSE
+PRINTFORMW 「ふふっ、二人の息はぴったりっち。最高の波に乗って、一気にゴールまで駆け抜けるっちよ！」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人】/【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「転校生くんが組んでくれたデッキだっち、自信持って挑むっちよ！　ビシバシ勝っちゃうっち♪」
+ELSEIF A == 1
+PRINTFORMW 「がんばり屋さんの転校生くんに、勝利のプレゼントを届けたいっちね。うち、本気出すっちよ～！」
+ELSE
+PRINTFORMW 「緊張なんて波に流しちゃったっち！　転校生くん、うちの背中を押してほしいっち♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「さてさて、校内定期戦っちね！　全国優勝経験のあるうちの実力、見せつけてやるっち♪」
+ELSEIF A == 1
+PRINTFORMW 「転校生くん、作戦の指示は任せたっちよ。うちは水を得た魚みたいに大暴れしてくるっち！」
+ELSE
+PRINTFORMW 「相手も気合い入ってるっちね～。でも、のんびり構えつつ、勝負どころは逃さないっちよ！」
+ENDIF
+ENDIF
+
+CASE 1
+;--- 圧勝 ---
+IF TALENT:88 || TALENT:89	; 【親愛】/【相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「圧勝っち――！　えへへ、転校生くん、ただいまっち！　ぎゅーって抱きしめて褒めてほしいっち♪」
+ELSEIF A == 1
+PRINTFORMW 「転校生くんの愛のパワーで、波を切り裂いて大勝利だっち！　うち、今すっごく幸せっちよ～♪」
+ELSE
+PRINTFORMW 「完璧な勝利っちね！　転校生くんと一緒に掴んだ栄光、一生の宝物にするっち♪」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人】/【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「やったっち、完勝だっち！　転校生くんの指示通りに動いたら、あっという間に勝てちゃったっちね♪」
+ELSEIF A == 1
+PRINTFORMW 「ふふん、どうっちか転校生くん！　うちのかっこいいとこ、ちゃんと目に焼き付けてくれたっち？」
+ELSE
+PRINTFORMW 「ぷはっ！　文句なしの勝利っちね。転校生くんとハイタッチっち！　いぇーい♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「わお、大勝利っち！　まるで魚雷みたいに一気に突っ走っちゃったっちね～♪」
+ELSEIF A == 1
+PRINTFORMW 「相手を寄せ付けない圧勝っち！　ふふん、君咲学院水泳部の実力、思い知ったっちか！」
+ELSE
+PRINTFORMW 「転校生くんのデッキ、完璧だったっちよ。息つく暇もないくらいの快勝だっち！」
+ENDIF
+ENDIF
+
+CASE 2
+;--- 勝利 ---
+IF TALENT:88 || TALENT:89	; 【親愛】/【相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「勝ったっちよ、転校生くん！　あなたの笑顔が見られて、うち、胸がいっぱいだっち……♪」
+ELSEIF A == 1
+PRINTFORMW 「ふふっ、二人で掴んだ勝利っちね。これからもずっと、転校生くんの隣で泳ぎ続けたいっち♪」
+ELSE
+PRINTFORMW 「転校生くんが信じてくれたから、最後まで諦めずに腕を振れたっち。ありがとうっちね♪」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人】/【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「勝利のゴールタッチっち！　転校生くん、うち頑張ったっちよ～♪　頭なでてほしいっち！」
+ELSEIF A == 1
+PRINTFORMW 「ふぅ、いい勝負だったっちね！　でも最後は転校生くんへの想いが勝敗を分けたっち……なんてね♪」
+ELSE
+PRINTFORMW 「勝ててよかったっち～！　転校生くんの喜ぶ顔が見たくて、全力で泳ぎ切っちゃったっち♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「よーし、勝ち星ゲットっち！　いい流れに乗れたっちね、転校生くん♪」
+ELSEIF A == 1
+PRINTFORMW 「ふぅ、ナイスゲームっち！　転校生くんのサポートのおかげで、きっちり勝ちを拾えたっちよ」
+ELSE
+PRINTFORMW 「勝負ありっちね！　しっかり練習してきた成果が、ちゃんと結果に結びついたっち♪」
+ENDIF
+ENDIF
+
+CASE 3
+;--- 辛勝 ---
+IF TALENT:88 || TALENT:89	; 【親愛】/【相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ハァ……ハァ……き、厳しかったっちけど……転校生くんの顔が浮かんで、踏みとどまれたっち……！」
+ELSEIF A == 1
+PRINTFORMW 「あぶなかったっち～……！　でも負けたくなかったっち、転校生くんにカッコ悪いとこ見せたくないっちから……！」
+ELSE
+PRINTFORMW 「ぷはぁっ……！　ぎりぎりタッチの差で勝てたっち……転校生くん、ちょっと支えてほしいっち……♪」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人】/【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「うひゃ～、心臓が口から飛び出るかと思ったっち！　でも勝ちは勝ちっちよね、転校生くん♪」
+ELSEIF A == 1
+PRINTFORMW 「ふぅ……薄氷の勝利っちね。転校生くんの声援が聞こえなかったら、危なかったかもしれないっち」
+ELSE
+PRINTFORMW 「手強い相手だったっちけど……転校生くんとの特訓を思い出して、なんとか競り勝てたっち！」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ぷはっ、大接戦だったっちね～！　コンマ何秒の差で逃げ切ったっち、危ない危ない！」
+ELSEIF A == 1
+PRINTFORMW 「ふぅ……まさに河童の川流れになるとこだったっち。勝てたのは幸運だったっちね」
+ELSE
+PRINTFORMW 「冷や汗かいたっちよ～！　でもこの接戦をモノにできたのは大きいっちね、転校生くん！」
+ENDIF
+ENDIF
+
+CASE 4
+;--- 惜敗 ---
+IF TALENT:88 || TALENT:89	; 【親愛】/【相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「くぅ……あと一歩届かなかったっち……ごめんね、転校生くん……次は絶対に勝つっちから……！」
+ELSEIF A == 1
+PRINTFORMW 「悔しいっち……！　転校生くんに勝利を届けたかったのに……っ。次は絶対に、リベンジだっち！」
+ELSE
+PRINTFORMW 「負けちゃったっちけど……転校生くんが隣にいてくれるだけで、すぐに前を向けそうだっち……ありがとね」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人】/【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「惜しかったっち～……！　タッチの差でかわされちゃったっち。う～、悔しいっちよ～！」
+ELSEIF A == 1
+PRINTFORMW 「転校生くん、いいデッキ作ってくれたのに……うちの力不足だっち。次はもっと鍛えてくるっちね！」
+ELSE
+PRINTFORMW 「う～ん、波に乗り切れなかったっちね。でも次は負けないっちよ、転校生くんも付き合ってね！」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あちゃ～、惜敗っち！　最後の最後で詰めを誤っちゃったっちね、反省反省」
+ELSEIF A == 1
+PRINTFORMW 「うぐぐ、悔しいっちけど相手が一枚上手だったっち。次はリベンジ果たすっちよ、転校生くん！」
+ELSE
+PRINTFORMW 「あとほんの少しだったっちね～。負けは負けっち、しっかり分析して次へ繋げるっち！」
+ENDIF
+ENDIF
+
+CASE 5
+;--- 惨敗 ---
+IF TALENT:88 || TALENT:89	; 【親愛】/【相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「うう……完膚なきまでにやられちゃったっち……。転校生くん、情けないとこ見せてごめんっち……」
+ELSEIF A == 1
+PRINTFORMW 「こんなボロボロのうちでも……転校生くんは優しく迎えてくれるっちね……。次は絶対、笑顔にするっち！」
+ELSE
+PRINTFORMW 「悔しくて涙が出そうっちけど……転校生くんの前では泣かないっち。もっと強くなって戻ってくるっちよ！」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人】/【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ぐすっ……手も足も出なかったっち……。転校生くん、頭ポンポンして慰めてほしいっち……」
+ELSEIF A == 1
+PRINTFORMW 「完全に呑まれちゃったっちね……。でも転校生くん、うち、ここで諦めたりしないっちよ！」
+ELSE
+PRINTFORMW 「うわ～ん、大波に呑まれて沈没だっち～！　転校生くん、次勝つための特訓、ビシバシ頼むっち！」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「うひゃ～、見事なまでにコテンパンだっち！　上には上がいるっちね～、参った参った！」
+ELSEIF A == 1
+PRINTFORMW 「完敗っち……水底まで叩き落とされた気分だっちよ。出直してイチから鍛え直すっち！」
+ELSE
+PRINTFORMW 「うーん、完敗っちね！　でも落ち込んでても始まらないっち、転校生くん、反省会いくっちよ！」
+ENDIF
+ENDIF
+
+ENDSELECT
+RETURN 0
+@CHAR_UNAWARE_VIRGIN_71
+; 無自覚処女喪失
+IF TALENT:153 || TALENT:85	; 【恋慕】 / 【愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「えっ……？　うち、処女じゃなかったっちか……？　そんな、水泳の練習で破れちゃったことあったんかな……」
+ELSEIF A == 1
+PRINTFORMW 「転校生くんに、ちゃんと初めてを捧げるつもりだったのに……。……ごめんね、嘘ついたわけじゃないっちよ……？」
+ELSE
+PRINTFORMW 「あたし、水泳ばっかりやってきたから……身体のこと、無頓着すぎたっちね……。でも、心は転校生くんが初めてだっちよ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おや……？　血が出ないっちね。そういえば激しく泳いでるとき、股にチクッと痛みが走ったことあったような……」
+ELSEIF A == 1
+PRINTFORMW 「あたし、スポーツやってたから自然に破れちゃってたっちかね……。うひゃ、全然気づかなかったっち」
+ELSE
+PRINTFORMW 「膜はなくても、こういうことするのは転校生くんが初めてだっちよ？　……って、なんか恥ずかしいっちね」
+ENDIF
+ENDIF
+RETURN 0
+@TRAIN_MESSAGE_UNAWARE_VIRGIN_71
+RETURN 0
+;--- 発覚の地の文（台詞ではなく描写文） ---
+; ◆書き方: 本人の様子を三人称で。瞳の揺れ、体の震え、言葉を失う過程を描写する。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORML 
+ELSEIF A == 1
+PRINTFORML 
+ELSE
+PRINTFORML 
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORML 
+ELSEIF A == 1
+PRINTFORML 
+ELSE
+PRINTFORML 
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORML 
+ELSEIF A == 1
+PRINTFORML 
+ELSE
+PRINTFORML 
+ENDIF
+ENDIF
+RETURN 0
+
+;=========================================================
+; 第10部 調合（COM310）
+; 呼び出し: COMF310 の調合結果処理（TRYCCALLFORM COM310_K{NO:TARGET}）。
+; 成否フラグ: 失敗作ができたときのみ TFLAG:18 == -1。それ以外は成功。
+; 注意: キャラ別を実装すると、結果別（アイテム別）の汎用地の文
+;       COM310_{結果番号} は出なくなり、全結果をこの関数が引き受ける。
+;       調合開始時の地の文は対象外（TRAIN_MESSAGE_B 側）。
+;       結果の内訳が要る場合は TFLAG:17（符号: +=使用 / -=売却、絶対値=結果番号）で判定できる。
+;=========================================================
+@COM310_K71
+; 散策
+IF TFLAG:18 >= 0	; 【成功（失敗ではない）】
+IF TALENT:153 || TALENT:85	; 【恋人】/【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「転校生くんと二人でお散歩、すっごく楽しいっちね♪　ほら、腕組んで歩いてもいいっちか？」
+ELSEIF A == 1
+PRINTFORMW 「風が気持ちいいっちね～。のんびり歩いてると、転校生くんとどこまでも行けちゃいそうだっち♪」
+ELSE
+PRINTFORMW 「ふふっ、校内を二人で歩いてると、みんなが羨ましそうに見てくるっちね。ちょっと誇らしいっち♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「のんびり散策するのもいい気分転換っちね！　おや、あそこに咲いてる花、水色で綺麗だっち♪」
+ELSEIF A == 1
+PRINTFORMW 「転校生くんと歩いてると、普段見慣れた校舎もなんだか新鮮に見えてくるっちね～」
+ELSE
+PRINTFORMW 「ふふん、いい散歩コース見つけたっち！　今度しゃっちんたちにも教えてあげようっちかね」
+ENDIF
+ENDIF
+ELSE	; TFLAG:18 == -1 【失敗】
+IF TALENT:153 || TALENT:85	; 【恋人】/【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あれれ、急に雨が降ってきちゃったっち……！　転校生くん、雨宿りするっち！　こっちこっち！」
+ELSEIF A == 1
+PRINTFORMW 「うわっ、段差につまずいちゃったっち……！　転校生くん、支えてくれてありがとっちね、恥ずかしい～」
+ELSE
+PRINTFORMW 「目的地、通り過ぎちゃったっちかね……？　あはは、転校生くんとのおしゃべりに夢中になりすぎたっち♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おっとっと、工事中で行き止まりっちか～。うーん、こっちのルートは失敗だったっちね」
+ELSEIF A == 1
+PRINTFORMW 「うひゃ、強い風で砂埃が目に入っちゃったっち……！　転校生くん、ちょっとふーってしてほしいっち」
+ELSE
+PRINTFORMW 「うーん、歩き回ったらちょっと喉が渇いちゃったっちね。転校生くん、自販機でジュースおごって～？」
+ENDIF
+ENDIF
+ENDIF
+RETURN 0
+@SELF_KOJO_ADD_K71
+; （2026-10-29変更）: 旧 SELF_KOJO_K には組み込まない。
+; 各キャラの独立ファイル CHAR_NN_名前_新設.ERB の @SELF_KOJO_ADD_K{n} に
+; この部分を一式置き、EVENT_K の @SELF_KOJO が対象IDを振り分けて呼ぶ。
+
+;--- イベント: 朝キス (TFLAG:13 == 19) ---
+; ※ 状況: 朝起きた彼女からのキス。
+IF TFLAG:13 == 19
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……ちゅっ……♪ おはよ、転校生くん。朝一番のキス、プレゼントだっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、まだ眠そうっちね？ キスで起こしてあげたんだから、シャキッとしてっちよ♪」
+		ELSE
+			PRINTFORMW 「ん……ちゅ……っ。えへへ、転校生くんの寝顔、可愛くて我慢できなかったっち♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち、転校生くん！ えへへ、朝からキスなんてちょっと照れちゃうっちね♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ん、ちゅっ……♪ ふふ、これで今日も一日、お互い頑張れるっちね！」
+		ELSE
+			PRINTFORMW 「朝の挨拶代わりのキスだっち♪ 転校生くん、顔赤くなってるっちよ～？」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「んむ……っ、ちゅ……♪ 朝からこんなに熱いキスされたら、うち、溶けちゃいそうだっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、もっと深くしてほしいっちか？ 朝練サボってイチャイチャしちゃうっち……？」
+		ELSE
+			PRINTFORMW 「んん……っ、ちゅっ……♪ 転校生くんの息、すごく甘くて頭がぽわぽわするっち……♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「わっ……！？ お、おはよっち……！ 急にキスしてくるなんて反則だっちよ……っ！」
+		ELSEIF A == 1
+			PRINTFORMW 「ん……っ！ もー、朝から何するっちか……！ 顔が熱くなっちゃったっちよ……」
+		ELSE
+			PRINTFORMW 「お、おはよう……っち。朝の挨拶にしては、ちょっと刺激が強すぎるっちよ……！」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝フェラ（騎乗） (TFLAG:13 == 3) ---
+IF TFLAG:13 == 3
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……っ、おはよっち、転校生くん♪ 朝から元気な君のお世話、うちがしてあげるっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、転校生くんの寝起きの顔、すっごく可愛いっちよ……ん、じっとしててっちね♪」
+		ELSE
+			PRINTFORMW 「朝一番からこんなに愛し合えるなんて……うち、本当に幸せ者だっち……♪」
+		ENDIF
+	ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち、転校生くん！ えへへ、朝からいたずらしたくなっちゃったんだっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「んむ……っ。ふふ、転校生くんが気持ちよさそうにしてくれると、うちも嬉しいっちよ♪」
+		ELSE
+			PRINTFORMW 「朝練前のいいウォーミングアップだっちね♪ 転校生くん、力抜いててっち♪」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「んん……っ♪ 朝からこんなに硬くして……転校生くん、我慢できないっちか……？♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、口の中いっぱいにしてあげるっちね……♪ んく、じゅる……っ♪」
+		ELSE
+			PRINTFORMW 「あは……っ、すっごくいい味だっち♪ 朝からたっぷりごちそうさまだっちね……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝フェラ（通常） (TFLAG:13 == 87) ---
+IF TFLAG:13 == 87
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「んちゅ……っ。おはよっち、転校生くん。うちの奉仕で気持ちよく目覚めてっちね♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、朝から君を独り占めできるの、最高の時間だっちよ……んむ……っ♪」
+		ELSE
+			PRINTFORMW 「ほら、もっと腰浮かせていいっちよ？ うちが手取り足取り可愛がってあげるっち♪」
+		ENDIF
+	ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち！ 朝からこんなことするの、ちょっとドキドキしちゃうっちね……んっ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふ、転校生くんの息が荒くなっていくの、すぐわかるっちよ♪」
+		ELSE
+			PRINTFORMW 「朝の特別サービスだっち！ 転校生くん、気持ちいいっちか……？」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「んく……っ、じゅ……♪ 朝からこんなに熱いなんて、たまんないっちねぇ……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、もっと激しく吸い上げちゃうっちよ？ 全部うちに出してっち……♪」
+		ELSE
+			PRINTFORMW 「んむ……っ！ 朝から転校生くんのエキス、いっぱい味わわせてっちね……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝パイズリ (TFLAG:13 == 8) ---
+IF TFLAG:13 == 8
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち、転校生くん♪ うちの胸、筋肉質だけど……ぎゅーって挟んであげるっちね♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、胸に顔埋めて甘える転校生くん、すっごく愛おしいっち……よしよしだっち♪」
+		ELSE
+			PRINTFORMW 「んっ……擦れると、うちまでじんじんしてきちゃうっち……転校生くん、あったかいっちね♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち！ うちの胸で挟んでほしいっち？ えへへ、任せてっちよ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「んしょ……っ、ちゃんと挟めてるっちか？ 転校生くんが喜んでくれるなら嬉しいっち！」
+		ELSE
+			PRINTFORMW 「ふふっ、朝からスキンシップ全開だっちね！ 転校生くん、照れてるっち～？」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あは……っ、胸の谷間にすっぽり収まっちゃったっちね♪ ほら、動かしちゃうっちよ……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「んん……っ！ 擦れ合うたびに先っぽが尖って……うちもすっごく感じちゃうっち……♪」
+		ELSE
+			PRINTFORMW 「ふふっ、うちの胸で朝からイッちゃいそうっちか？ いいよ、たっぷり挟んであげるっち……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝セックス (TFLAG:13 == 9) ---
+IF TFLAG:13 == 9
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「んぁっ……♪ おはよ、転校生くん……朝の光の中で繋がれるの、すごく幸せだっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、朝から激しいんだから……っ。でも、うちも転校生くんを感じられて嬉しいっちよ……♪」
+		ELSE
+			PRINTFORMW 「んっ……ちゅ……っ。大好きだっちよ、転校生くん……今日も一日、ずっと一緒だっちね♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あはっ……朝からそんなに求められちゃうと、遅刻しちゃいそうだっち……んっ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふ、転校生くんの温もり、体いっぱいに染み込んでくるっち……あったかいっちね♪」
+		ELSE
+			PRINTFORMW 「んんっ……！ 転校生くん、朝から元気いっぱいすぎだっちよ～……でも、好きだっち♪」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あんっ……♪ 朝からこんなに奥まで突かれちゃうなんて……たまんないっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、目覚めの運動には刺激的すぎるっち……もっと、いっぱい突いてっち……♪」
+		ELSE
+			PRINTFORMW 「んぎゅっ……！ 朝から頭が真っ白になっちゃうっち……転校生くん、すごすぎだっち……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝セックス（主導） (TFLAG:13 == 103) ---
+IF TFLAG:13 == 103
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ふふっ、今日はお姉さんなうちからリードしてあげるっち♪ 転校生くん、力抜いててっちね……んっ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ほら、うちの腰の動き……気持ちいいっちか？ 転校生くんのこと、いっぱい満たしてあげるっちよ♪」
+		ELSE
+			PRINTFORMW 「んあぁっ……♪ 繋がったままぎゅーってするの、最高にあったかいっちね……♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「えへへ、朝からうちが上に乗っちゃったっち♪ 転校生くん、驚いたっちか？」
+		ELSEIF A == 1
+			PRINTFORMW 「んしょ……っ、手取り足取り教えてあげるっちから、じっとしててっちね♪」
+		ELSE
+			PRINTFORMW 「ふふん、水泳部部長のスタミナ、舐めちゃダメだっちよ～？ ほら、動かすっちね♪」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あはぁ……っ♪ 転校生くんの上で腰振るの、すっごく気持ちいいっち……止まんないっちよ……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「んっ、ふふ……♪ うちが全部搾り取ってあげるっちから、ベッドに縛り付けられててっちね……♪」
+		ELSE
+			PRINTFORMW 「あんっ、あんっ……♪ 朝からこんなに乱れちゃうなんて、転校生くんのせいだっちよ……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝手コキ (TFLAG:13 == 10) ---
+IF TFLAG:13 == 10
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち、転校生くん♪ 朝のむずむず、うちの手で綺麗にスッキリさせてあげるっちね♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、うちの手の中でどんどん熱くなっていくっち……可愛いっちねぇ♪」
+		ELSE
+			PRINTFORMW 「ん、ビクッとしたっち？ えへへ、気持ちいいところ、ちゃんと分かってるっちよ♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち！ 朝からこんなに硬くして……うちの手で優しく扱いてあげるっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふ、転校生くんのここ、すっかりうちの手に馴染んじゃってるっちね！」
+		ELSE
+			PRINTFORMW 「朝の手入れだっち♪ 転校生くん、気持ちよかったら声出していいっちよ？」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あは……っ、すっごく硬いっち♪ ほら、先っぽから蜜がいっぱい溢れてきちゃってるっちよ……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、このスピードはどうっちか？ 朝からドピュッて飛ばしちゃっていいっちよ……♪」
+		ELSE
+			PRINTFORMW 「んっ、びくびく跳ねて……可愛いっちねぇ♪ 手加減なしでイカせてあげるっち……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝手コキ（主導） (TFLAG:13 == 86) ---
+IF TFLAG:13 == 86
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ほーら、朝だっちよ！ 寝ぼけてる転校生くんを、うちの手で無理やり起こしちゃうっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、うちの手に逆らおうったって無駄だっちよ♪ ほら、素直に気持ちよくなってっちね♪」
+		ELSE
+			PRINTFORMW 「ん、可愛い声が出たっち♪ 転校生くんのお世話をするの、うちの毎朝の日課だっちよ♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「えへへ、手取り足取りリードしてあげるっち！ 転校生くん、降参っちか～？」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふん、姉御肌なうちのテクニック、たっぷり味わってっちね♪」
+		ELSE
+			PRINTFORMW 「朝から元気な証拠だっち！ ほらほら、我慢しないでスッキリしちゃってっちよ！」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あは……っ、握り締めてシゴくたびにピクピクしちゃって……すっごく素直だっちねぇ……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、逃がさないっちよ？ うちの手の中で、朝一番の濃いのを出し切ってっち……♪」
+		ELSE
+			PRINTFORMW 「んっ、もう限界っちか？ いいよ、うちの手に思いっきりぶちまけてっち……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝主導1 (TFLAG:13 == 88) ---
+IF TFLAG:13 == 88
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち、転校生くん♪ ほら、ベッドの上でゴロゴロしてないで、うちと抱き合うっち！」
+		ELSEIF A == 1
+			PRINTFORMW 「えへへ、上に乗っかっちゃったっち♪ 転校生くんの温もり、朝一番にチャージ完了だっちね！」
+		ELSE
+			PRINTFORMW 「ふふっ、転校生くんが起きてくるのをずっと待ってたんだっちよ。ぎゅーってしてっち♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよーっち！ 朝からスキンシップ、いっぱいいくっちよー！」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふん、起きないとお布団剥ぎ取っちゃうっちよ？ ほらほら、起きた起きた！」
+		ELSE
+			PRINTFORMW 「えへへ、転校生くんの隣、すっごく居心地いいっちね♪ もうちょっとだけこうしてようっち！」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あは……っ、朝から転校生くんの匂いに包まれて、体がうずうずしちゃうっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、朝一番からうちをお腹いっぱいに満たしてっちね……♪」
+		ELSE
+			PRINTFORMW 「んっ……朝からこんなに絡み合っちゃって……今日も一日、溶けちゃいそうだっち……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝主導2 (TFLAG:13 == 89) ---
+IF TFLAG:13 == 89
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……ちゅっ。おはよ、転校生くん♪ うちの腕から逃げられると思わないでっちね♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、転校生くんをぎゅーって抱きしめながら迎える朝、最高に幸せだっちよ♪」
+		ELSE
+			PRINTFORMW 「ほら、うちの胸に顔埋めていいっちよ？ 転校生くんの甘えん坊なところ、大好きだっち♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち！ 転校生くん、寝癖ついてるっちよ～？ ふふ、直してあげるっち！」
+		ELSEIF A == 1
+			PRINTFORMW 「えへへ、朝からイチャイチャするの、日課になってきちゃったっちね♪」
+		ELSE
+			PRINTFORMW 「ふふん、お姉さんなうちがしっかり起こしてあげたっち！ 感謝してっちね♪」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「んむ……っ♪ 朝からこんなに熱くなっちゃって、転校生くんもすけべさんだっちねぇ……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、朝練サボって、ずっとこうして抱き合っていたいっち……♪」
+		ELSE
+			PRINTFORMW 「あは……っ、体が擦れ合うだけでビクビクしちゃうっち……たまんないっちね……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝添い寝 (TFLAG:13 == 83) ---
+IF TFLAG:13 == 83
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……すぅ……転校生くん……？ えへへ、あったかいっち……もうちょっとだけこのままでいようっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふぁ～……っ。転校生くんの腕枕、すっごく心地いいっち……二度寝しちゃいそうだっちね……」
+		ELSE
+			PRINTFORMW 「おはよう、転校生くん♪ ぎゅーってしながら迎える朝、一番のお気に入りだっちよ……♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「んぅ……おはよっち。転校生くんが隣にいると、布団から出られなくなっちゃうっちね……」
+		ELSEIF A == 1
+			PRINTFORMW 「えへへ、一緒にゴロゴロするの幸せだっち♪ あと5分だけ、添い寝してっち？」
+		ELSE
+			PRINTFORMW 「ふふっ、転校生くんの寝顔、ずっと見てても飽きないっちよ～♪」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……っ♪ 布団の中で肌が触れ合って……朝からムラムラしてきちゃうっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、添い寝だけで済むと思ってるっちか？ ほら、足絡めちゃうっちよ……♪」
+		ELSE
+			PRINTFORMW 「あは……っ、転校生くんの体温、熱くて気持ちいいっち……もっと密着してっち……♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……ふわぁ……。あれ、転校生くん……！？ な、なんで一緒に寝てるっちか……っ！？」
+		ELSEIF A == 1
+			PRINTFORMW 「うぅ……あったかくてつい二度寝しちゃったっち……。は、早く起きなきゃだっち！」
+		ELSE
+			PRINTFORMW 「お、おはよっち……。ちょっと距離近すぎないっちか……？ 照れちゃうっちよ……」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝起こし (TFLAG:13 == 84) ---
+IF TFLAG:13 == 84
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ほらほら、転校生くん！ 朝だっちよー！ 起きないとキスで窒息させちゃうっちよ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「おーきーてーっち♪ ふふ、可愛い寝顔だけど、そろそろ時間だっちよ！」
+		ELSE
+			PRINTFORMW 「ん、目覚めたっちね？ おはよ、転校生くん♪ 今日も大好きな君のために朝ご飯作ったっちよ！」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち、転校生くん！ さぁさぁ、シャキッと起きて顔洗ってくるっち！」
+		ELSEIF A == 1
+			PRINTFORMW 「起きないとくすぐっちゃうっちよ～？ こちょこちょこちょ～！ あはは、起きた起きた！」
+		ELSE
+			PRINTFORMW 「ふふっ、水泳部仕込みのモーニングコールだっち！ 今日も元気いっぱいスタートするっちよ♪」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ふふっ、朝からこんな格好で起こしに来ちゃったっち♪ 転校生くん、目が冴えたっちか……？♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ほら、早く起きないと……うちがベッドに潜り込んでイタズラしちゃうっちよ……♪」
+		ELSE
+			PRINTFORMW 「あは……っ、起きた途端にそんな目で見て……朝から元気いっぱいだっちねぇ♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ほら、転校生くん！ いつまで寝てるっちか！ 遅刻しちゃうっちよ！」
+		ELSEIF A == 1
+			PRINTFORMW 「朝だっちよー！ 布団剥ぎ取っちゃうからね！ ほら、一、二、の、三！」
+		ELSE
+			PRINTFORMW 「おはよっち！ 朝練行かないにしても、朝ご飯はちゃんと食べるっちよ！」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝挨拶 (TFLAG:13 == 85) ---
+IF TFLAG:13 == 85
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち、転校生くん♪ 今日も隣で君に挨拶できて、胸がいっぱいだっち……！」
+		ELSEIF A == 1
+			PRINTFORMW 「おはよう、転校生くん！ 今日も一日、うちの最高の笑顔を君にあげるっちね♪」
+		ELSE
+			PRINTFORMW 「ん、おはよっち♪ 今日も二人で、素敵な一日にしようっちね！」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち、転校生くん！ 今日もいい天気だっちね！ 元気にいこうっち！」
+		ELSEIF A == 1
+			PRINTFORMW 「おはよう、転校生くん♪ 朝から君の顔が見られて、うち、すっごく嬉しいっちよ！」
+		ELSE
+			PRINTFORMW 「おはよーっち！ 昨日はよく眠れたっちか？ 今日も部活に授業に、張り切っていこうっちね！」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おす！ おはよっち、転校生くん！ 今日も一日、元気いっぱいいくっちよ！」
+		ELSEIF A == 1
+			PRINTFORMW 「おはよーっち！ 朝の空気って清々しくて気持ちいいっちね！」
+		ELSE
+			PRINTFORMW 「おはよう、転校生くん！ さぁ、今日も張り切っていこうっち！」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝抱きつき (TFLAG:13 == 90) ---
+IF TFLAG:13 == 90
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「わっ、と！ えへへ、朝一番のハグだっち♪ 転校生くん、ぎゅーってしてっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、転校生くんを充電中だっちよ♪ あったかくて、離したくなくなっちゃうっち……♪」
+		ELSE
+			PRINTFORMW 「ん……抱きついたときの転校生くんの匂い、すっごく落ち着くっち……大好きだっちよ♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「えへへ、朝から抱きついちゃったっち！ 転校生くん、受け止めてくれてありがとっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ぎゅーっ！ ふふ、朝のスキンシップだっち！ 転校生くん、今日もよろしくっちね！」
+		ELSE
+			PRINTFORMW 「んしょ……っ。こうして抱き合ってると、今日も一日頑張れる気がするっち♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おっとっと！ 転校生くん、おはようっち！ 朝から元気いっぱいだっちね！」
+		ELSEIF A == 1
+			PRINTFORMW 「わっ、急にどうしたっちか！？ でも……まぁ、朝の挨拶なら歓迎だっちよ♪」
+		ELSE
+			PRINTFORMW 「えへへ、力強いハグだっちね！ 水泳部仕込みのパワーで抱き締め返しちゃうっちよ？」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝甘え (TFLAG:13 == 91) ---
+IF TFLAG:13 == 91
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ねぇねぇ、転校生くん……もうちょっとだけ頭撫でてっち……。えへへ、気持ちいいっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「たまにはうちだって甘えたいっちよ？ ほら、転校生くんの胸、貸してっち♪」
+		ELSE
+			PRINTFORMW 「ふふっ、転校生くんにぎゅーってされてると、なんだか甘えん坊になっちゃうっちね……♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「えへへ……転校生くん、おはよっち。ちょっとだけ甘えてもいいっちか……？」
+		ELSEIF A == 1
+			PRINTFORMW 「ん……転校生くんの手、大きくてあったかいっちね。すっごく落ち着くっち♪」
+		ELSE
+			PRINTFORMW 「ふふっ、お姉さんぶってるけど、転校生くんの前では素直になっちゃうっちよ♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……ちょっとだけ肩貸してっち。朝練でちょっと疲れちゃったかもだっち……」
+		ELSEIF A == 1
+			PRINTFORMW 「ふぁ～……転校生くんの隣って、なんだかすごく落ち着くっちねぇ」
+		ELSE
+			PRINTFORMW 「えへへ、たまには頼らせてっちよ？ 転校生くんなら安心だっち♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝見つめ (TFLAG:13 == 92) ---
+IF TFLAG:13 == 92
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「転校生くんの目、すごく優しくて……ずっと見ていたくなっちゃうっちね……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、見つめ合ってると、胸の奥がきゅーってなるっち……愛してるっちよ♪」
+		ELSE
+			PRINTFORMW 「ん？ うちの顔に何かついてるっちか？ ……も、もう、そんなに愛おしそうに見つめないでっちよ……照れるっち……」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「なーにじっと見つめてるっちか？ ……も、もう、そんなに見られたら照れちゃうっちよ！」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、見つめ合いっこっちか？ 負けないっちよ～……って、やっぱり恥ずかしいっち……！」
+		ELSE
+			PRINTFORMW 「えへへ、転校生くんの瞳にうちが映ってるっちね♪ なんだか嬉しいっち！」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん？ なにじっと見てるっちか？ 寝癖でもついてるっち？」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふん、見つめ合ってどうしたっちか～？ うちの顔に見惚れちゃったっち？」
+		ELSE
+			PRINTFORMW 「あはは、そんなに見つめられると落ち着かないっちよ！ ほら、朝ご飯食べるっち！」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝会話 (TFLAG:13 == 93) ---
+IF TFLAG:13 == 93
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「今日の放課後、プール見に来てっちね！ 転校生くんにカッコいいとこ見せたいっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「朝ご飯、何がいいっちか？ うち、転校生くんの好きなものなら腕によりをかけて作るっちよ！」
+		ELSE
+			PRINTFORMW 「今日も一日、ずっと一緒だっちね！ 転校生くんがいてくれるだけで、うち、無敵だっち♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「今日の予定はどうなってるっちか？ 放課後、一緒に帰ろうっちね♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、朝から転校生くんとおしゃべりできるの、すっごく楽しいっちよ！」
+		ELSE
+			PRINTFORMW 「今日も一日、お互い頑張ろうっちね！ 転校生くんが応援してくれたら百人力だっち♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「今日の授業、小テストあるっちよ！ 転校生くん、ちゃんと勉強してきたっちか？」
+		ELSEIF A == 1
+			PRINTFORMW 「朝のランニング、すっごく気持ちよかったっちよ！ 転校生くんも今度一緒に走るっち？」
+		ELSE
+			PRINTFORMW 「さぁ、今日も元気に学校行くっちよ！ 遅刻しないように急ぐっち！」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝主導3 (TFLAG:13 == 105) ---
+IF TFLAG:13 == 105
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ふふっ、朝から転校生くんに甘えられちゃうと、お姉さんなうちもイチコロだっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ほらほら、うちの膝枕でまったりしていいっちよ♪ 頭、優しく撫でてあげるっちね♪」
+		ELSE
+			PRINTFORMW 「えへへ、転校生くんのお世話をするの、うちの一番の幸せなんだっちよ♪」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち！ ほら、ネクタイ曲がってるっちよ？ うちが直してあげるっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふん、しっかり者のお姉さんにお任せあれだっち！ 転校生くん、頼っていいっちよ♪」
+		ELSE
+			PRINTFORMW 「朝から仲良し全開だっちね！ 転校生くん、今日も一日よろしくっち♪」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あは……っ、朝からこんなに密着されたら、うちのほうが火照ってきちゃうっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、朝からたっぷりと可愛がってあげるっちね……覚悟してっち……♪」
+		ELSE
+			PRINTFORMW 「んっ……朝一番のスキンシップ、すっごく濃厚で癖になっちゃうっち……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝主導4 (TFLAG:13 == 106) ---
+IF TFLAG:13 == 106
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……ちゅっ♪ おはよっち、転校生くん。朝から君に抱きしめられて、最高に幸せだっちよ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、力強いハグだっちね！ 転校生くんの男らしさ、朝から感じられてドキドキするっち……♪」
+		ELSE
+			PRINTFORMW 「大好きな転校生くん……今日もいっぱい愛してっちね♪ うちもいっぱい愛してあげるっち！」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち！ 転校生くんに抱きしめられるの、すっごく安心するっちよ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「えへへ、朝からイチャイチャしすぎっちか？ でも、やめられないっちね♪」
+		ELSE
+			PRINTFORMW 「ふふっ、転校生くんの腕の中、特等席だっち！ ずっとこうしていたいっちね！」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あんっ……♪ 朝からそんなに強く抱きしめられたら、奥がキュンってなっちゃうっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、そのままベッドに押し倒してくれてもいいっちよ……？♪」
+		ELSE
+			PRINTFORMW 「あは……っ、熱い息がかかって……朝からたまんないっち……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 朝主導5 (TFLAG:13 == 107) ---
+IF TFLAG:13 == 107
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち、転校生くん！ さぁ、今日も一緒に元気に飛び込むっちよー！」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、朝から二人の笑顔がいっぱいで、今日も最高の一日になりそうだっちね♪」
+		ELSE
+			PRINTFORMW 「大好きな転校生くん、今日もよろしくっち！ うちが全力で支えてあげるっちからね！」
+		ENDIF
+	ELSEIF TALENT:153	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おはよっち！ 転校生くん、今日も元気いっぱい笑顔でいこうっちね！」
+		ELSEIF A == 1
+			PRINTFORMW 「えへへ、朝から手繋いで登校しようっち♪ 恋人同士なんだから堂々とね！」
+		ELSE
+			PRINTFORMW 「ふふっ、転校生くんと一緒なら、どんなことでも楽しく乗り越えられるっちよ♪」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ふふっ、朝からこんなにイチャイチャしちゃって……夜まで待ちきれなくなっちゃうっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「あは……っ、今日も一日中、頭の中が転校生くんでいっぱいになりそうだっち……♪」
+		ELSE
+			PRINTFORMW 「んっ、放課後になったら……またいっぱい可愛がってっちね……♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+; ※ 状況: 体力の最大値が上がった（よく動き回る子の成長）。体が軽くなる・タフになり運動への喜び。
+IF TFLAG:13 == 28
+	IF TALENT:153 || TALENT:85	; 【恋人】 / 【恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ふふっ、水泳部仕込みの体力がさらにパワーアップしたっち！ これなら転校生くんをいくらでも抱っこして泳げるっちよ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「なんだか体がすごく軽くなった気がするっち！ 転校生くんが毎日しっかり見ててくれるおかげだっちね♪」
+		ELSE
+			PRINTFORMW 「えへへ、スタミナには自信があったけど、もっと鍛えられちゃったっち！ 転校生くんに置いてかれないように頑張るっちよ♪」
+		ENDIF
+	ELSE
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「おっ、なんだか前より体が動くようになったっち！ 基礎体力が上がった証拠だっちね！」
+		ELSEIF A == 1
+			PRINTFORMW 「うん、いい調子だっち！ これなら今日の部活のメニューも軽くこなせそうだっちよ」
+		ELSE
+			PRINTFORMW 「体力がつくと、毎日が一段と気持ちいいっちね！ もっと泳ぎ込みたくなってきたっち！」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- イベント: 気力の成長 (TFLAG:13 == 29) ---
+; ※ EVENT_GROWTH: 気力の最大値上昇時の反応。
+; ※ 状況: 気力の最大値が上がった。精神的な充実・主人公への手応え。
+IF TFLAG:13 == 29
+	IF TALENT:153 || TALENT:85	; 【恋人】 / 【恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「転校生くんと一緒にいると、不思議と元気が底から湧いてくるっち……！ 心がすっごく強くなったみたいだっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「へへっ、どんなにつらいことがあっても、転校生くんが隣にいてくれたら平気だっちよ！ 気合十分だっち！」
+		ELSE
+			PRINTFORMW 「なんだか気持ちに余裕ができたっちね。転校生くんのことをもっと優しく受け止めてあげられる気がするっち♪」
+		ENDIF
+	ELSE
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「よしっ、集中力が増してきたっち！ これなら大事なレースの前でも落ち着いて挑めそうだっち」
+		ELSEIF A == 1
+			PRINTFORMW 「精神的にも一皮むけた感じだっちね！ 転校生くん、うちのこと結構鍛えてくれるじゃないっちか♪」
+		ELSE
+			PRINTFORMW 「ふぅー、頭の中がすっきり晴れ渡ってるっち！ 今日も一日、元気にいくっちよ！」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- エンゲージリング渡し (TFLAG:13 == 7) ---
+; ※ 状況: プロポーズの指輪を受け取った場面。
+IF TFLAG:13 == 7
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「えっ……指輪……！？ うそ……転校生くん、これって……っ！ う、うち……すっごく嬉しいっち……！ 一生大切にするっちよ……！」
+		ELSEIF A == 1
+			PRINTFORMW 「転校生くん……っ。うちを選んでくれて、ありがとうっち……！ これからもずっと、隣で一緒に泳ぎ続けてっちね……♪」
+		ELSE
+			PRINTFORMW 「薬指にキラキラ光って……なんだか夢みたいだっち……。えへへ、うち、世界一幸せなお嫁さんになっちゃうっちね……！」
+		ENDIF
+	ELSEIF TALENT:76	; 【淫乱】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あは……指輪くれちゃうんだっち？ 転校生くんの証をつけられたみたいで……すっごくゾクゾクしちゃうっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「綺麗……っ。こんな素敵な指輪もらったら、うち、もっと転校生くんに尽くしたくなっちゃうっちよ……♪」
+		ELSE
+			PRINTFORMW 「ふふっ、指輪のお礼に……今夜はうちがいっぱい可愛がってあげるっちね……♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「えっ……指輪！？ 転校生くん、こんな高価なもの……うちがもらっちゃっていいっちか……！？ ど、どうしよう……っ」
+		ELSEIF A == 1
+			PRINTFORMW 「わ、指のサイズぴったりだっち……。転校生くん、いつの間に測ってたっちか……？ 照れちゃうっちよ……」
+		ELSE
+			PRINTFORMW 「う、うち……こういうの慣れてないからドキドキするっち……。でも……ありがとうっち、大切にするっちね」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- 助手可能になる瞬間 (TFLAG:13 == 31) ---
+; ※ 状況: 信頼・従順が深まり助手を務められるようになった瞬間。
+IF TFLAG:13 == 31
+	IF TALENT:153 || TALENT:85	; 【恋人】 / 【恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「えへへ、これからは転校生くんの助手としてお手伝いできるっちね！ 姉御肌のうちに何でも任せてっちよ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「転校生くんのサポートならお手の物だっち！ 二人で息を合わせて、最高のパートナーになろうっちね♪」
+		ELSE
+			PRINTFORMW 「頼りにしてくれて嬉しいっち！ 転校生くんが困ったときは、うちが全力で引っ張ってあげるっちからね！」
+		ENDIF
+	ELSE
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「よし、うちも助手として手伝えるようになったっちね！ 部活で培った仕切り力を見せてあげるっち！」
+		ELSEIF A == 1
+			PRINTFORMW 「転校生くんのお手伝いっちか？ いいよ、うちで力になれることなら何でも言ってっち！」
+		ELSE
+			PRINTFORMW 「ふふん、任せといてっち！ 水泳部の部長として、しっかりサポートしてみせるっちよ！」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- おもらし (TFLAG:13 == 49) ---
+; ※ 状況: 失禁・恥辱。
+IF TFLAG:13 == 49
+	IF TALENT:153 || TALENT:85	; 【恋人】 / 【恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「うぅ……っ、ごめんなさいっち……！ 我慢できなかったっち……見ないで、恥ずかしくて消えちゃいたいっちよ……！」
+		ELSEIF A == 1
+			PRINTFORMW 「あぅぅ……シーツ濡らしちゃったっち……っ。転校生くん、嫌いにならないでっち……お願いだから……っ」
+		ELSE
+			PRINTFORMW 「ひぁっ……っ、うち、こんな情けない姿……っ。転校生くん、怒らないで……っ、片付けはうちがやるっちから……！」
+		ENDIF
+	ELSE
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ひゃぁっ……！？ う、うそでしょ……っ！？ やだやだ、見ないでっちー！ 最悪だっち……！」
+		ELSEIF A == 1
+			PRINTFORMW 「うぐぅ……間に合わなかったっち……。水泳部なのに水に負けるなんて……恥ずかしすぎるっちよ……」
+		ELSE
+			PRINTFORMW 「あちゃ～……っ、やっちゃったっち……。転校生くん、頼むから誰にも言わないでっちよ……！？」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- こたつで睡眠 (TFLAG:13 == 100) ---
+; ※ 状況: こたつで寝てしまった／起こされた場面。
+IF TFLAG:13 == 100
+	IF TALENT:153 || TALENT:85	; 【恋人】 / 【恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「んん……っ……転校生くん……？ あちゃ～、こたつでぬくぬくしてたら、いつの間にか寝ちゃってたっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふぁ～……っ、おはよっち、転校生くん。こたつの中って、転校生くんの隣くらい温かくて動けなくなっちゃうっちね♪」
+		ELSE
+			PRINTFORMW 「えへへ、一緒にこたつでゴロゴロするの、すっごく落ち着くっち……。もうちょっとだけこのままでいようっち？」
+		ENDIF
+	ELSE
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「う～ん……っ、ふわぁ……。こたつって魔物だっちねぇ……すっかり油断して寝落ちしちゃったっち」
+		ELSEIF A == 1
+			PRINTFORMW 「はっ！？ い、今何時っちか！？ こたつで寝ちゃうなんて、水泳部部長としてたるんでるっち……！」
+		ELSE
+			PRINTFORMW 「ん……起こしてくれてありがとっち。こたつで寝ると体がだるくなっちゃうから、ストレッチしなきゃだっちね」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- 素質変化・目覚め系（全般の上昇） ---
+IF TFLAG:13 == 36
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あは……なんだか最近、転校生くんに触られるだけで体がぽかぽかしてきちゃうっち……もっと、触ってほしいかもっち……♪」
+	ELSEIF A == 1
+		PRINTFORMW 「んぅ……っ、胸の奥がうずうずして落ち着かないっち……。転校生くん、うちのこと……どうにかしてっち……？」
+	ELSE
+		PRINTFORMW 「ふふっ、転校生くんとイチャイチャするの、すっかり癖になっちゃったっちね……♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+IF TFLAG:13 == 77
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「転校生くんの言うことなら、なんでも素直に聞けちゃう気がするっち……。うち、すっかり転校生くんに懐いちゃったっちね♪」
+	ELSEIF A == 1
+		PRINTFORMW 「ふふっ、転校生くんに頼られると嬉しくてたまらないっちよ。これからもいっぱい甘えてくれていいっちからね♪」
+	ELSE
+		PRINTFORMW 「転校生くんについていけば間違いないって、心から思えるっち。ずっとうちを導いていってっちね♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- 昼食の運動（LUNCH_EXERCISE_1） (TFLAG:13 == 1) ---
+IF TFLAG:13 == 1
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「ご飯食べた後の運動っちね！ よーし、軽めの水泳かストレッチで体をほぐすっちよ！ 転校生くん、ついてきてっち♪」
+	ELSEIF A == 1
+		PRINTFORMW 「しっかり食べた分、体動かしてエネルギー消費するっち！ 転校生くん、準備体操から手取り足取り教えてあげるっち！」
+	ELSE
+		PRINTFORMW 「ふふっ、食後の運動は気持ちいいっちね！ 転校生くんもいい汗かいて、午後からも頑張るっちよ♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- 昼食の運動（LUNCH_EXERCISE_0） (TFLAG:13 == 2) ---
+IF TFLAG:13 == 2
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「えっ、食後すぐそんな激しいことするっちか！？ お腹痛くなっちゃうっちよ～……しょうがないなぁ、少しだけだっちよ？」
+	ELSEIF A == 1
+		PRINTFORMW 「もう～、転校生くんは元気すぎるっち！ 食べたばかりなのに……でも、断れないうちも大概だっちね♪」
+	ELSE
+		PRINTFORMW 「ふふっ、食休みする暇もくれないなんて、欲張りさんだっちねぇ。よしよし、付き合ってあげるっち♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- チェック（S系） (TFLAG:13 == 211) ---
+IF TFLAG:13 == 211
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「えへへ……転校生くんの困った顔、なんだか可愛くてからかいたくなっちゃうっち……♪ もうちょっといじめてあげようっちか？」
+	ELSEIF A == 1
+		PRINTFORMW 「ふふん、手取り足取りリードしてあげるっちよ♪ 転校生くん、うちの言う通りにできるっちか～？」
+	ELSE
+		PRINTFORMW 「あはっ、そんなに赤くなって……可愛いっちねぇ♪ お姉さんなうちが、もっとドキドキさせてあげるっち♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- チェック（M系） (TFLAG:13 == 212) ---
+IF TFLAG:13 == 212
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「ひゃぅっ……！？ そ、そんな急に強くされたら……っ。ダメなのに……なんだかゾクゾクしてきちゃったっち……」
+	ELSEIF A == 1
+		PRINTFORMW 「うぅ……転校生くんに意地悪されるの、悔しいのに……体が言うこと聞かなくなっちゃうっち……」
+	ELSE
+		PRINTFORMW 「んんっ……もっと、転校生くんに乱暴にされたら……うち、どうなっちゃうんだろっち……っ」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- 昼食の運動（添い寝） (TFLAG:13 == 215) ---
+IF TFLAG:13 == 215
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「ふぁ～……お腹いっぱいになったら眠くなっちゃったっち。転校生くん、一緒にゴロゴロ添い寝するっちよ♪」
+	ELSEIF A == 1
+		PRINTFORMW 「えへへ、転校生くんの腕枕、すっごく落ち着くっち……。ちょっとだけお昼寝タイムだっちね……すぅ……」
+	ELSE
+		PRINTFORMW 「ん……転校生くんの匂い、好きだっち……。ぎゅーってしながら、お昼休みのんびり過ごそうっち♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- 昼食の運動（散歩） (TFLAG:13 == 216) ---
+IF TFLAG:13 == 216
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「天気がいいから、腹ごなしに校内をぐるっとお散歩するっち！ 転校生くん、手繋いで歩こうっち♪」
+	ELSEIF A == 1
+		PRINTFORMW 「風が気持ちいいっちね～！ プールサイドの風もいいけど、転校生くんと歩く並木道も最高だっちよ♪」
+	ELSE
+		PRINTFORMW 「ふふっ、こうして並んで歩いてると、普通の恋人同士みたいで照れちゃうっちね……えへへ♪」
+	ENDIF
+	RETURN 0
+ENDIF
+;--- 行為のイチャイチャ (TFLAG:13 == 4) ---
+IF TFLAG:13 == 4
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ふぅ……っ、あったかいっち……。転校生くんの腕の中、ずっとこうしていたいっちよ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「えへへ、息がぴったり合って最高の時間だったっちね……大好きだっちよ、転校生くん♪」
+		ELSE
+			PRINTFORMW 「ん……頭撫でてっち……。転校生くんに甘やかされるの、一番落ち着くっち♪」
+		ENDIF
+	ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あはっ、お互い汗かいちゃったっちね。風邪ひかないように、ぎゅーって温め合うっち♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、転校生くんの胸に寄り添ってると、トクントクンって音が聞こえて安心するっち♪」
+		ELSE
+			PRINTFORMW 「楽しかったっちね！ 次も手取り足取りリードしてあげるから、覚悟してっちよ♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ふぅー、いい汗かいたっち！ まるでプールで全力で泳ぎ切ったあとの爽快感だっちね！」
+		ELSEIF A == 1
+			PRINTFORMW 「えへへ、転校生くん、お疲れさまっち！ 水分補給もしっかりするっちよ？」
+		ELSE
+			PRINTFORMW 「ちょっと休憩だっちね。転校生くんの隣、風が通って気持ちいいっち♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- セックス（挿入） (TFLAG:13 == 213) ---
+IF TFLAG:13 == 213
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「んぁっ……♪ 転校生くんとひとつになれて……心の中まで満たされていくっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、強く抱きしめてっち……。うちの全部、転校生くんだけのものなんだっちからね♪」
+		ELSE
+			PRINTFORMW 「愛してるっちよ、転校生くん……。ずっと離さないで、このまま抱いててっち……♪」
+		ENDIF
+	ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「あはっ……転校生くんの温もり、すっごく奥まで届いてるっち……あったかいっちね♪」
+		ELSEIF A == 1
+			PRINTFORMW 「んっ、ふふ……♪ 転校生くんが愛おしそうにしてくれると、うちも胸がいっぱいになるっち！」
+		ELSE
+			PRINTFORMW 「お姉さんなうちがリードするはずだったのに……転校生くんにメロメロだっちよ……♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……っ！ 転校生くん、優しくしてくれてありがとっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふ、息を合わせて……一緒にリズムに乗るっちよ♪」
+		ELSE
+			PRINTFORMW 「転校生くんの温かさ、じんわり伝わってくるっちね……」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- セックス（挿入なし） (TFLAG:13 == 214) ---
+IF TFLAG:13 == 214
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ふふっ、肌と肌を擦り合わせるだけでも、こんなに幸せになれるっちね……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ん……ちゅっ。転校生くんの優しさが全身に染み渡ってくるっちよ……大好きだっち♪」
+		ELSE
+			PRINTFORMW 「ぎゅーって抱き合いながら、愛を囁き合う時間……一番の宝物だっちね♪」
+		ENDIF
+	ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「えへへ、焦らされちゃうのも悪くないっちね♪ 転校生くん、意地悪だっち～」
+		ELSEIF A == 1
+			PRINTFORMW 「触れ合うたびにドキドキして、心臓が飛び出そうになっちゃうっちよ♪」
+		ELSE
+			PRINTFORMW 「ふふっ、お互いの温もり確かめ合って、心がぽかぽかしてくるっちね！」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……こういう触れ合いも、なんだか新鮮で照れちゃうっちね」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふ、スキンシップ大事だっちね！ 転校生くん、あったかいっちよ」
+		ELSE
+			PRINTFORMW 「えへへ、力抜いてリラックスするっち。転校生くんの手、心地いいっちね♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- 夜這い (TFLAG:13 == 5) ---
+IF TFLAG:13 == 5
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「……ん、転校生くん？ えへへ、夜這いに来てくれたっちか？ 待ってたっちよ……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、静かに布団に入ってきて……可愛いっちね。うちの腕の中においでっち♪」
+		ELSE
+			PRINTFORMW 「転校生くんに会いたくて眠れなかったんだっち……。ぎゅーって抱きしめてっちね♪」
+		ENDIF
+	ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「わっ……！？ び、びっくりしたっち……！ 転校生くん、夜更かしさんだっちねぇ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、うちの寝顔見に来たっちか？ 寂しかったなら、一緒に寝てあげるっちよ♪」
+		ELSE
+			PRINTFORMW 「もー、明日も朝練あるのに……でも、転校生くんなら大歓迎だっち♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……？ だ、誰っちか……！？ って、転校生くん！？ こんな夜更けにどうしたっち！？」
+		ELSEIF A == 1
+			PRINTFORMW 「うわっ、びっくりしたー！ 水泳部の部室かと思ったらベッドだったっち……何用っちか？」
+		ELSE
+			PRINTFORMW 「ふぁ～……眠いっちよ、転校生くん。夜更かしはお肌にも筋肉にも毒だっちよ！」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- 夜這い（主導） (TFLAG:13 == 104) ---
+IF TFLAG:13 == 104
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ふふっ、今夜はうちのほうから忍び込んじゃったっち♪ 転校生くん、驚いたっちか……？」
+		ELSEIF A == 1
+			PRINTFORMW 「転校生くんの温もりが恋しくて、我慢できなくなっちゃったっち……朝まで離さないでっちね♪」
+		ELSE
+			PRINTFORMW 「静かにね……？ 大好きな君を、うちがいっぱい独り占めしに来たんだっちよ♪」
+		ENDIF
+	ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「えへへ、夜這い返しだっち！ 転校生くんのベッド、お邪魔しちゃうっちよ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふん、姉御肌なうちが添い寝してあげるっち！ 転校生くん、喜んでっちね♪」
+		ELSE
+			PRINTFORMW 「寒かったから潜り込んじゃったっち！ 転校生くん、あっためてっち♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「よっ、転校生くん！ ちょっと眠れなくて遊びに来ちゃったっち！」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、起きてるっちか？ 明日の作戦会議でもしようっちよ！」
+		ELSE
+			PRINTFORMW 「お邪魔するっち！ 一緒に夜風でも浴びないっちか？」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- C敏感の獲得 (TFLAG:13 == 217) ---
+IF TFLAG:13 == 217
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「ひゃぅっ……！？ な、なんだかそこ、前よりすっごく敏感になってる気がするっち……！」
+	ELSEIF A == 1
+		PRINTFORMW 「んんっ……！ 転校生くんに優しく触られるだけで、電気が走ったみたいになっちゃうっち……♪」
+	ELSE
+		PRINTFORMW 「あぅ……っ、水着の上からでも擦れるとドキッとしちゃうっち……転校生くんのせいだっちよ……っ」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- V敏感の獲得 (TFLAG:13 == 218) ---
+IF TFLAG:13 == 218
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あんっ……！ お腹の奥がきゅんきゅんして……体が熱くてたまらなくなっちゃうっち……♪」
+	ELSEIF A == 1
+		PRINTFORMW 「うぅ……転校生くんを受け入れるたびに、頭が真っ白になっちゃうっちよ……っ」
+	ELSE
+		PRINTFORMW 「ふふっ、奥のほうまでうちの全部が開発されちゃったみたいだっち……責任取ってっちね♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- B敏感の獲得 (TFLAG:13 == 220) ---
+IF TFLAG:13 == 220
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「ひゃんっ……！？ 胸、触らないで……っ、息が止まりそうになっちゃうっち……！」
+	ELSEIF A == 1
+		PRINTFORMW 「んくっ……筋肉質だからあんまり感じないはずなのに……先っぽがツンって尖っちゃうっちよ……っ」
+	ELSE
+		PRINTFORMW 「あは……っ、胸を撫でられるだけでゾクゾクするなんて……うち、どうしちゃったんだろっち……♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- [濡れやすい]獲得 (TFLAG:13 == 224) ---
+IF TFLAG:13 == 224
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あちゃ～……っ、転校生くんに見つめられただけで、もう体がトロトロになっちゃってるっち……恥ずかしいっちよ……」
+	ELSEIF A == 1
+		PRINTFORMW 「うぅ……水泳部だから水には慣れてるけど、こんなに溢れちゃうなんて……っ、恥ずかしすぎるっち……！」
+	ELSE
+		PRINTFORMW 「ふふっ、転校生くんに触られる準備、体が勝手に整っちゃうみたいだっち……♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- [淫乱]獲得 (TFLAG:13 == 225) ---
+IF TFLAG:13 == 225
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「あはぁ……っ♪ 転校生くんと気持ちいいことするの、もう我慢できなくなっちゃったっち……もっと、いっぱい頂戴っち……♪」
+	ELSEIF A == 1
+		PRINTFORMW 「ふふっ、うちの体……すっかり転校生くんに開発され尽くしちゃったっちね……責任、取ってよね……♪」
+	ELSE
+		PRINTFORMW 「んっ、いつでも君を求めて体が疼いちゃうっち……転校生くん、全部うちを奪ってっち……♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- [サド]獲得 (TFLAG:13 == 222) ---
+IF TFLAG:13 == 222
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「ふふん……転校生くんの困った顔、なんだかたまらなくゾクゾクしちゃうっち……♪ もっといじめてあげようっちか？」
+	ELSEIF A == 1
+		PRINTFORMW 「お姉さんなうちに手取り足取り調教されたいっちか～？ 逃げようなんて思わないでっちね♪」
+		ELSE
+			PRINTFORMW 「あはっ、可愛い声出しちゃって……♪ 転校生くんをうち色に染め上げるの、癖になっちゃいそうだっち♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- 主人[マゾ]獲得（彼女の反応） (TFLAG:13 == 223) ---
+IF TFLAG:13 == 223
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「えへへ、転校生くん、うちにいじめられるの好きになっちゃったっちか？ 可愛い甘えん坊さんだっちね♪」
+	ELSEIF A == 1
+		PRINTFORMW 「しょうがないなぁ、転校生くんが望むなら……うちがたっぷり可愛がってあげるっちよ♪ 覚悟してっちね？」
+	ELSE
+		PRINTFORMW 「ふふっ、うちの手のひらの上で転がされる転校生くん、すっごく愛おしいっちよ……よしよしだっち♪」
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- キス夜這い (TFLAG:13 == 76) ---
+IF TFLAG:13 == 76
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……ちゅ……っ。おやすみのキス、もらいに来ちゃったっち♪ 愛してるっちよ、転校生くん♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、寝顔にこっそりキスするつもりが……起きちゃったっちか？ んむ……っ♪」
+		ELSE
+			PRINTFORMW 「唇重ねるだけで、胸がいっぱいになるっち……今夜はいい夢が見られそうだっちね♪」
+		ENDIF
+	ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「んっ……ちゅ♪ えへへ、おやすみ前の甘いサプライズだっち！」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふ、転校生くんの唇、柔らかくて好きだっちよ♪ もう一回、ん……っ♪」
+		ELSE
+			PRINTFORMW 「夜風が冷たいから、キスで温めに来てあげたっち！ 照れてるっち～？」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「わっ！？ な、何するっちか転校生くん……！ 暗闇で急にキスなんて心臓に悪いっちよ……！」
+		ELSEIF A == 1
+			PRINTFORMW 「んむっ……！？ もー、寝ようとしてたのに……顔が熱くなっちゃったっち！」
+		ELSE
+			PRINTFORMW 「お、おやすみの挨拶なら普通にしてっちよ……もう、びっくりしたっち……」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- 添い寝夜這い (TFLAG:13 == 80) ---
+IF TFLAG:13 == 80
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……転校生くん、ぎゅーってして……。君の体温を感じてると、すごく安心するんだっち……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、一つの布団で寄り添って眠るの、一番幸せな時間だっちよ……おやすみっち♪」
+		ELSE
+			PRINTFORMW 「腕枕してくれてありがとっち……。明日も朝から、君の笑顔が見たいっちね……すぅ……」
+		ENDIF
+	ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「えへへ、添い寝しに来ちゃったっち！ 転校生くん、半分スペースあけてっちね♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふ、あったかいっちねぇ。背中合わせでもいいから、くっついてようっち♪」
+		ELSE
+			PRINTFORMW 「転校生くんの隣は特等席だっち！ 朝までぐっすり眠るっちよ～♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……ちょっと寒かったから、布団貸してっち。添い寝くらい減るもんじゃないっちよ！」
+		ELSEIF A == 1
+			PRINTFORMW 「ふぁ～……転校生くんの部屋、静かでよく眠れそうだっちね。おやすみっち！」
+		ELSE
+			PRINTFORMW 「変なことしたら水泳部仕込みのチョップをお見舞いするっちよ？ ふふ、冗談だっち♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+;--- 密着夜這い (TFLAG:13 == 97) ---
+IF TFLAG:13 == 97
+	IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「ん……っ、肌がぴったり吸い付いて……転校生くんの全部が愛おしいっちよ……♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、足絡め合ってぎゅーって密着するの、すっごくあったかいっちね……♪」
+		ELSE
+			PRINTFORMW 「大好きな転校生くん……このまま溶け合っちゃいたいくらいだっち……大好きだっちよ♪」
+		ENDIF
+	ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「えへへ、すき間なくぴったりくっついちゃったっち！ 転校生くん、逃げられないっちよ♪」
+		ELSEIF A == 1
+			PRINTFORMW 「ふふっ、鼓動が重なって聞こえるっちね。ドキドキしてるの、お互い様だっち♪」
+		ELSE
+			PRINTFORMW 「んしょ……っ、転校生くんの温もり、全部独り占めだっち！ あったかいっちね～♪」
+		ENDIF
+	ELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「わっ、ちょっと密着しすぎだっちよ……！？ で、でも……あったかいのは確かだっちね」
+		ELSEIF A == 1
+			PRINTFORMW 「うぅ……ドキドキして眠れなくなっちゃいそうだっち……。転校生くん、じっとしててっちね」
+		ELSE
+			PRINTFORMW 「ふふ、湯たんぽ代わりだっち！ 転校生くん、あっためてくれてありがとっち♪」
+		ENDIF
+	ENDIF
+	RETURN 0
+ENDIF
+
+
+@KOJO_HATED_COM_K71
+;嫌悪時コマンド口上（好感度 CFLAG:2 <= -100 のとき通常口上より優先）
+;未記入のキャラでは最初の RETURN 0 で無効。通常口上にフォールバックする
+RETURN 0
+SELECTCASE SELECTCOM
+	CASE 0	;愛撫（調教）
+		; ※触られる側
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+	CASE 1	;クンニ
+		; ※舐められる側
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+	CASE 4	;フェラする
+		; ※【受け】プレイヤーがふたなりキャラの男根に奉仕する逆フェラ。キャラが奉仕する側で書くな
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+	CASE 5	;胸愛撫
+		; ※揉まれる側
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+	CASE 8	;指挿入れ
+		; ※指を入れられる側
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+	CASE 191	;手淫する
+		; ※【受け】プレイヤーがふたなりキャラの男根を手淫する。キャラが奉仕する側で書くな
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+	CASE 301	;会話
+		; ※日常系。言葉への拒絶
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+	CASE 303	;スキンシップ
+		; ※日常系。接触への拒絶
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+	CASE 311	;甘い言葉
+		; ※日常系。甘い言葉への不信と拒絶
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+	CASEELSE	;反応コマンド（500-509）
+		; ※反応コマンド（500-509）への咄嗟の反応
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+		PRINTFORMW 「」
+ENDSELECT
+RETURN 1
+
+@KOJO_HATED_PARTNER_K71
+; ◆書き方: 嫌悪している相手のパートナーに選ばれた時の一言。拒絶と諦めを。
+;嫌悪時：パートナーに選んだ時（好感度 CFLAG:2 <= -100 のとき通常口上より優先）
+;未記入のキャラでは最初の RETURN 0 で無効。通常口上にフォールバックする
+RETURN 0
+PRINTFORMW 「」
+PRINTFORMW 「」
+PRINTFORMW 「」
+RETURN 1
+
+@KOJO_HATED_START_K71
+; ◆書き方: 嫌悪状態で調教が始まる瞬間の一言。これから始まることへの恐怖と拒絶を。
+;嫌悪時：開始時（遭遇・一緒に過ごす開始）（好感度 CFLAG:2 <= -100 のとき通常口上より優先）
+;未記入のキャラでは最初の RETURN 0 で無効。通常口上にフォールバックする
+RETURN 0
+PRINTFORMW 「」
+PRINTFORMW 「」
+PRINTFORMW 「」
+RETURN 1
+
+@KOJO_HATED_END_K71
+; ◆書き方: 嫌悪状態で調教が終わった直後の一言。解放感より先に、疲弊と憎悪を。
+;嫌悪時：終了時（好感度 CFLAG:2 <= -100 のとき通常口上より優先）
+;未記入のキャラでは最初の RETURN 0 で無効。通常口上にフォールバックする
+RETURN 0
+PRINTFORMW 「」
+PRINTFORMW 「」
+PRINTFORMW 「」
+RETURN 1
+
+;==================================================
+;Part12：助手実行時の口上（対象の反応。レズっ気2以下＝嫌そう／3以上＝乗り気）
+;助手が実行したコマンドで、対応する台詞がある場合に通常口上より優先される
+;==================================================
+; 【状況】助手（女性）が調教者役となり、対象キャラにコマンドを実行する場面の、対象側の口上。
+;   対応する台詞がある場合、通常口上（_COM）より優先して呼ばれる。
+; 【分岐】ABL:9（レズっ気）で分ける。<=2 は女同士への抵抗・羞恥が強い側、>=3 は乗り気・積極的な側。
+; 【呼び方】助手への呼びかけには AITE_YOBI の %LOCALS% を使う（この関数の冒頭で取得済み）。
+; 【視点の原則】助手がプレイヤーの位置に入る。通常口上（_COM）の ▼【視点】注釈で
+;   「プレイヤー」とある部分を「助手」に読み替えると、そのままこの場面の視点になる。
+;   名前と視点が逆になるコマンドには各 CASE に ※注を付けたので、必ず確認すること。
+@KOJO_ASSI_COM_K71
+RETURN 0
+CALL AITE_YOBI, 71, ASSI
+LOCALS '= @"%RESULTS%"
+SELECTCASE SELECTCOM
+	CASE 0	;愛撫
+		; ※助手に触られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 1	;クンニ
+		; ※舐められる側（助手が舐める）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 2	;アナル愛撫
+		; ※アナルを触られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 3	;自慰
+		; ※助手の前で自慰する。見られる羞恥が軸
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 4	;フェラする
+		; ※【逆フェラ】キャラ受け。助手がふたなりキャラの男根をくわえる側。通常フェラの31と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 5	;胸愛撫
+		; ※胸を揉まれる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 6	;キスする
+		; ※助手とのキス（相互）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 8	;指挿入れ
+		; ※指を入れられる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 9	;アナル舐め
+		; ※アナルを舐められる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 10	;ローター
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 11	;バイブ
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 12	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 13	;アナルバイブ
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 14	;クリキャップ
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 15	;二プルキャップ
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 16	;搾乳機
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 17	;オナホール
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 18	;シャワー
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 19	;アナルビーズ
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 20	;正常位
+		; ※助手に挿入される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 21	;後背位
+		; ※助手に挿入される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 22	;アナルセックス
+		; ※助手に挿入される側（アナル）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 23	;逆レイプ
+		; ※【キャラ攻め】ふたなりのキャラが助手に挿入する側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 24	;対面座位
+		; ※助手に挿入される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 25	;背面座位
+		; ※助手に挿入される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 26	;正常位アナル
+		; ※助手に挿入される側（アナル）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 27	;後背位アナル
+		; ※助手に挿入される側（アナル）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 28	;対面座位アナル
+		; ※助手に挿入される側（アナル）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 29	;背面座位アナル
+		; ※助手に挿入される側（アナル）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 30	;手淫
+		; ※【キャラ奉仕】キャラが助手のものを手で扱く側。受けの191と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 31	;フェラチオ
+		; ※【キャラ奉仕】通常フェラ。キャラが助手のものをくわえる側。逆フェラの4と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 32	;パイズリ
+		; ※【キャラ奉仕】キャラが胸で挟む側。受けの192と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 33	;素股
+		; ※キャラ奉仕/相互（股で擦る）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 34	;騎乗位
+		; ※キャラが上に乗る側（挿入される側だが能動的）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 35	;泡踊り
+		; ※【キャラ奉仕】泡まみれの体で助手に擦る/洗う側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 36	;騎乗位アナル
+		; ※キャラが上に乗る側（アナル）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 37	;足扱き
+		; ※【キャラ奉仕】キャラが足で扱く側。受けの67と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 38	;尻素股
+		; ※【キャラ奉仕】尻で挟む側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 39	;オナホ手淫
+		; ※【キャラ奉仕】オナホを手に持ち、助手に使う側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 40	;スパンキング
+		; ※される側（SM系）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 41	;鞭
+		; ※される側（SM系）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 42	;針
+		; ※される側（SM系）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 43	;アイマスク
+		; ※付けられる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 44	;縄
+		; ※縛られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 45	;ボールギャグ
+		; ※口枷をはめられる側。台詞は唸りや抗議の断片になる
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 46	;浣腸器＋プラグ
+		; ※される側（浣腸）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 47	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 48	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 49	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 50	;ローション
+		; ※塗られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 51	;媚薬
+		; ※飲まされる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 52	;利尿剤
+		; ※飲まされる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 53	;ビデオカメラ
+		; ※撮られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 54	;野外プレイ
+		; ※助手と野外で行為。晒される羞恥が軸
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 57	;羞恥プレイ
+		; ※晒される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 58	;お風呂場プレイ
+		; ※助手と入浴中の行為
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 60	;助手にキスさせる
+		; ※キャラが助手にキスする側（能動）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 61	;クンニ強制
+		; ※【キャラ攻め】キャラが助手の女性器を舐める側。舐められる1と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 62	;ダブル素股
+		; ※二人で擦り合う/奉仕（相互寄り）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 63	;貝あわせ
+		; ※相互（女性器同士を合わせる）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 64	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 65	;助手を犯させる
+		; ※【キャラ攻め】ふたなりのキャラが助手に挿入する側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 66	;Ｗフェラ
+		; ※【キャラ奉仕】キャラ一人がプレイヤーと助手の2本を舐める
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 67	;足コキする
+		; ※【キャラ受け】助手がふたなりキャラに足コキする側。奉仕の37と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 68	;ダブルフェラ
+		; ※【キャラ奉仕】キャラと助手の2人でプレイヤーの1本を舐める
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 69	;シックスナイン
+		; ※相互口淫（キャラが咥えながら、自分の女性器を舐められる）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 70	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 71	;秘貝開帳
+		; ※自分の性器を開いて見せる側。晒す羞恥が軸
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 72	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 73	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 74	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 75	;言葉責め
+		; ※助手に言葉で責められる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 76	;双頭バイブ
+		; ※相互（双頭バイブの両端を分け合う）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 77	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 78	;母乳飲み
+		; ※母乳を飲まれる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 79	;乳搾り
+		; ※乳を搾られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 80	;イラマチオ
+		; ※【キャラ受け】口/喉を使われる側（イラマチオ）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 81	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 82	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 83	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 84	;Ｇスポット刺激
+		; ※刺激される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 85	;放尿
+		; ※キャラが放尿する。見られる羞恥が軸
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 86	;強制放尿
+		; ※放尿させられる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 87	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 88	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 89	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 90	;アナル愛撫させる
+		; ※【キャラ攻め】キャラが助手のアナルを愛撫する側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 93	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 101	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 102	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 103	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 104	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 105	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 106	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 107	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 108	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 109	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 110	;クスコ
+		; ※【キャラ受け】クスコを挿入される側。攻めの203と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 111	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 112	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 113	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 114	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 115	;
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 120	;キス正常位
+		; ※挿入されながらキス（受け+相互）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 121	;キス後背位
+		; ※挿入されながらキス（受け+相互）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 122	;キス対面座位
+		; ※挿入されながらキス（受け+相互）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 123	;キス背面座位
+		; ※挿入されながらキス（受け+相互）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 124	;キス騎乗位
+		; ※挿入されながらキス（受け+相互）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 160	;69クンニ
+		; ※相互（女性同士で舐め合う）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 181	;コンドーム
+		; ※行為前の避妊の実務場面
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 182	;コンドーム精飲(P)
+		; ※キャラが飲む側（相手はプレイヤー）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 183	;コンドーム精飲(A)
+		; ※キャラが飲む側（相手は助手）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 186	;排卵誘発剤
+		; ※薬を飲む/飲まされる場面
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 187	;緊急避妊薬
+		; ※薬を飲む/飲まされる場面
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 188	;相互挿入
+		; ※相互（ふたなり同士が挿入し合う）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 189	;69フェラ
+		; ※相互（ふたなり同士が咥え合う）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 190	;優しくする
+		; ※助手に優しくされる側。甘やかされる安堵が軸
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 191	;手淫する
+		; ※【キャラ受け】助手がふたなりキャラの男根を手淫する側。奉仕の30と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 192	;パイズリする
+		; ※【キャラ受け】助手が胸でふたなりキャラに奉仕する側。奉仕の32と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 193	;正常位させる
+		; ※【キャラ攻め】キャラ（ふたなり/ペニバン）が助手に挿入する側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 194	;後背位させる
+		; ※【キャラ攻め】キャラが助手に挿入する側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 195	;騎乗位する
+		; ※【キャラ攻め】助手がキャラの男根に騎乗する。キャラは下だが挿入する側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 196	;ペニバン挿入
+		; ※【キャラ受け】助手がペニバンでキャラに挿入する側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 197	;お風呂を楽しむ
+		; ※助手との恋人ごっこ（入浴）。相互・甘い空気
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 198	;お外を楽しむ
+		; ※助手との恋人ごっこ（外出）。相互・甘い空気
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 199	;お嫁さんで楽しむ
+		; ※助手との新婚ごっこ。相互・甘い空気
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 200	;乳の揉み合い
+		; ※相互（乳同士を擦り合わせる）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 201	;指フェラ
+		; ※【キャラ奉仕】キャラが助手の指を舐めしゃぶる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 202	;乳首合わせ
+		; ※相互（乳首同士を合わせる）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 203	;クスコされる
+		; ※【キャラ攻め】キャラが助手にクスコを使う側。受けの110と逆
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 204	;アナルに入れさせる
+		; ※【キャラ攻め】キャラが助手のアナルに挿入する側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 205	;自慰見せつけ
+		; ※キャラは見る側（助手がキャラに自慰を見せる）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 255	;挿入Ｇスポ責め
+		; ※挿入されながら責められる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 256	;挿入子宮口責め
+		; ※挿入されながら責められる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 257	;剃毛プレイ
+		; ※剃られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 300	;一緒に勉強する
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 301	;会話
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 302	;プレゼント
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 303	;スキンシップ
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 304	;まったりする
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 305	;掃除当番
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 306	;髪梳き
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 307	;櫛で梳かす
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 309	;素材探し
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 310	;調合
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 312	;頭を撫でる
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 313	;願掛け
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 314	;炬燵にあたる
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 315	;お散歩する
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 316	;髪を梳いて貰う
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 318	;頭を撫でてもらう
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 320	;学食に行く
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 321	;遊びに行く
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 323	;デート
+		; ※助手とデートする場面
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 340	;バードキス
+		; ※助手とのキス（軽い）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 341	;ソフトキス
+		; ※助手とのキス
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 342	;ディープキス
+		; ※助手とのキス（深い）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 360	;胸愛撫
+		; ※着衣のまま触られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 361	;愛撫
+		; ※着衣のまま触られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 362	;指挿入れ
+		; ※着衣のまま入れられる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 363	;着衣挿入
+		; ※着衣のまま挿入される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 364	;着衣Ｇスポット刺激
+		; ※着衣のまま刺激される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 365	;着衣後背位
+		; ※着衣のまま挿入される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 366	;着衣騎乗位
+		; ※着衣のまま挿入される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 367	;着衣ローター
+		; ※着衣のまま使われる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 370	;抱き合う
+		; ※相互（抱き合う）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 371	;オムツ
+		; ※オムツを履かされる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 372	;尻愛撫
+		; ※尻を触られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 381	;セックスさせる
+		; ※【キャラ攻め】キャラが助手に挿入する側（着衣）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 390	;ゲームセンター
+		; ※助手と遊びに行く場面
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 392	;衣装破り
+		; ※衣装を破られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASE 393	;見つめあう
+		; ※相互（見つめ合う）
+		IF ABL:9 <= 2
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+			PRINTFORMW 「」
+		ENDIF
+	CASEELSE
+		RETURN 0
+ENDSELECT
+RETURN 1
+
+;=========================================================
+; Part 13: 嫌悪分岐（追加分）
+; 好感度 CFLAG:2 <= -100 のとき、各ディスパッチから通常口上より先に呼ばれる。
+; 台詞を書いたら RETURN 1、書かない場面は RETURN 0（通常口上にフォールバック）。
+;=========================================================
+@KOJO_HATED_REFUSAL_K71
+; ▼状況: 注文系コマンドの実行を拒んだ瞬間（拒絶が成立した時）。
+; ◆書き方: コマンドを拒んだ時の一言。SELECTCOM で分ける。CASEELSE は全コマンド共通の拒絶。
+RETURN 0
+
+
+@KOJO_HATED_ORGASM_K71
+; ▼状況: 嫌悪状態のまま絶頂させられた瞬間。
+; ◆書き方: 絶頂した瞬間の一言。短く、乱れた声で。
+RETURN 0
+
+@KOJO_HATED_SHOOT_K71
+; ▼状況: 射精の瞬間（相手の射精・自分の射精の両方）。
+; ◆書き方: 射精への反応。相手の射精は TFLAG:703（1,2=中出し 4=口内 他=体外）、自分の射精は TFLAG:10 で分ける。
+RETURN 0
+
+@KOJO_HATED_MILK_K71
+; ▼状況: 噴乳した瞬間。
+; ◆書き方: 噴乳した瞬間の一言。
+RETURN 0
+
+
+@KOJO_HATED_LEAVE_K71
+; ▼状況: パートナーを外された（交代させられた）時。
+; ◆書き方: パートナーを外された時の一言。
+RETURN 0
+
+@KOJO_HATED_APPOINT_K71
+; ▼状況: パートナーに選ばれた（指名された）時。
+; ◆書き方: パートナーに選ばれた時の一言（交代・場所での指名）。
+RETURN 0
+
+@KOJO_HATED_MORNING_K71
+; ▼状況: 朝、パートナーとしての挨拶の場面。
+; ◆書き方: 朝、パートナーとしての挨拶。
+RETURN 0
+
+@KOJO_HATED_REST_K71
+; ▼状況: 休憩（お休み）を告げられた時。
+; ◆書き方: 休憩（お休み）を告げられた時の一言。
+RETURN 0
+
+@KOJO_HATED_TAIKI_K71
+; ▼状況: 待機中のつぶやき。
+; ◆書き方: 待機中の何気ない一言。
+RETURN 0
+
+@KOJO_HATED_EVENTCOM_K71
+; ▼状況: コマンド終了直後の一言。
+; ◆書き方: コマンド後の一言。SELECTCOM で分ける。
+RETURN 0
+
+@KOJO_HATED_COUNTER_K71
+; ▼状況: カウンター行動の瞬間。
+; ◆書き方: カウンター行動への咄嗟の一言。短く。
+RETURN 0
+
+@KOJO_HATED_FAINT_K71, ARG
+; ▼状況: 気絶の前後（発覚・療養・復帰を含む）。
+; ◆書き方: 気絶まわりの一言。ARG で分ける（0,5=気絶時 6=療養から復帰 1=純潔喪失の発覚 2=中出しの発覚 3=行為の発覚 4=妊娠中の気絶）。
+RETURN 0
+
+@KOJO_HATED_NINSIN_K71
+; ▼状況: 妊娠まわりの各場面。
+; ◆書き方: 妊娠系の場面。TFLAG:13 で分ける（20,94=妊娠発覚 98=他者の妊娠発覚 25=流産 21=出産 23=育児 22=授乳）。
+RETURN 0
+
+@KOJO_HATED_SELF_K71
+; ▼状況: SELF系イベント（ふたなり発生等）の最中。
+; ◆書き方: イベント場面（SELF_KOJO_ADD と同じ TFLAG:13 で分ける）。対象の場面だけ書く。
+RETURN 0
+
+;---------------------------------------------------------
+; Part 13追加: 嫌悪時の脱衣（服を脱がされた時）
+; CFLAG:1299==0 が人生初回。表示後に呼び出し側で 1 になる。
+;---------------------------------------------------------
+@KOJO_HATED_UNDRESS_K71
+; ▼状況: 嫌悪状態で服を脱がされた時。
+; ◆書き方: 服を脱がされた時の一言。初回と2回目以降で分ける。
+RETURN 0
+
+;---------------------------------------------------------
+; Part 13追加: 合意なしの脱衣（[850]で合意値に届かず脱がせた時）
+; 通常の脱衣口上より先に呼ばれる。CFLAG:1299==0 が人生初回。
+;---------------------------------------------------------
+@KOJO_NOCONSENT_UNDRESS_K71
+; ▼状況: 通常状態で、合意を得ずに服を脱がされた時。
+; ◆書き方: 合意を得ずに服を脱がされた時の一言。初回と2回目以降で分ける。
+RETURN 0
+
+;---------------------------------------------------------
+; Part 13追加2: コマンド実行失敗（条件不足で実行できなかった時）
+;---------------------------------------------------------
+@KOJO_HATED_CMDFAIL_K71
+; ▼状況: コマンドが条件不足で実行できなかった時。
+; ◆書き方: 条件不足でコマンドが実行できなかった時に言う一言。冷たい拒絶で。
+RETURN 0
+
+;=========================================================
+; 記憶消去薬使用時口上 @KOJO_MEMORY_ERASE_K71
+; ITEM:98 使用時に呼ばれる口上。
+; 呼び出し時点では消去前の素質（恋慕・親愛・相愛・恋人・淫乱・服従・隷属・反発刻印等）が保持されている。
+; 口上を出力した場合は RETURN 1、未執筆や地文のみの場合は RETURN 0 を返す。
+;=========================================================
+@KOJO_MEMORY_ERASE_K71
+RETURN 0
+; 【執筆テンプレート】
+; 実際に口上を執筆する際は上記の RETURN 0 を削除またはコメントアウトしてください。
+;
+;--- 親愛・相愛 ---
+IF TALENT:TARGET:88 || TALENT:TARGET:89
+	PRINTFORMW 「」
+	RETURN 1
+;--- 恋慕・恋人 ---
+ELSEIF TALENT:TARGET:85 || TALENT:TARGET:153
+	PRINTFORMW 「」
+	RETURN 1
+;--- 服従・隷属 ---
+ELSEIF TALENT:TARGET:74 || TALENT:TARGET:75
+	PRINTFORMW 「」
+	RETURN 1
+;--- 淫乱 ---
+ELSEIF TALENT:TARGET:76
+	PRINTFORMW 「」
+	RETURN 1
+;--- 反発刻印Lv3 ---
+ELSEIF MARK:TARGET:3 >= 3
+	PRINTFORMW 「」
+	RETURN 1
+;--- その他・通常 ---
+ELSE
+	PRINTFORMW 「」
+	RETURN 1
+ENDIF

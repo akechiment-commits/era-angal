@@ -13,7 +13,7 @@
 ;-------------------------------------------------
 @ABLUP99
 DRAWLINE
-IF MARK:3 <= 0	; 【[反発感情]Lv<=0】
+IF CFLAG:2 > -100	; 【[好感度]>-100】
 	PRINTW 反発感情はありません
 	RETURN 0
 ENDIF
@@ -23,7 +23,15 @@ ENDIF
 CALL ISABLUP99
 
 ;反発感情Lvと同じLvの既成事実が必要
-PRINTFORM %MARKNAME:2%{MARK:3}LV以上（現在{MARK:2}）かつ、
+PRINTFORM %MARKNAME:2%
+IF CFLAG:2 <= -1000
+	PRINT 3
+ELSEIF CFLAG:2 <= -500
+	PRINT 2
+ELSEIF CFLAG:2 <= -100
+	PRINT 1
+ENDIF
+PRINTFORM LV以上（現在{MARK:2}）かつ、
 
 ;反発感情Lv*3Lvの従順が必要
 PRINTFORML %ABLNAME:0%{B}LV以上
@@ -69,7 +77,13 @@ ELSEIF RESULT == 100
 	RETURN 0
 ENDIF
 
-MARK:3 -= 1
+IF CFLAG:2 <= -1000
+	CFLAG:2 = -999
+ELSEIF CFLAG:2 <= -500
+	CFLAG:2 = -499
+ELSEIF CFLAG:2 <= -100
+	CFLAG:2 = -99
+ENDIF
 
 IF RESULT == 0
 	JUEL:6 -= A
@@ -77,9 +91,9 @@ ELSEIF RESULT == 1
 	JUEL:15 -= C
 ENDIF
 
-PRINTS MARKNAME:3
-PRINT のレベルが
-PRINTV MARK:3
+PRINT 好感度
+PRINT は
+PRINTV CFLAG:2
 PRINTW になりました。
 
 
@@ -95,7 +109,7 @@ J = 0
 Z = 0
 
 ;LV0ならリターン
-IF MARK:3 <= 0	; 【[反発感情]Lv<=0】
+IF CFLAG:2 > -100	; 【[好感度]>-100】
 	CALL ISABLUP_LIMIT
 	RETURN 0
 ENDIF
@@ -110,7 +124,7 @@ IF B > ABL:0	; 【[親密]】
 ENDIF
 
 ;反発感情Lvと同じLvの既成事実が必要
-IF MARK:3 > MARK:2	; 【[反発感情]Lv>MARK:2】
+IF (MARK:2 == 0 && CFLAG:2 <= -100) || (MARK:2 == 1 && CFLAG:2 <= -500) || (MARK:2 == 2 && CFLAG:2 <= -1000)	; 【[好感度]帯>既成事実Lv】
 	I |= 2
 	J |= 2
 ENDIF
@@ -142,13 +156,13 @@ ENDIF
 ;反発感情を消去するのに必要なコストを計算
 ;-------------------------------------------------
 @COSTABLUP99
-IF MARK:3 == 1	; 【[反発感情]Lv==1】
+IF (CFLAG:2 <= -100 && CFLAG:2 > -500)	; 【[好感度]-500～-100】
 	A = 5000
 	C = 10000
-ELSEIF MARK:3 == 2	; 【[反発感情]Lv==2】
+ELSEIF (CFLAG:2 <= -500 && CFLAG:2 > -1000)	; 【[好感度]-1000～-500】
 	A = 10000
 	C = 25000
-ELSEIF MARK:3 == 3	; 【[反発感情]Lv==3】
+ELSEIF CFLAG:2 <= -1000	; 【[好感度]<=-1000】
 	A = 50000
 	C = 100000
 ENDIF
@@ -190,4 +204,12 @@ IF TALENT:88	; 【[親愛]】
 ENDIF
 
 ;反発感情Lv*3Lvの従順が必要
-B = MARK:3 * 3
+IF CFLAG:2 <= -1000
+	B = 9
+ELSEIF CFLAG:2 <= -500
+	B = 6
+ELSEIF CFLAG:2 <= -100
+	B = 3
+ELSE
+	B = 0
+ENDIF

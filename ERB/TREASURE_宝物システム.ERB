@@ -17,11 +17,11 @@ N = 0
 R = 0
 S = 0
 
-;宝探し能力の判定
-CALL TREASURE_CHECK
+;待機動作の宝探し能力を判定する。
+CALL TREASURE_CHECK, 1
 
 ;アイテム獲得
-CALL TREASURE_GET
+CALL TREASURE_GET, 1
 
 ;アイテム獲得の地の文
 CALL TREASURE_MESSAGE
@@ -30,17 +30,23 @@ RETURN 1
 ;---------------------------------------------------------
 ;宝探し能力の判定
 ;---------------------------------------------------------
-@TREASURE_CHECK
-;基本は0～50
+@TREASURE_CHECK(ARG = 0)
+#DIM DYNAMIC TRAINING_SCORE
+;ARG=1は待機動作。基本の乱数は0～49。
 G = RAND:50
-;技巧*10
-G += ABL:COUNT:2 * 10
-;奉仕精神*5
-G += ABL:COUNT:6 * 5
-
-;ナンバー参照からABL参照へ
-;探索素質を見る
-G += ABL:COUNT:53 * 10
+TRAINING_SCORE = ABL:COUNT:2 * 10 + ABL:COUNT:6 * 5
+IF ARG
+	;初期点は100＋探索素質×3。素質が高いほど技巧・奉仕精神の寄与が大きくなる。
+	G += 100 + ABL:COUNT:53 * 3
+	G += TRAINING_SCORE * (100 + ABL:COUNT:53) / 150
+	SIF TALENT:COUNT:220	; 怪力
+		G += 40
+	;晴れ・快晴の時間帯に合った素質で探索点を加算する。
+	SIF (TIME:5 == 0 || TIME:5 == 1) && ((TIME == 0 && TALENT:COUNT:115) || (TIME == 1 && TALENT:COUNT:116))
+		G += 60
+ELSE
+	G += ABL:COUNT:53 * 10 + TRAINING_SCORE
+ENDIF
 
 ;好感度に応じたボーナス
 IF CFLAG:COUNT:2 < 100	; 【COUNT:[好感度]<100】
@@ -61,25 +67,28 @@ ELSE
 	G += 40
 ENDIF
 
-;テーブルを決定
-IF G < 50
+;待機動作と遺跡探索でランクの必要点を分ける。
+IF G < (ARG ? 100 # 50)
 	N = 0
-ELSEIF G < 100
+ELSEIF G < (ARG ? 220 # 100)
 	N = 1
-ELSEIF G < 200
+ELSEIF G < (ARG ? 460 # 200)
 	N = 2
-ELSEIF G < 300
+ELSEIF G < (ARG ? 550 # 300)
 	N = 3
-ELSEIF G < 400
+ELSEIF G < (ARG ? 650 # 400)
 	N = 4
-ELSEIF G < 500
+ELSEIF G < (ARG ? 800 # 500)
 	N = 5
 ELSE
 	N = 6
 ENDIF
 
-;10%でテーブルランクアップ
-IF RAND:10 == 0
+;ランク昇格は通常10%、待機動作で霊感がある場合は20%。
+LOCAL = 1
+SIF ARG && TALENT:COUNT:222
+	LOCAL = 2
+IF RAND:10 < LOCAL
 	N += 1
 ENDIF
 
@@ -89,8 +98,11 @@ SIF N >= 6
 ;---------------------------------------------------------
 ;アイテム獲得
 ;---------------------------------------------------------
-@TREASURE_GET
-;テーブルごとに獲得アイテム決定
+@TREASURE_GET(ARG = 0)
+;ARG=1は待機動作。好奇心でハズレ率を2割軽減する。
+LOCAL:3 = (N == 0) ? 40 # (15 - N * 2)
+SIF ARG && TALENT:COUNT:23
+	LOCAL:3 = LOCAL:3 * 4 / 5
 
 ;テーブルランク0は消費アイテム
 ;25,ローション,200,
@@ -108,8 +120,8 @@ IF N == 0
 	ELSE
 		R = 0
 	ENDIF
-	;40%で強制的に何もなし。
-	IF RAND:100 < 40
+	;ハズレ判定
+	IF RAND:100 < LOCAL:3
 		;PRINTFORML %CALLNAME:COUNT%は何も発見できませんでした
 		RETURN 0
 	ELSEIF R == 0
@@ -150,12 +162,7 @@ FOR LOCAL, 500, 600
 	;テーブルのランク以下のJ用アイテムしか手に入らない
 	SIF ITEMPRICE:LOCAL > N || ITEMPRICE:LOCAL < 1
 		CONTINUE
-	;99個以上は手に入らない
-	SIF ITEM:LOCAL >= 99
-		CONTINUE
-	;体力・気力を全回復するアイテムは3つまで
-	SIF LOCAL == 517 && ITEM:LOCAL >= 3
-		CONTINUE
+	;調教中使用アイテムの所持上限（99個制限・秘仙丹3個制限）は撤廃済み
 	;酒系アイテム（銘酒・スピリタス）は宝探しで入手不可
 	SIF LOCAL == 513 || LOCAL == 514 || LOCAL == 515
 		CONTINUE
@@ -163,13 +170,18 @@ FOR LOCAL, 500, 600
 	;ここまで残ったJ用アイテムは獲得アイテム候補
 	K:J = LOCAL
 	J += 1
+	;調合知識があると香料・秘仙丹・秘薬を優先する。
+	IF ARG && TALENT:COUNT:55 && (LOCAL <= 509 || LOCAL == 517 || (LOCAL >= 524 && LOCAL <= 530))
+		K:J = LOCAL
+		J += 1
+	ENDIF
 NEXT
 
 LOCAL = RAND:J
 R = K:LOCAL
 
-;15-N*2%で強制的に何もなし。
-IF RAND:100 < (15 - N * 2)
+;ハズレ判定
+IF RAND:100 < LOCAL:3
 	;PRINTFORML %CALLNAME:COUNT%は何も発見できませんでした
 	RETURN 0
 ENDIF
@@ -354,7 +366,13 @@ REPEAT 100
 		CONTINUE
 	IF ITEM:B
 		LOCALS = %ITEMNAME:B% ({ITEM:B})
-		PRINTFORML [{COUNT,2}] %LOCALS,22,LEFT% %TSTR:COUNT%
+		IF TFLAG:B
+			SETCOLOR 0x888888
+			PRINTFORML [{COUNT,2}] %LOCALS,22,LEFT% %TSTR:COUNT%（調教中1回限定：使用済み）
+			RESETCOLOR
+		ELSE
+			PRINTFORML [{COUNT,2}] %LOCALS,22,LEFT% %TSTR:COUNT%
+		ENDIF
 	ENDIF
 REND
 PRINTFORML [100] やっぱりやめる
@@ -374,6 +392,9 @@ B = 500 + RESULT
 IF ITEM:B == 0
 	PRINTFORMW そのアイテムは持っていません
 	RESTART
+ELSEIF TFLAG:B
+	PRINTFORMW %ITEMNAME:B%はこの調教中ですでに使用しています（1回の調教につき各アイテム1回のみ使用可能）
+	RESTART
 ELSEIF (RESULT >= 0 && RESULT <= 9) && TEQUIP:3	; 【[イノセンス]使用中】
 	PRINTFORMW 複数のインセンスを併用する事はできません
 	RESTART
@@ -382,24 +403,29 @@ ELSEIF RESULT >= 0 && RESULT <= 9
 	PRINTFORMW 周囲に%ITEMNAME:B%の芳香が漂います…
 	TEQUIP:3 = RESULT + 1
 	ITEM:B -= 1
+	TFLAG:B = 1
 ELSEIF RESULT == 10
 	PRINTFORML %ITEMNAME:510%を使用しました
 	PRINTFORMW %CALLNAME:TARGET%の好感度が50上昇しました
 	CFLAG:2 += 50
 	ITEM:510 -= 1
+	TFLAG:B = 1
 ELSEIF RESULT == 11
 	PRINTFORML %ITEMNAME:511%を使用しました
 	PRINTFORMW %CALLNAME:TARGET%の好感度が200上昇しました
 	CFLAG:2 += 200
 	ITEM:511 -= 1
+	TFLAG:B = 1
 ELSEIF RESULT == 12
 	PRINTFORML %ITEMNAME:512%を使用しました
 	PRINTFORMW %CALLNAME:TARGET%の好感度が500上昇しました
 	CFLAG:2 += 500
 	ITEM:512 -= 1
+	TFLAG:B = 1
 ELSEIF RESULT == 16
 	PRINTFORML %ITEMNAME:516%を使用しました
 	ITEM:516 -= 1
+	TFLAG:B = 1
 	IF (TIME:5 == 0 || TIME:5 == 1 || TIME:5 == 2)
 		IF RAND:3 == 0
 			IF TIME:5 == 2
@@ -447,6 +473,7 @@ ELSEIF RESULT == 17
 	BASE:0 = MAX(BASE:0, MAXBASE:0)
 	BASE:1 = MAX(BASE:1, MAXBASE:1)
 	ITEM:517 -= 1
+	TFLAG:B = 1
 ELSEIF RESULT == 18
 	PRINTFORML %CALLNAME:TARGET%に%ITEMNAME:518%を食べさせました
 	PRINTFORMW 体力・気力上限が＋１００されました
@@ -455,6 +482,7 @@ ELSEIF RESULT == 18
 	BASE:0 += 100
 	BASE:1 += 100
 	ITEM:518 -= 1
+	TFLAG:B = 1
 ELSEIF RESULT >= 19 && RESULT <= 21 && (TEQUIP:149 != 0 || (TEQUIP:40 & 7) != 0)
 	PRINTFORMW 複数のエキスを併用することはできません
 	RESTART
@@ -471,6 +499,7 @@ ELSEIF RESULT >= 19 && RESULT <= 21
 	ENDIF
 	PRINTFORMW 一時的に胸のサイズが変わりました（{CFLAG:TARGET:1101 / 10}.{CFLAG:TARGET:1101 % 10}cm）
 	ITEM:(500 + RESULT) -= 1
+	TFLAG:B = 1
 ELSEIF (RESULT == 22 || RESULT == 23) && TEQUIP:40 & 24	; 【[素質変化記録]使用中】
 	PRINTFORMW 複数回の体型変化は出来ません
 ELSEIF RESULT == 22
@@ -486,6 +515,7 @@ ELSEIF RESULT == 22
 		TEQUIP:40 |= 8
 		TALENT:100 = 1
 		ITEM:522 -= 1
+		TFLAG:B = 1
 	ENDIF
 ELSEIF RESULT == 23
 	IF TALENT:149	; 【[子供体型]】
@@ -500,10 +530,11 @@ ELSEIF RESULT == 23
 		TEQUIP:40 |= 16
 		TALENT:100 = 0
 		ITEM:523 -= 1
+		TFLAG:B = 1
 	ENDIF
 ELSEIF RESULT == 24
 	IF TEQUIP:40 & 64
-		PRINTFORMW %CALLNAME:TARGET%には既に紫色の秘薬が効いています
+		PRINTFORMW %CALLNAME:TARGET%には既に%ITEMNAME:524%が効いています
 		RESTART
 	ELSE
 		PRINTFORMW %CALLNAME:TARGET%に%ITEMNAME:524%を飲ませました
@@ -542,6 +573,7 @@ ELSEIF RESULT == 24
 			TALENT:596 = 0
 		ENDIF
 		ITEM:524 -= 1
+		TFLAG:B = 1
 	ENDIF
 ELSEIF RESULT == 25
 	IF TALENT:124	; 【[動物耳]】
@@ -557,6 +589,7 @@ ELSEIF RESULT == 25
 			TALENT:124 = 1
 		ENDIF
 		ITEM:525 -= 1
+		TFLAG:B = 1
 		TFLAG:17 = RESULT
 		TFLAG:600 = 42
 		CALL KOJO_JUN
@@ -602,6 +635,7 @@ ELSEIF RESULT == 26
 		TEQUIP:40 |= 4096
 		CALL COURTESAN_ELIXIR_SKILL
 		ITEM:526 -= 1
+		TFLAG:B = 1
 	ENDIF
 ELSEIF RESULT == 27
 	IF TEQUIP:41	; 【[体力上限なし]使用中】
@@ -615,16 +649,18 @@ ELSEIF RESULT == 27
 		BASE:0 = MAX(BASE:0, MIN(MAXBASE:0, 499999999999999999) * 2)
 		PRINTFORMW 体力が最大値の2倍まで回復しました（体力{BASE:0}／最大{MAXBASE:0}）
 		ITEM:527 -= 1
+		TFLAG:B = 1
 	ENDIF
 ELSEIF RESULT == 28
 	IF TEQUIP:28 > 0
-		PRINTFORMW 桃色の秘薬は既に効いています
+		PRINTFORMW %ITEMNAME:528%は既に効いています
 		RESTART
 	ENDIF
 	;桃色の秘薬使用
 	PRINTFORMW %CALLNAME:TARGET%に%ITEMNAME:528%を飲ませました
 	CALL PINK_ELIXIR_ACTIVATE
 	ITEM:528 -= 1
+	TFLAG:B = 1
 	;使用した時点で押し倒されるかどうか判定
 	CALL PUSH_OVER_RATE
 	IF A >= 220
@@ -650,6 +686,7 @@ ELSEIF RESULT == 29
 		TEQUIP:40 |= 1p15
 		TALENT:213 = 1
 		ITEM:529 -= 1
+		TFLAG:B = 1
 	ENDIF
 ELSEIF RESULT == 30
 	;黒猫の秘薬使用　猫になる
@@ -679,6 +716,7 @@ ELSEIF RESULT == 30
 			TALENT:215 = 1
 		ENDIF
 		ITEM:530 -= 1
+		TFLAG:B = 1
 	ENDIF
 ENDIF
 TFLAG:17 = RESULT

@@ -19,7 +19,7 @@
 ;   FLAG:15055  = エリア進捗（0～99、100で踏破報酬・リセット）
 ;   FLAG:15056  = ボーナスで得た無料サイコロ回数
 ;   FLAG:15057  = 次回発生ミッションの予約支援率（上限80%）
-;   ミッション目標値 = 係数*(Lv+2)*(Lv+3)+RAND（通常170/RAND340, 特大680/RAND680, 緊急1360/RAND1360）
+;   ミッション目標値 = 係数*(Lv+2)*(Lv+3)+RAND（通常500/RAND1000, 特大2000/RAND2000, 緊急4000/RAND4000）
 ;   攻撃1回の気力消費は500（旧300）
 ;   エリア番号は月内上限20（到達後は「周回エリア」へ移行：探索のおまけ報酬は出ないがミッション判定は継続。月替わりで1にリセット）
 ;   FLAG:64  = 通常ミッションLv（月初リセット）
@@ -131,6 +131,12 @@ IF TARGET < 0
 	RETURN 0
 ENDIF
 
+;嫌悪（好感度-100以下）のパートナーとはイベントに参加できない
+IF CFLAG:TARGET:2 <= -100
+	PRINTFORMW %CALLNAME:TARGET%は目も合わせようとしない。イベントに一緒に出られる空気ではない。
+	RETURN 0
+ENDIF
+
 CALL SYNC_ALL_CHARA_SKILLS
 
 ;既存セーブを含め、初回にプレイヤーレベルをLv1で初期化する。
@@ -226,6 +232,8 @@ IF FLAG:15053 > 0
 		PRINTFORML [5] パフェを使う（気力+3000）　所持:{ITEM:93}個
 	SIF ITEM:94 > 0	; 【アイテム:[お弁当]>0】
 		PRINTFORML [7] お弁当を食べる（体力・気力を最大値分回復）　所持:{ITEM:94}個
+	SIF COUNT_VALENTINE_CHOCO() > 0
+		PRINTFORML [9] その他のアイテムを使う（友チョコ・本命チョコ）　所持:計{COUNT_VALENTINE_CHOCO()}個
 	PRINTFORML [8] 発揮値の内訳を見る
 	PRINTFORML [6] 報酬確認
 	PRINTFORML [0] ミッション破棄（このミッションLv-1）
@@ -252,6 +260,8 @@ IF FLAG:15053 > 0
 		CALL EVENT_BOARD_USE_BENTO
 	CASE 8
 		CALL EVENT_BOARD_SHOW_SCORE
+	CASE 9
+		CALL EVENT_BOARD_USE_OTHER_ITEM
 	CASE 0
 		CALL EVENT_BOARD_ABANDON_MISSION
 	CASEELSE
@@ -272,6 +282,8 @@ ELSE
 		PRINTFORML [4] カレーを使う（体力+5000）　所持:{ITEM:91}個
 	SIF ITEM:94 > 0	; 【アイテム:[お弁当]>0】
 		PRINTFORML [6] お弁当を食べる（体力・気力を最大値分回復）　所持:{ITEM:94}個
+	SIF COUNT_VALENTINE_CHOCO() > 0
+		PRINTFORML [9] その他のアイテムを使う（友チョコ・本命チョコ）　所持:計{COUNT_VALENTINE_CHOCO()}個
 	PRINTFORML [8] 発揮値の内訳を見る
 	PRINTFORML [5] 報酬確認
 	PRINTFORML [0] イベント終了
@@ -298,6 +310,8 @@ ELSE
 		CALL EVENT_BOARD_USE_BENTO
 	CASE 8
 		CALL EVENT_BOARD_SHOW_SCORE
+	CASE 9
+		CALL EVENT_BOARD_USE_OTHER_ITEM
 	CASEELSE
 		GOTO BOARD_ADVANCE_INPUT
 	ENDSELECT
@@ -2762,7 +2776,10 @@ IF GLOBAL:2999 > 0
 	ENDIF
 	PRINTFORML 報酬進捗: {LOCAL:3}/{LOCAL:2}（ループ{LOCAL:4+1}周目）
 ENDIF
-PRINTFORML おにぎり:{ITEM:90}個　カレー:{ITEM:91}個　ドーナッツ:{ITEM:92}個　パフェ:{ITEM:93}個
+PRINTFORM おにぎり:{ITEM:90}個　カレー:{ITEM:91}個　ドーナッツ:{ITEM:92}個　パフェ:{ITEM:93}個
+SIF COUNT_VALENTINE_CHOCO() > 0
+	PRINTFORM 　チョコ計:{COUNT_VALENTINE_CHOCO()}個
+PRINTL
 RETURN 1
 
 ;---------------------------------------------------------
@@ -2829,7 +2846,7 @@ IF FLAG:15053 == 0
 	IF LOCAL:2 < 50
 		FLAG:15053 = 1
 		A = FLAG:68 * 3 + 78	;通常Lv index
-		FLAG:15052 = 170 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:340
+		FLAG:15052 = 500 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:1000
 		FLAG:15051 = 0
 		PRINTL
 		PRINTFORML ▼ 通常ミッション Lv{FLAG:A} 発生！　目標値: {FLAG:15052}
@@ -2837,7 +2854,7 @@ IF FLAG:15053 == 0
 	ELSEIF LOCAL:2 < 80
 		FLAG:15053 = 2
 		A = FLAG:68 * 3 + 79	;特大Lv index
-		FLAG:15052 = 680 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:680
+		FLAG:15052 = 2000 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:2000
 		FLAG:15051 = 0
 		PRINTL
 		PRINTFORML ▼▼ 特大ミッション Lv{FLAG:A} 発生！　目標値: {FLAG:15052}
@@ -2845,7 +2862,7 @@ IF FLAG:15053 == 0
 	ELSEIF LOCAL:2 < 95
 		FLAG:15053 = 3
 		A = FLAG:68 * 3 + 80	;緊急Lv index
-		FLAG:15052 = 1360 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:1360
+		FLAG:15052 = 4000 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:4000
 		FLAG:15051 = 0
 		PRINTL
 		PRINTFORML ▼▼▼ 緊急ミッション Lv{FLAG:A} 発生！！　目標値: {FLAG:15052}
@@ -2898,14 +2915,14 @@ ELSEIF FLAG:15053 == 2
 ELSE
 	PRINTFORML ★★★ 緊急ミッション Lv{FLAG:A} クリア！！！
 ENDIF
-LOCAL:0 = FLAG:15052 / 50 + 1	;発揮値に比例したPT（目標値/50+1）
+LOCAL:0 = FLAG:15052 / 150 + 1	;発揮値に比例したPT（目標値引き上げに伴い/150でPT量は据え置き）
 FLAG:A += 1
 PRINTFORML → Lv{FLAG:A}へ！
 ;親愛ボーナス（親愛の人数に応じてイベントポイント増加）
 IF TALENT:MASTER:親愛ボーナス || TALENT:MASTER:親愛ボーナス強化
 	LOCAL:50 = 0
 	FOR LOCAL:51, 1, CHARANUM
-		SIF TALENT:(LOCAL:51):88
+		SIF TALENT:(LOCAL:51):88 && CFLAG:(LOCAL:51):2 > -100
 			LOCAL:50 += 1
 	NEXT
 	IF LOCAL:50 > 0
@@ -3044,56 +3061,78 @@ REPEAT 5
 	Z = FLAG:(200 + COUNT)
 	SIF Z < 0 || Z >= CHARANUM || Z == MASTER
 		CONTINUE
+	SIF CFLAG:Z:2 <= -100	; 嫌悪メンバーは集計から除外
+		CONTINUE
 
-	;デッキキャラ個別スコア（親密度ベース共通）
-	LOCAL:1 = CFLAG:Z:2 / 10
+	;デッキキャラ個別スコア（好感度平方根補正＋能力・カード重視）
+	LOCAL:1 = SQRT(MAX(0, CFLAG:Z:2)) * 3
 
 	IF TFLAG:91 == 0	; 【無[レシピ結果判定]】
 		;収拾: 表現力重視
-		LOCAL:1 += ABL:Z:88 * 5	;学力
-		LOCAL:1 += ABL:Z:93 * 5	;運動
-		LOCAL:1 += ABL:Z:94 * 15	;表現★
-		LOCAL:1 += ABL:Z:95 * 5	;知識
+		LOCAL:1 += ABL:Z:88 * 50	;学力
+		LOCAL:1 += ABL:Z:93 * 50	;運動
+		LOCAL:1 += ABL:Z:94 * 150	;表現★
+		LOCAL:1 += ABL:Z:95 * 50	;知識
 		C += ABL:Z:94	;有利属性:表現
 	ELSEIF TFLAG:91 == 1	; 【[レシピ結果判定]==1】
 		;バトル: 運動重視
-		LOCAL:1 += ABL:Z:88 * 5	;学力
-		LOCAL:1 += ABL:Z:93 * 15	;運動★
-		LOCAL:1 += ABL:Z:94 * 5	;表現
-		LOCAL:1 += ABL:Z:95 * 5	;知識
+		LOCAL:1 += ABL:Z:88 * 50	;学力
+		LOCAL:1 += ABL:Z:93 * 150	;運動★
+		LOCAL:1 += ABL:Z:94 * 50	;表現
+		LOCAL:1 += ABL:Z:95 * 50	;知識
 		C += ABL:Z:93	;有利属性:運動
 	ELSEIF TFLAG:91 == 2	; 【[レシピ結果判定]==2】
 		;宝探し: 学力+知識重視
-		LOCAL:1 += ABL:Z:88 * 12	;学力★
-		LOCAL:1 += ABL:Z:93 * 3	;運動
-		LOCAL:1 += ABL:Z:94 * 3	;表現
-		LOCAL:1 += ABL:Z:95 * 10	;知識★
+		LOCAL:1 += ABL:Z:88 * 120	;学力★
+		LOCAL:1 += ABL:Z:93 * 30	;運動
+		LOCAL:1 += ABL:Z:94 * 30	;表現
+		LOCAL:1 += ABL:Z:95 * 100	;知識★
 		C += ABL:Z:88 + ABL:Z:95	;有利属性:学力+知識
 	ELSEIF TFLAG:91 == 3	; 【[レシピ結果判定]==3】
-		;すごろく: 親密度重視
-		LOCAL:1 += CFLAG:Z:2 / 10	;親密度追加
-		LOCAL:1 += ABL:Z:88 * 5	;学力
-		LOCAL:1 += ABL:Z:93 * 5	;運動
-		LOCAL:1 += ABL:Z:94 * 5	;表現
-		LOCAL:1 += ABL:Z:95 * 5	;知識
+		;すごろく: 好感度補正＋各能力
+		LOCAL:1 += SQRT(MAX(0, CFLAG:Z:2)) * 3	;好感度追加（合計x6相当）
+		LOCAL:1 += ABL:Z:88 * 50	;学力
+		LOCAL:1 += ABL:Z:93 * 50	;運動
+		LOCAL:1 += ABL:Z:94 * 50	;表現
+		LOCAL:1 += ABL:Z:95 * 50	;知識
 		C += CFLAG:Z:2	;有利属性:親密度
 	ELSE
-		;親愛度: 親密度★+表現重視
-		LOCAL:1 += CFLAG:Z:2 / 5	;親密度★★
-		LOCAL:1 += ABL:Z:88 * 3	;学力
-		LOCAL:1 += ABL:Z:93 * 3	;運動
-		LOCAL:1 += ABL:Z:94 * 10	;表現★
-		LOCAL:1 += ABL:Z:95 * 3	;知識
+		;親愛度: 好感度補正＋表現重視
+		LOCAL:1 += SQRT(MAX(0, CFLAG:Z:2)) * 5	;好感度追加（合計x8相当）
+		LOCAL:1 += ABL:Z:88 * 30	;学力
+		LOCAL:1 += ABL:Z:93 * 30	;運動
+		LOCAL:1 += ABL:Z:94 * 100	;表現★
+		LOCAL:1 += ABL:Z:95 * 30	;知識
 		C += CFLAG:Z:2	;有利属性:親密度
 	ENDIF
 
-	;カード収集ボーナス。イベント発揮値では所持カードの成長を強く反映する。
-	LOCAL:1 += CFLAG:Z:303 * 5
-	LOCAL:1 += CFLAG:Z:304 * 5
-	LOCAL:1 += CFLAG:Z:305 * 5
-	LOCAL:1 += (CFLAG:Z:306 / 2) * 5
-
-	A += LOCAL:1
+			;カード収集ボーナス：所持種数シナジー（集めた実力）＋キャラ別コンプリートボーナス（愛着達成）
+	;「種類が少ないキャラが有利」「種類が多いキャラが無駄」の双方を防ぐハイブリッド設計
+	LOCAL:4 = CFLAG:Z:303 + CFLAG:Z:304 + CFLAG:Z:305 + CFLAG:Z:306 / 2
+	LOCAL:5 = CFLAG:Z:308  ; 所持種数
+	LOCAL:6 = CARD_GET_CHAR_TOTAL_COUNT(NO:Z)  ; キャラの総カード種数
+	SIF LOCAL:6 <= 0
+		LOCAL:6 = 25
+	
+	; 1. 所持種数に応じた共通シナジー倍率（序盤は3倍と控えめ、集めるほど加速度的に成長）
+	LOCAL:7 = 3 + (LOCAL:5 * LOCAL:5) / 80
+	LOCAL:8 = LOCAL:4 * LOCAL:7
+	
+	; 2. キャラ固有のコンプリート率ボーナス（自カード制覇への達成評価）
+	LOCAL:9 = LIMIT(LOCAL:5 * 100 / LOCAL:6, 0, 100)
+	IF LOCAL:9 >= 100 && LOCAL:5 > 0
+		; フルコンプリート（+30% & +1500pt）
+		LOCAL:8 = LOCAL:8 * 130 / 100 + 1500
+	ELSEIF LOCAL:9 >= 75
+		; 準コンプリート（+15% & +600pt）
+		LOCAL:8 = LOCAL:8 * 115 / 100 + 600
+	ELSEIF LOCAL:9 >= 50
+		; ハーフコンプリート（+5% & +200pt）
+		LOCAL:8 = LOCAL:8 * 105 / 100 + 200
+	ENDIF
+	
+	LOCAL:1 += LOCAL:8
+A += LOCAL:1
 	B += 1
 REND
 
@@ -3128,7 +3167,7 @@ SIF B == 5
 IF TALENT:MASTER:恋慕ボーナス || TALENT:MASTER:恋慕ボーナス強化
 	LOCAL:50 = 0
 	FOR LOCAL:51, 1, CHARANUM
-		SIF TALENT:(LOCAL:51):85
+		SIF TALENT:(LOCAL:51):85 && CFLAG:(LOCAL:51):2 > -100
 			LOCAL:50 += 1
 	NEXT
 	IF LOCAL:50 > 0
@@ -3220,7 +3259,7 @@ IF FLAG:15050 == 1 || FLAG:15050 == 2 || FLAG:15050 == 4 || FLAG:15050 == 7 || F
 	IF FLAG:15053 == 0
 		FLAG:15053 = 1
 		A = FLAG:68 * 3 + 78
-		FLAG:15052 = 170 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:340
+		FLAG:15052 = 500 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:1000
 		FLAG:15051 = 0
 		PRINTFORML 通 通常ミッションマス　▼ 通常ミッション Lv{FLAG:A} 発生！　目標値: {FLAG:15052}
 		CALL EVENT_BOARD_APPLY_PENDING_MISSION_SUPPORT
@@ -3233,7 +3272,7 @@ ELSEIF FLAG:15050 == 8 || FLAG:15050 == 10 || FLAG:15050 == 11
 	IF FLAG:15053 == 0
 		FLAG:15053 = 2
 		A = FLAG:68 * 3 + 79
-		FLAG:15052 = 680 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:680
+		FLAG:15052 = 2000 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:2000
 		FLAG:15051 = 0
 		PRINTFORML 特 特大ミッションマス　▼▼ 特大ミッション Lv{FLAG:A} 発生！　目標値: {FLAG:15052}
 		CALL EVENT_BOARD_APPLY_PENDING_MISSION_SUPPORT
@@ -3246,7 +3285,7 @@ ELSEIF FLAG:15050 == 14 || FLAG:15050 == 17
 	IF FLAG:15053 == 0
 		FLAG:15053 = 3
 		A = FLAG:68 * 3 + 80
-		FLAG:15052 = 1360 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:1360
+		FLAG:15052 = 4000 * (FLAG:A + 2) * (FLAG:A + 3) + RAND:4000
 		FLAG:15051 = 0
 		PRINTFORML 緊 緊急ミッションマス　▼▼▼ 緊急ミッション Lv{FLAG:A} 発生！！　目標値: {FLAG:15052}
 		CALL EVENT_BOARD_APPLY_PENDING_MISSION_SUPPORT
@@ -3887,6 +3926,96 @@ PRINTFORMW パフェを食べた！　気力 +3000　（残り{ITEM:93}個）
 RETURN 1
 
 ;---------------------------------------------------------
+; バレンタインチョコ（友チョコ201～272・本命チョコ301～372）の総所持数
+;---------------------------------------------------------
+@COUNT_VALENTINE_CHOCO
+#FUNCTION
+LOCAL:0 = 0
+FOR LOCAL:1, 1, 73
+	SIF ITEM:(200 + LOCAL:1) > 0
+		LOCAL:0 += ITEM:(200 + LOCAL:1)
+	SIF ITEM:(300 + LOCAL:1) > 0
+		LOCAL:0 += ITEM:(300 + LOCAL:1)
+NEXT
+RETURNF LOCAL:0
+
+;---------------------------------------------------------
+; その他のアイテムを使う（バレンタインの友チョコ・本命チョコ選択）
+; 友チョコ(201～272)   = ドーナッツ互換（気力+1500）
+; 本命チョコ(301～372) = パフェ互換（気力+3000）
+;---------------------------------------------------------
+@EVENT_BOARD_USE_OTHER_ITEM
+IF COUNT_VALENTINE_CHOCO() <= 0
+	PRINTFORMW 使用できるチョコを持っていない！
+	RETURN 0
+ENDIF
+$USE_CHOCO_LOOP
+DRAWLINE
+PRINTFORML 【その他のアイテムを使う（バレンタインチョコ）】
+PRINTFORML 現在の気力：{BASE:MASTER:1} / {MAXBASE:MASTER:1}
+PRINTFORML 誰の何チョコを食べるか選んでください。
+DRAWLINE
+
+;--- 本命チョコ一覧（パフェ互換：気力+3000） ---
+LOCAL:10 = 0
+FOR LOCAL:0, 1, 73
+	IF ITEM:(300 + LOCAL:0) > 0
+		IF LOCAL:10 == 0
+			SETCOLOR 255, 160, 200
+			PRINTFORML ■ 本命チョコ（パフェ互換：気力 +3000）
+			RESETCOLOR
+		ENDIF
+		PRINTFORM [{300 + LOCAL:0, 3}] %ITEMNAME:(300 + LOCAL:0), 22, LEFT% ×{ITEM:(300 + LOCAL:0), 2}個　
+		LOCAL:10 += 1
+		SIF LOCAL:10 % 2 == 0
+			PRINTL
+	ENDIF
+NEXT
+SIF LOCAL:10 % 2 == 1
+	PRINTL
+SIF LOCAL:10 > 0
+	PRINTL
+
+;--- 友チョコ一覧（ドーナッツ互換：気力+1500） ---
+LOCAL:11 = 0
+FOR LOCAL:0, 1, 73
+	IF ITEM:(200 + LOCAL:0) > 0
+		IF LOCAL:11 == 0
+			SETCOLOR 255, 215, 130
+			PRINTFORML ■ 友チョコ（ドーナッツ互換：気力 +1500）
+			RESETCOLOR
+		ENDIF
+		PRINTFORM [{200 + LOCAL:0, 3}] %ITEMNAME:(200 + LOCAL:0), 22, LEFT% ×{ITEM:(200 + LOCAL:0), 2}個　
+		LOCAL:11 += 1
+		SIF LOCAL:11 % 2 == 0
+			PRINTL
+	ENDIF
+NEXT
+SIF LOCAL:11 % 2 == 1
+	PRINTL
+DRAWLINE
+PRINTFORML [  0] 戻る
+$USE_CHOCO_INPUT
+INPUT
+IF RESULT == 0
+	RETURN 0
+ELSEIF RESULT >= 201 && RESULT <= 272 && ITEM:RESULT > 0
+	LOCAL:20 = RESULT
+	ITEM:(LOCAL:20) -= 1
+	BASE:MASTER:1 += 1500
+	PRINTFORMW %ITEMNAME:(LOCAL:20)%を食べた！　気力 +1500　（残り{ITEM:(LOCAL:20)}個）
+	RETURN 1
+ELSEIF RESULT >= 301 && RESULT <= 372 && ITEM:RESULT > 0
+	LOCAL:20 = RESULT
+	ITEM:(LOCAL:20) -= 1
+	BASE:MASTER:1 += 3000
+	PRINTFORMW %ITEMNAME:(LOCAL:20)%を食べた！　気力 +3000　（残り{ITEM:(LOCAL:20)}個）
+	RETURN 1
+ELSE
+	GOTO USE_CHOCO_INPUT
+ENDIF
+
+;---------------------------------------------------------
 ; 報酬一覧表示
 ;---------------------------------------------------------
 ;---------------------------------------------------------
@@ -4000,6 +4129,8 @@ CASE 14
 	PRINTFORML ケーキ×{ARG:1}
 CASE 15
 	PRINTFORML キミサキブースター×{ARG:1}
+CASE 16
+	PRINTFORML MR確定チケットの欠片×{ARG:1}
 ENDSELECT
 RETURN 0
 
@@ -4241,6 +4372,8 @@ CASE 14
 	ITEM:512 += ARG:1
 CASE 15
 	ITEM:95 += ARG:1
+CASE 16
+	ITEM:97 += ARG:1
 ENDSELECT
 RETURN 0
 
@@ -4252,45 +4385,60 @@ CALL CARD_RECALC_BONUSES
 DRAWLINE
 PRINTFORML ── デッキ発揮値の内訳 ──
 IF TFLAG:91 == 0	; 【無[レシピ結果判定]】
-	PRINTFORML タイプ：収拾（表現★★★ 学力/運動/知識×5）
+	PRINTFORML タイプ：収拾（得意：表現 / 好感度・能力・カード反映）
 ELSEIF TFLAG:91 == 1	; 【[レシピ結果判定]==1】
-	PRINTFORML タイプ：バトル（運動★★★ 学力/表現/知識×5）
+	PRINTFORML タイプ：バトル（得意：運動・運 / 好感度・能力・カード反映）
 ELSEIF TFLAG:91 == 2	; 【[レシピ結果判定]==2】
-	PRINTFORML タイプ：宝探し（学力×12 知識×10 運動/表現×3）
+	PRINTFORML タイプ：宝探し（得意：学力・知識 / 好感度・能力・カード反映）
 ELSEIF TFLAG:91 == 3	; 【[レシピ結果判定]==3】
-	PRINTFORML タイプ：すごろく（好感度×2 各能力×5）
+	PRINTFORML タイプ：すごろく（得意：全能力・好感度 / カード反映）
 ELSE
-	PRINTFORML タイプ：親愛度（好感度★★★ 表現×10 他×3）
+	PRINTFORML タイプ：親愛度（得意：親愛・表現 / カード反映）
 ENDIF
 PRINTL
 REPEAT 5
 	Z = FLAG:(200 + COUNT)
 	SIF Z < 0 || Z >= CHARANUM || Z == MASTER
 		CONTINUE
-	;好感度ベース
-	LOCAL:1 = CFLAG:Z:2 / 10
+	;好感度ベース（平方根補正でインフレ抑制）
+	LOCAL:1 = SQRT(MAX(0, CFLAG:Z:2)) * 3
 	;タイプ別追加好感度
 	IF TFLAG:91 == 3	; 【[レシピ結果判定]==3】
-		LOCAL:1 += CFLAG:Z:2 / 10
+		LOCAL:1 += SQRT(MAX(0, CFLAG:Z:2)) * 3
 	ELSEIF TFLAG:91 == 4	; 【[レシピ結果判定]==4】
-		LOCAL:1 += CFLAG:Z:2 / 5
+		LOCAL:1 += SQRT(MAX(0, CFLAG:Z:2)) * 5
 	ENDIF
 	;ABLスコア
 	LOCAL:2 = 0
 	IF TFLAG:91 == 0	; 【無[レシピ結果判定]】
-		LOCAL:2 = ABL:Z:88 * 5 + ABL:Z:93 * 5 + ABL:Z:94 * 15 + ABL:Z:95 * 5
+		LOCAL:2 = ABL:Z:88 * 50 + ABL:Z:93 * 50 + ABL:Z:94 * 150 + ABL:Z:95 * 50
 	ELSEIF TFLAG:91 == 1	; 【[レシピ結果判定]==1】
-		LOCAL:2 = ABL:Z:88 * 5 + ABL:Z:93 * 15 + ABL:Z:94 * 5 + ABL:Z:95 * 5
+		LOCAL:2 = ABL:Z:88 * 50 + ABL:Z:93 * 150 + ABL:Z:94 * 50 + ABL:Z:95 * 50
 	ELSEIF TFLAG:91 == 2	; 【[レシピ結果判定]==2】
-		LOCAL:2 = ABL:Z:88 * 12 + ABL:Z:93 * 3 + ABL:Z:94 * 3 + ABL:Z:95 * 10
+		LOCAL:2 = ABL:Z:88 * 120 + ABL:Z:93 * 30 + ABL:Z:94 * 30 + ABL:Z:95 * 100
 	ELSEIF TFLAG:91 == 3	; 【[レシピ結果判定]==3】
-		LOCAL:2 = ABL:Z:88 * 5 + ABL:Z:93 * 5 + ABL:Z:94 * 5 + ABL:Z:95 * 5
+		LOCAL:2 = ABL:Z:88 * 50 + ABL:Z:93 * 50 + ABL:Z:94 * 50 + ABL:Z:95 * 50
 	ELSE
-		LOCAL:2 = ABL:Z:88 * 3 + ABL:Z:93 * 3 + ABL:Z:94 * 10 + ABL:Z:95 * 3
+		LOCAL:2 = ABL:Z:88 * 30 + ABL:Z:93 * 30 + ABL:Z:94 * 100 + ABL:Z:95 * 30
 	ENDIF
-	;カードボーナス
-	LOCAL:3 = (CFLAG:Z:303 + CFLAG:Z:304 + CFLAG:Z:305 + CFLAG:Z:306 / 2) * 5
-	PRINTFORML %NAME:Z%: 好感{LOCAL:1}＋能力{LOCAL:2}＋カード{LOCAL:3} = {LOCAL:1+LOCAL:2+LOCAL:3}pt
+			;カードボーナス：所持種数シナジー＋コンプリートボーナス
+	LOCAL:4 = CFLAG:Z:303 + CFLAG:Z:304 + CFLAG:Z:305 + CFLAG:Z:306 / 2
+	LOCAL:5 = CFLAG:Z:308
+	LOCAL:6 = CARD_GET_CHAR_TOTAL_COUNT(NO:Z)
+	SIF LOCAL:6 <= 0
+		LOCAL:6 = 25
+	LOCAL:7 = 3 + (LOCAL:5 * LOCAL:5) / 80
+	LOCAL:3 = LOCAL:4 * LOCAL:7
+	LOCAL:9 = LIMIT(LOCAL:5 * 100 / LOCAL:6, 0, 100)
+	
+	IF LOCAL:9 >= 100 && LOCAL:5 > 0
+		LOCAL:3 = LOCAL:3 * 130 / 100 + 1500
+	ELSEIF LOCAL:9 >= 75
+		LOCAL:3 = LOCAL:3 * 115 / 100 + 600
+	ELSEIF LOCAL:9 >= 50
+		LOCAL:3 = LOCAL:3 * 105 / 100 + 200
+	ENDIF
+	PRINTFORML %NAME:Z, 16, LEFT%: 好感 {LOCAL:1, 5}pt ＋ 能力 {LOCAL:2, 5}pt ＋ カード {LOCAL:3, 5}pt ＝ 計 {LOCAL:1+LOCAL:2+LOCAL:3, 6}pt
 REND
 PRINTL
 CALL EVENT_BOARD_CALC_HAKKIICHI

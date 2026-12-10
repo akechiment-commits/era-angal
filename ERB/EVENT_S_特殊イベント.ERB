@@ -41,7 +41,7 @@ IF TFLAG:899 || BASE:TARGET:0 <= 0	; 【[気絶継続中] / TARGET:[体力]<=0】
 	IF SELECTCOM != 7
 		; 1. 基礎コマンドペナルティ
 		; 性交・道具・苦痛・排泄・羞恥・ハード系コマンドは重いペナルティ
-		IF IS_V_INSERT_COM(SELECTCOM) || IS_A_INSERT_COM(SELECTCOM) || (SELECTCOM >= 60 && SELECTCOM <= 79) || (SELECTCOM >= 40 && SELECTCOM <= 59) || (SELECTCOM >= 80 && SELECTCOM <= 89) || (SELECTCOM >= 140 && SELECTCOM <= 159) || (SELECTCOM >= 280 && SELECTCOM <= 284)
+		IF IS_V_INSERT_COM(SELECTCOM) || IS_A_INSERT_COM(SELECTCOM) || (SELECTCOM >= 60 && SELECTCOM <= 79) || (SELECTCOM >= 40 && SELECTCOM <= 59) || (SELECTCOM >= 80 && SELECTCOM <= 89) || (SELECTCOM >= 140 && SELECTCOM <= 159) || ((SELECTCOM >= 280 && SELECTCOM <= 284) && TFLAG:19)
 			LOCAL:81 = 50 + RAND:21
 		ELSE
 			LOCAL:81 = 20 + RAND:11
@@ -404,6 +404,9 @@ IF TARGET >= 0
 			CALL SELF_KOJO
 			PRINTFORMW %NAME:TARGET%は【親愛】を得た
 			TALENT:88 = 1
+			;親愛を得ると狂気は昇華する（素質名は変えず、調教時の補正が良性に切り替わる）
+			SIF TALENT:TARGET:123	; 【TARGET:[狂気]】
+				CALL MADNESS_SUBLIMATE
 	ENDIF
 	IF ABL:0 >= 10 && CFLAG:2 >= 3000 && TALENT:85 == 0	; 【[恋慕]なし / [親密]Lv>=10 / [好感度]>=3000】
 		PRINTFORMW %CALLNAME:TARGET%のこちらを見る目がおかしい…
@@ -696,7 +699,7 @@ SIF TARGET < 0
 SIF (FLAG:62 & 8388608) == 0
 	RETURN 0
 ;反発感情あったらRETURN
-SIF MARK:3	; 【[反発感情]】
+SIF CFLAG:2 <= -100	; 【[好感度]<=-100】
 	RETURN 0
 
 ;親密7以上または好感度2000以上
@@ -1036,60 +1039,6 @@ RETURN 1
 ;-------------------------------------------------
 ;PCを選択式にしてみる
 ;-------------------------------------------------
-@START_CHARA_SELECT
-;頁数に使用。0で１ページ目
-TFLAG:100 = 0
-
-CALL START_CHARA_SHOW
-
-$INPUT_LOOP
-INPUT
-IF RESULT == 1
-	;前のページ　0ページ以下にはならないようにする
-	TFLAG:100 -= 1
-	SIF TFLAG:100 <= 0	; 【[ページ数]<=0】
-		TFLAG:100 = 0
-	CALL START_CHARA_SHOW
-	GOTO INPUT_LOOP
-ELSEIF RESULT == 9
-	;後のページ 最終ページ以上にはならないようにする
-	TFLAG:100 += 1
-	SIF TFLAG:100 >= 5	; 【[ページ数]>=5】
-		TFLAG:100 = 4
-
-	CALL START_CHARA_SHOW
-	GOTO INPUT_LOOP
-ELSEIF RESULT == 0
-	MASTER = 0
-ELSE
-	C = RESULT - 99
-	D = RESULT + 1000 - 100
-	;キャラがいない＝フラグ値が0なら再入力
-	SIF C < 0 || D > 20000 || FLAG:D == 0
-		GOTO INPUT_LOOP
-	ADDCHARA C
-	DELCHARA 0
-	MASTER = 0
-	FLAG:D = 0
-ENDIF
-
-;汎用キャラだった場合の素質決定
-SIF NO:MASTER == 99
-	CALL CHARA_RANDOM_STATE_M
-
-;最低技巧Lv2　レズっ気Lv3にまで引き上げておく
-IF ABL:MASTER:2 < 2	; 【MASTER:[技巧]Lv<2】
-	ABL:MASTER:2 = 2
-	PRINTFORML ※EXモード特別仕様※　%NAME:MASTER%の%ABLNAME:2%のレベルが{ABL:MASTER:2}になりました
-ENDIF
-IF ABL:MASTER:9 < 3 && TALENT:MASTER:122 == 0	; 【MASTER:[オトコ]なし / MASTER:[レズっ気]Lv<3】
-	ABL:MASTER:9 = 3
-	PRINTFORML ※EXモード特別仕様※　%NAME:MASTER%の%ABLNAME:9%のレベルが{ABL:MASTER:9}になりました
-ENDIF
-PRINTFORMW プレイヤーを「%NAME:MASTER%」に設定します
-
-RETURN 1
-
 @START_CHARA_SHOW
 DRAWLINE
 PRINTL ★★プレイヤーを変更できます★★

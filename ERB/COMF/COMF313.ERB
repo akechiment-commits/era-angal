@@ -3,6 +3,9 @@
 ;         自らの判断で責任を持って行動できる大人の女性です。
 ;============================================================
 @COM_ABLE313
+;嫌悪（好感度-100以下）は実行不可
+SIF CFLAG:2 <= -100
+	RETURN 0
 ;願掛け実行判定
 ;COM_ABLE共通判定
 CALL COM_ABLE_COMMON, SELECTCOM
@@ -14,7 +17,7 @@ SIF TFLAG:44 == 1	; 【[ウフフ中]==1】
 ;七夕の夜(本来は、夜だけらしい)
 SIF TIME:1 == 22 && TIME
 	RETURN 1
-SIF TEQUIP:2 == 2 || (TEQUIP:2 == 26 && TEQUIP:6 == 1)	; 【[デート中]==2 / [デート中]==26 / [デート場所詳細]==1】
+SIF TEQUIP:2 == 2	; 【[デート中]==2】
 	RETURN 1
 ;流星を観測中
 SIF TIME:11 > 0
@@ -26,10 +29,10 @@ RETURN 0
 ;使用変数をAとその配列、L:0,L:1のみに絞る
 ;とある場所や期間限定のコマンド
 
-IF TIME:1 == 11 && (TEQUIP:2 == 2 || (TEQUIP:2 == 26 && TEQUIP:6 == 1))	; 【[デート中]==2 / [デート中]==26 / [デート場所詳細]==1】
+IF TIME:1 == 11 && TEQUIP:2 == 2	; 【[デート中]==2】
 	PRINTL 初詣
 	STR:0 = 初詣
-ELSEIF TEQUIP:2 == 2 || (TEQUIP:2 == 26 && TEQUIP:6 == 1)	; 【[デート中]==2 / [デート中]==26 / [デート場所詳細]==1】
+ELSEIF TEQUIP:2 == 2	; 【[デート中]==2】
 	PRINTL 参拝
 	STR:0 = 参拝
 ELSE
@@ -56,9 +59,9 @@ ELSE
 	TFLAG:18 = 0
 ENDIF
 
-IF TIME:1 == 11 && (TEQUIP:2 == 2 || (TEQUIP:2 == 26 && TEQUIP:6 == 1))	; 【[デート中]==2 / [デート中]==26 / [デート場所詳細]==1】
+IF TIME:1 == 11 && TEQUIP:2 == 2	; 【[デート中]==2】
 	TFLAG:17 = 0
-ELSEIF TEQUIP:2 == 2 || (TEQUIP:2 == 26 && TEQUIP:6 == 1)	; 【[デート中]==2 / [デート中]==26 / [デート場所詳細]==1】
+ELSEIF TEQUIP:2 == 2	; 【[デート中]==2】
 	TFLAG:17 = 1
 ;七夕
 ELSEIF TIME:1 == 22
@@ -123,34 +126,6 @@ ELSEIF TFLAG:17 == 1 && TEQUIP:2 == 2	; 【[デート中]==2 / [コマンド内容]==1】
 		ENDIF
 	ENDIF
 	SOURCE:18 += 10 + L
-	SOURCE:5 += 100 + L
-ELSEIF TFLAG:17 == 1 && (TEQUIP:2 == 26 && TEQUIP:6 == 1)	; 【[デート中]==26 / [デート場所詳細]==1 / [コマンド内容]==1】
-	L = 7 - TFLAG:18
-	T = 42
-	CALL GET_EXISTANCE
-	IF E != 0
-		L -= 1
-		E -= 1
-	ENDIF
-	T = 43
-	CALL GET_EXISTANCE
-	SIF E != 0
-		L -= 1
-	T = 44
-	CALL GET_EXISTANCE
-	SIF E != 0
-		L -= 1
-	IF RAND:L == 0
-		L = RAND:L+(ABL:0*2)+1
-		;成長限界と比較
-		IF MAXBASE:1 > L:1	; 【[気力]>L:1】
-			SIF (MAXBASE:1+L) > L:1	; 【[気力]】
-				L = 9999 - MAXBASE:1
-			MAXBASE:1 += L
-			PRINTFORMW 気力の上限値が{L}上がった
-		ENDIF
-	ENDIF
-	SOURCE:18 += 20 + L
 	SOURCE:5 += 100 + L
 ;七夕
 ELSEIF TFLAG:17 == 2	; 【[コマンド内容]==2】
@@ -306,4 +281,5 @@ ELSEIF TFLAG:17 == 4	; 【[コマンド内容]==4】
 		PRINTFORML 見えなくなる前に何とか唱えることが出来た…
 	ENDIF
 ENDIF
+
 

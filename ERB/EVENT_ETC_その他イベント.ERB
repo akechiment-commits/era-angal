@@ -61,10 +61,10 @@ IF TARGET >= 0 && BASE:TARGET:0 > 0	; 【TARGET:[体力]>0】
 	ENDIF
 
 	;反発感情３があり、かつ[幼稚]である時に欲望が5かつ従順が5かつマゾっ気が5以上かつ異常経験が５以上になる
-	IF TALENT:TARGET:132 && MARK:3 == 3 && ABL:TARGET:1 >= 5 && ABL:TARGET:0 >= 5 && ABL:TARGET:8 >= 5 && EXP:TARGET:50 >= 5	; 【TARGET:[幼稚] / TARGET:[欲望]Lv>=5 / TARGET:[親密]Lv>=5 / TARGET:[マゾっ気]Lv>=5 / TARGET:[異常経験]>=5 / [反発感情]Lv==3】
+	IF TALENT:TARGET:132 && CFLAG:2 <= -1000 && ABL:TARGET:1 >= 5 && ABL:TARGET:0 >= 5 && ABL:TARGET:8 >= 5 && EXP:TARGET:50 >= 5	; 【TARGET:[幼稚] / TARGET:[欲望]Lv>=5 / TARGET:[親密]Lv>=5 / TARGET:[マゾっ気]Lv>=5 / TARGET:[異常経験]>=5 / [好感度]<=-1000】
 		CALL EVENT_YOUJI
 	;反発感情３があり、かつ[幼稚]でなく、不死者がない時に欲望が5かつ従順が5かつマゾっ気が5以上かつ異常経験が７以上に加え露出５とおもらし癖がつく
-	ELSEIF TALENT:TARGET:128 == 0 && TALENT:TARGET:132 == 0 && MARK:3 == 3 && ABL:TARGET:1 >= 5 && ABL:TARGET:0 >= 5 && ABL:TARGET:8 >= 5 && ABL:TARGET:7 >= 5 && EXP:TARGET:50 >= 7 && TALENT:57 == 1	; 【TARGET:[不死者]なし / TARGET:[幼稚]なし / [おもらし癖] / TARGET:[欲望]Lv>=5 / TARGET:[親密]Lv>=5 / TARGET:[マゾっ気]Lv>=5 / TARGET:[露出癖]Lv>=5 / TARGET:[異常経験]>=7 / [反発感情]Lv==3】
+	ELSEIF TALENT:TARGET:128 == 0 && TALENT:TARGET:132 == 0 && CFLAG:2 <= -1000 && ABL:TARGET:1 >= 5 && ABL:TARGET:0 >= 5 && ABL:TARGET:8 >= 5 && ABL:TARGET:7 >= 5 && EXP:TARGET:50 >= 7 && TALENT:57 == 1	; 【TARGET:[不死者]なし / TARGET:[幼稚]なし / [おもらし癖] / TARGET:[欲望]Lv>=5 / TARGET:[親密]Lv>=5 / TARGET:[マゾっ気]Lv>=5 / TARGET:[露出癖]Lv>=5 / TARGET:[異常経験]>=7 / [好感度]<=-1000】
 		CALL EVENT_YOUJI
 	ENDIF
 ENDIF
@@ -106,10 +106,6 @@ IF FLAG:5 == 10
 		ENDIF
 	ENDIF
 
-	;パートナーが飲まれかけた場合、暫定キャラを設定
-	SIF TARGET == -1
-		CALL SET_TMP_PARTNER
-	
 	CALL DEL_CHECK
 ENDIF
 
@@ -234,7 +230,8 @@ PRINTFORMW %CALLNAME:TARGET%は過酷な調教に耐え切れず、[幼児退行]してしまったよう
 	SIF TALENT:TARGET:34	; 【TARGET:[抵抗]】
 		TALENT:TARGET:34 = 0
 TALENT:TARGET:131 = 1
-MARK:TARGET:3 = 0
+SIF CFLAG:TARGET:2 <= -100
+	CFLAG:TARGET:2 = -99
 
 
 
@@ -369,6 +366,8 @@ IF A > 0
 ENDIF
 
 @LAY_EGG
+;産卵は廃止（アイテム79は販売されず、本関数も無効）
+RETURN 0
 ;ABL:Ｖ感覚をみる
 IF ABL:4 == 0	; 【[Ｖ感覚]Lv==0】
 	B = 75
