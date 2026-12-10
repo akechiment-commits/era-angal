@@ -1,0 +1,140 @@
+FAREWELL-LINE CHAR_28_星海こよい.ERB:453 in @KOJO_JUN_K28 | PRINTFORMW 「あ……パートナー、交代なんやね。うん、わかった。……ちょっと寂しいけど、お世話になったなぁ。おおきに」
+FAREWELL-LINE CHAR_47_双葉みなづき.ERB:440 in @KOJO_JUN_K47 | PRINTFORMW 「ん、わかった。パートナー、交代なんだね。ふふ、お疲れさま。また気が向いたら、声をかけてね……お姉さん、待ってるから」
+===== @CHANGE_TARGET FULL (SHOP_ショップ.ERB:714) =====
+@CHANGE_TARGET
+LOCAL = 0
+$START
+X = 0
+REPEAT CHARANUM
+	SIF CFLAG:COUNT:16 == 1	; 【COUNT:[非表示]==1】
+		X = 1
+REND
+
+IF TARGET >= 0
+	PRINT 現在
+	PRINTFORML %NAME:TARGET%をパートナーとしています
+ENDIF
+PRINTL 今回は誰をパートナーにしますか？
+;変数Vは出産育児関連で使用
+V = 1
+CALL LIFE_LIST(0, LOCAL)
+V = 0
+IF CHARANUM <= 100
+	PRINTL [100] 戻る
+ELSE
+	PRINTL [1000][-1] 戻る
+ENDIF
+IF X == 1 && U == 0
+	PRINTL [200] 休憩中のキャラも表示する
+ELSEIF X == 1 && U == 1
+	PRINTL [200] 休憩中のキャラを非表示にする
+ENDIF
+IF FLAG:23 & 16384
+	PRINTL [300] キャラリスト簡易表示 OFF
+ELSE
+	PRINTL [300] キャラリスト簡易表示 ON
+ENDIF
+PRINTL [400] パートナーなしにする
+PRINTL [500] 個別表示項目切替
+
+$INPUT_LOOP
+INPUT
+IF RESULT == -1 || (CHARANUM <= 100 && RESULT == 100) || RESULT == 1000
+	RETURN 0
+ELSEIF RESULT == 200 && X == 1
+	IF U == 0
+		U = 1
+		GOTO START
+	ELSE
+		U = 0
+		GOTO START
+	ENDIF
+ELSEIF RESULT == 300
+	IF FLAG:23 & 16384
+		FLAG:23 -= 16384
+		;共通コンフィグ自動保存
+		CALL STORE_GLOBAL_CONFIGURE
+		GOTO START
+	ELSE
+		FLAG:23 |= 16384
+		;共通コンフィグ自動保存
+		CALL STORE_GLOBAL_CONFIGURE
+		GOTO START
+	ENDIF
+ELSEIF RESULT == 400
+	PRINTFORMW パートナーなしにしました
+	TARGET = -1
+	RESTART
+ELSEIF RESULT == 500
+	LOCAL = (LOCAL == 3) ? 1 # LOCAL + 1
+	GOTO START
+ELSEIF RESULT < 1 || RESULT >= CHARANUM
+	PRINTFORML 正しい値を入力してください
+	GOTO INPUT_LOOP
+;非表示中は預かり中のキャラは選べない
+ELSEIF CFLAG:RESULT:16 == 1 && U == 0	; 【RESULT:[非表示]==1】
+	PRINTFORML 正しい値を入力してください
+	GOTO INPUT_LOOP
+;霧に飲まれかけているキャラは選べない
+ELSEIF CFLAG:RESULT:17 == 1	; 【RESULT:[臨月・育児中]==1】
+	PRINTFORML 正しい値を入力してください
+	GOTO INPUT_LOOP
+;別れ中のキャラは選べない
+ELSEIF CFLAG:RESULT:21 == 1	; 【RESULT:[別れ]==1】
+	PRINTFORML 正しい値を入力してください
+	GOTO INPUT_LOOP
+;臨月、育児中のキャラも選べない
+ELSEIF FLAG:62 & 1 && (MARK:RESULT:90 == 1)
+	PRINTFORML 正しい値を入力してください
+	GOTO INPUT_LOOP
+;衰弱療養中（体力0以下）のキャラは選べない
+ELSEIF BASE:RESULT:0 <= 0	; 【RESULT:[体力]<=0】
+	PRINTL 
+	SETCOLOR 0xFF6666
+	PRINTFORMW （%CALLNAME:RESULT%は体力を消耗して衰弱療養中（お休み）のため、パートナーに指名できません）
+	RESETCOLOR
+	GOTO INPUT_LOOP
+;ELSEIF RESULT == ASSI
+	;GOTO INPUT_LOOP
+ENDIF
+
+IF TARGET != RESULT
+	;一応誰に代わるのかはTで得られるようにしておく(LOCALでも記録)
+	T = RESULT
+	LOCAL = RESULT
+	TFLAG:600 = 22
+	CALL KOJO_JUN
+	;RESULTを戻しておく
+	RESULT = T
+	RESULT = LOCAL
+ENDIF
+
+IF RESULT != 0
+	;誰から代わるかはTで得られるようにしておく
+	T = TARGET
+	TARGET = RESULT
+ENDIF
+;相性だけで助手になっていた場合、未設定に戻しておく
+IF ASSI >= 0
+	SIF CFLAG:ASSI:1 < 2	; 【ASSI:[助手可能]<2】
+		ASSI = -1
+ENDIF
+SIF TARGET == ASSI
+	ASSI = -1
+
+;妖怪退治はさせない
+SIF CFLAG:TARGET:13 == 6	; 【TARGET:[待機中行動]==6】
+	CFLAG:TARGET:13 = 0
+
+;休憩（非表示）にはさせない
+SIF CFLAG:TARGET:16 == 1	; 【TARGET:[非表示]==1】
+	CFLAG:TARGET:16 = 0
+
+PRINTFORMW %CALLNAME:TARGET%をパートナーにしました
+
+IF T != TARGET
+	;誰から代わってきたかはT
+	TFLAG:600 = 60
+	CALL KOJO_JUN
+	RESULT = TARGET
+ENDIF

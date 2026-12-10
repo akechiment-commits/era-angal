@@ -1,0 +1,263 @@
+commit 9c72c52d4667a28dcffacb1969c0920c07671fa8
+Author: あなたの名前 <あなたのメール>
+Date:   Sun Nov 1 22:48:55 2026 +0900
+
+    fix(koujo, gacha, ui): 新設口上の到達不能CASE修復・死に分岐削除、ガチャ確率・天井・確定チケット実装、内訳UIシンプル化
+    
+    - 口上修復: 裏カジノ生贄(KOJO_CASINO_SACRIFICE)、気絶(KOJO_FAINT)、校内定期戦(KOJO_DECK_BATTLE)のCASE欠落ラベルを全73ファイルで修復し到達不能を解消
+    - 口上整理: 仕様上発生しない死に分岐(TFLAG:13=48ふたなり、TFLAG:13=102主人公出産)および無効化済み7関数(KOJO_MESSAGE_PLAYERCHANGE等)を全73ファイルから削除
+    - 起動・実行時エラー解消: CHAR_01の孤立SKIPEND・引数なしPRINTS、およびデッキ詳細の角括弧・書式エラーを解消
+    - ガチャ確率: 原作準拠のピラミッド型(MR 1.5%, UR 6%)に再調整、ゴールドチケットのSR率を大幅上方修正
+    - MR入手手段新設: ダイヤガチャ1回につき1天井pt(200ptでセレクトチケット)、相愛達成時にMR確定チケット付与、イベント報酬にMR確定チケットの欠片(1イベント1枚、10枚で1回引ける)
+    - UI整理: デッキ発揮値内訳の煩雑な表記(シナジー、凸計、FULL COMP等)を撤廃し1行表記に整理
+    - 性転換アイテム: ショップ陳列のコメントアウトを1箇所に集約
+
+diff --git "a/ERB/CHAR/CHAR_03_\345\260\217\351\207\216\343\201\241\343\202\210_\346\226\260\350\250\255.ERB" "b/ERB/CHAR/CHAR_03_\345\260\217\351\207\216\343\201\241\343\202\210_\346\226\260\350\250\255.ERB"
+index cec309972..ff6db336a 100644
+--- "a/ERB/CHAR/CHAR_03_\345\260\217\351\207\216\343\201\241\343\202\210_\346\226\260\350\250\255.ERB"
++++ "b/ERB/CHAR/CHAR_03_\345\260\217\351\207\216\343\201\241\343\202\210_\346\226\260\350\250\255.ERB"
+@@ -1032,81 +1032,7 @@ ENDIF
+ RETURN 0
+ 
+ 
+-;---------------------------------------------------------
+-; L㎞: EVENT_K @KOJO_MESSAGE_PLAYERCHANGE
+-; iASSIj̎_ŌĂ΂B㒼̈ꌾB
+-@KOJO_MESSAGE_PLAYERCHANGE_3
+-; Mς
+-; : ɑ삪ւ̈ꌾBlւ̈ӎc񂵂B
+-IF TALENT:153 || TALENT:85	; y[l] / []z
+-A = RAND:3
+-IF A == 0
+-PRINTFORMW ux́A킽ԂłˁBccZy̖]ނ悤ɁA܂v
+-ELSEIF A == 1
+-PRINTFORMW uւցAłBccȂ̋CA󂯎܂BCĂv
+-ELSE
+-PRINTFORMW uȂ̂߂ɓ́Ałv
+-ENDIF
+-ELSE
+-A = RAND:3
+-IF A == 0
+-PRINTFORMW ułˁBcc킽ŁA悯΁BtA`܂v
+-ELSEIF A == 1
+-PRINTFORMW uӂcc킽ȂāAْ܂ccB撣܂ˁv
+-ELSE
+-PRINTFORMW uɂ̂́Ałv
+-ENDIF
+-ENDIF
+-RETURN 0
+-
+-
+-;---------------------------------------------------------
+-; p[^ϓ: SOURCE  EVENT_K @KOJO_MESSAGE_PALAMCNG
+-; ͓nȂB̃^[̐ⒸiEXj PALAM ̏ԂOŔ肷B
+-@KOJO_MESSAGE_PALAMCNG_3
+-; Mς
+-; : p[^˂uԂ̐EBⒸ͒Z䎌B
+-IF EX:TARGET:0 + EX:TARGET:1 + EX:TARGET:2 + EX:TARGET:3 > 0	; yⒸiʕ EX ̍vŔ肷jz
+-IF TALENT:153 || TALENT:85	; y[l] / []z
+-A = RAND:3
+-IF A == 0
+-PRINTFORMW uAccI@AACNccI@ZyccIv
+-ELSEIF A == 1
+-PRINTFORMW uccI@_AccccIv
+-ELSE
+-PRINTFORMW uccA^Ɂccv
+-ENDIF
+-ELSE
+-A = RAND:3
+-IF A == 0
+-PRINTFORMW uccI@ȁA܂ccI@ӂA|ACccIv
+-ELSEIF A == 1
+-PRINTFORMW uЂccI@̂AɐkႢ܂ccIv
+-ELSE
+-PRINTFORMW ůoccccv
+-ENDIF
+-ENDIF
+-ENDIF
+-RETURN 0
+-
+ 
+-;---------------------------------------------------------
+-; ϓ: SOURCE  EVENT_K @KOJO_MESSAGE_MARKCNG
+-; ͓nȂB擾 MARK ̌ݒl玩OŔ肷i͑\jB
+-@KOJO_MESSAGE_MARKCNG_3
+-; Mς
+-; : 󂪕tقǂ̑̌ւ̔BdقǑ䎌dAŷ͏ƂŁB
+-IF MARK:3 >= 3	; y̑\: x3Bz
+-A = RAND:3
+-IF A == 0
+-PRINTFORMW uccI@̂ɁA܂ꂽ݂ȁccBcc킽AςႢ܂ccHv
+-ELSEIF A == 1
+-PRINTFORMW uӂcc̊oAY܂ccBccꐶAcł傤ccv
+-ELSE
+-PRINTFORMW ǔłccBSɂ̂ɂAccv
+-ENDIF
+-ENDIF
+-RETURN 0
+ 
+ 
+ ;---------------------------------------------------------
+@@ -1227,20 +1153,6 @@ ENDIF
+ RETURN 0
+ 
+ 
+-@MAEKOJO_LUNCH_EXERCISE_K3
+-; Mς
+-; H^̑Oin̕JbgpEZj
+-; : H̉^O̒ZꌾBOȂ̂ŒȂB
+-A = RAND:3
+-IF A == 0
+-PRINTFORMW uH̉^łˁBccHׂAȂccv
+-ELSEIF A == 1
+-PRINTFORMW uӂӁAŷ𓮂܂傤v
+-ELSE
+-PRINTFORMW ufU[ĝ߂ɂA^łv
+-ENDIF
+-RETURN 0
+-
+ 
+ @KOJO_LUNCH_EXERCISE_K3
+ ; Mς
+@@ -1267,22 +1179,6 @@ ENDIF
+ RETURN 0
+ 
+ 
+-;---------------------------------------------------------
+-; [U[R}hʌ: USERCOM  KOJO_USERCOM_{NO}_{R}hԍ} ̌`ŌĂ΂
+-; ֐̂̂ɃR}hԍB͗iԍ͑ΏۃR}hɒujB
+-@KOJO_USERCOM_3_0
+-; Mς
+-; : [U[R}hւ̒ZBR}hƂ̊֐Ȃ̂ŁȂւ̗ȈꌾB
+-A = RAND:3
+-IF A == 0
+-PRINTFORMW u͂Ał傤H@cc킽ł悯΁v
+-ELSEIF A == 1
+-PRINTFORMW uӂӁACĂv
+-ELSE
+-PRINTFORMW uĂ΂ꂽA؂Ⴂ܂v
+-ENDIF
+-RETURN 0
+-
+ 
+ ;---------------------------------------------------------
+ ; f[g̑ݔ: EVENT_K @DATE_DATEił͂ȂΉ錾ɋ߂j
+@@ -2547,34 +2443,6 @@ ENDIF
+ RETURN 0
+ ENDIF
+ 
+-;--- ӂȂ蔭 (TFLAG:13 == 48) ---
+-; BoH EVENT_FUTA_F/Giłӂĵ݁B肪ӂ鑤̌oHi@ASSI_CHANGEj͏ƃRgAEgς
+-; Of [svc̍](120)/[](127) ͒`݂̂ŁAL͂炸p[gi[ւ̕t^oHȂ߁Ał͔΂ȂBfꂽꍇɔg
+-;  EVENT_FUTA_FEG: ̂ɃyjXB{lɋCÂʁB
+-; : Ă܂̍f㵒pSB{l̑̂̕ωւ̗ȔB
+-IF TFLAG:13 == 48
+-IF TALENT:153 || TALENT:85	; y[l] / []z
+-A = RAND:3
+-IF A == 0
+-PRINTFORMW uӂccIH@ȁAȂɂcc킽̑̂ɁAȂ̂ccI@ZyAǂ悤ccv
+-ELSEIF A == 1
+-PRINTFORMW uccpłccȂłccBccłAłAccHv
+-ELSE
+-PRINTFORMW ûAςccB킽A̎qAłˁccH@˂AłˁccHv
+-ENDIF
+-ELSE
+-A = RAND:3
+-IF A == 0
+-PRINTFORMW uЂccI@ȁAłꂥccI@A킽̑̂ɁAςȂ̂ccIv
+-ELSEIF A == 1
+-PRINTFORMW uӂA|łccI@aCłAcca@Asقccv
+-ELSE
+-PRINTFORMW uǂāAȂƂɁccBNɂAꂽȂccv
+-ENDIF
+-ENDIF
+-RETURN 0
+-ENDIF
+-
+ ;--- ˂ (TFLAG:13 == 49) ---
+ ;  EVENT_MORASI: AoBpSB
+ ; : ̔oBpƕىB炪قǊÂɂȂB
+@@ -2601,33 +2469,6 @@ ENDIF
+ RETURN 0
+ ENDIF
+ 
+-;--- loÝAeL̗ (TFLAG:13 == 102) ---
+-; R[hRgłuʏdlł͎gpȂloYoHvƖLꂽoHBB͋H
+-;  CHILD_BIRTH ŏoŶ MASTER {liC == MASTERj̏ꍇ̂݁B𒝂͕̂eł͂ȂATARGET ɐꂽeLiYj̕Bʏ̃p[gi[oY ID21  KOJO_NINSINiSLρjS
+-; : lYޏʂɗ̑䎌Bq̕eƂĂ̊SEhBe{l̏oYiID21jƍȂ
+-IF TFLAG:13 == 102
+-IF TALENT:153 || TALENT:85	; y[l] / []z
+-A = RAND:3
+-IF A == 0
+-PRINTFORMW uA撣ĂccI@AĂ܂ccI@킽A΂ɂ܂ccIv
+-ELSEIF A == 1
+-PRINTFORMW uӂcc܂܂ccI@CȐccI@AႢłcc킽AeɁccv
+-ELSE
+-PRINTFORMW u킽̎qA܂ꂽccB΂AĂ܂ccHv
+-ENDIF
+-ELSE
+-A = RAND:3
+-IF A == 0
+-PRINTFORMW uAvłccIH@킽ɂł邱ƁA܂ccIH@^IAcc킠ccv
+-ELSEIF A == 1
+-PRINTFORMW u܂ꂽccBccӂAccāAccB킽A̎q́ccv
+-ELSE
+-PRINTFORMW uāAłccB̎q̂߂ɂAƂȂv
+-ENDIF
+-ENDIF
+-RETURN 0
+-ENDIF
+-
+ ;--- xŐ (TFLAG:13 == 100) ---
+ ;  KOTATSU_SLEEP_CHECK: xŖĂ܂/NꂽʁB
+ ; : xŐQ/NꂽʁBCƏƂB
+@@ -4848,16 +4689,6 @@ SELECTCASE SELECTCOM
+ ENDSELECT
+ RETURN 1
+ 
+-@KOJO_HATED_PALAM_K3
+-; : p[^˂uԂ̐BʏŁiKOJO_MESSAGE_PALAMCNGjƓ EX:0-3 ̍vŐⒸ𔻒łB
+-IF EX:TARGET:0 + EX:TARGET:1 + EX:TARGET:2 + EX:TARGET:3 > 0
+-	PRINTFORMW uccI@A₾ccAȂ̂ɁccIv
+-	PRINTFORMW ûAɒ˂ႤccBAccv
+-ELSE
+-	PRINTFORMW uЂccI@̂AuāccBccȂ̂ŁccIv
+-	PRINTFORMW uccȏA킽ςȂŁccv
+-ENDIF
+-RETURN 1
+ 
+ @KOJO_HATED_ORGASM_K3
+ ; : ⒸuԂ̈ꌾBZAꂽŁB
+@@ -4887,18 +4718,6 @@ PRINTFORMW 
+ PRINTFORMW uAꂿႤccBȂɌ̂A΂񌙁ccv
+ RETURN 1
+ 
+-@KOJO_HATED_MARK_K3
+-; : 󂪕tقǂ̑̌ւ̔BMARK:0iɁj/1iyj/2ij̓BxŕB
+-IF MARK:0 >= 3
+-	PRINTFORMW uccI@ɂ݂́AccBcc킽AY܂񂩂ccv
+-ELSEIF MARK:1 >= 3
+-	PRINTFORMW uy̍ȂāccB̂ɍ܂قǁAꂽccccv
+-ELSEIF MARK:2 >= 3
+-	PRINTFORMW ucĉAoĂ܂ccBccS܂ŁAȂ̂Ɂccv
+-ELSE
+-	PRINTFORMW uccI@̂ɁAcႢ܂ccBccȂ́Ałccv
+-ENDIF
+-RETURN 1
+ 
+ @KOJO_HATED_LEAVE_K3
+ ; : p[gi[Oꂽ̈ꌾB
+@@ -4999,13 +4818,7 @@ RETURN 1
+ 
+ @KOJO_HATED_SELF_K3
+ ; : CxgʁiSELF_KOJO_ADD Ɠ TFLAG:13 ŕjBΏۂ̏ʂB
+-IF TFLAG:13 == 48
+-	PRINTFORMW uЂccI@킽̑̂ɁAȂ̂ccI@Ȃ̂ŁAȑ̂ɁccIv
+-	PRINTFORMW u|ACccBccȂƊւAȂłccv
+-	RETURN 1
+-ENDIF
+ RETURN 0
+-
+ ;---------------------------------------------------------
+ ; Part 13ǉ: ̒E߁iEꂽj
+ ; CFLAG:1299==0 lB\ɌĂяo 1 ɂȂB

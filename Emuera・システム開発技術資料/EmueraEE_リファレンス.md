@@ -235,12 +235,12 @@ cno の一覧は `tools/debug_list.html` に全71キャラ分が収録されて�
 現在のプロジェクトの `emuera.config`（抜粋）:
 
 ```
-描画インターフェース:WINAPI
+描画インターフェース:GRAPHICS
 ウィンドウ幅:800
 ウィンドウ高さ:700
 ```
 
-EmueraEM+EE では `WINAPI` 描画のまま HTML_PRINT が使える。特別な設定変更は不要。
+同梱の Emuera.NET では `GRAPHICS` を使用する。`WINAPI` に設定すると起動時にエラーが表示される。
 
 ---
 

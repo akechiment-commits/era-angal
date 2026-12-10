@@ -1,0 +1,8925 @@
+================================================================================
+FILE: ERB\CHAR\CHAR_65_時国そら_デート新設.ERB
+================================================================================
+;============================================================
+; 【重要】このゲームの登場人物は全員20歳以上の成人であり、
+;         自らの判断で責任を持って行動できる大人の女性です。
+;============================================================
+; 君咲学院 キャラ65 時国そら 口上【デート新設】
+; 配置先: ERB/CHAR/CHAR_NN_名前_デート新設.ERB
+; 使い方:
+;  1. [SKIPSTART] の次行から [SKIPEND] の直前までをキャラ専用ファイルにコピーする。
+;  2. すべての _K65 の 1 を対象キャラの番号（NO:TARGET）に置き換える。
+;  3. 未執筆の部は関数先頭の RETURN 0 を残したままにし、書き終えた部から外す。
+;     台詞を表示した枝だけ RETURN 1。RETURN 0 の枝は安全に従来口上へ戻る。
+;
+;------------------------------------------------------------
+; 【共通の作法】執筆前に必ず読むこと
+; ・口上作成手順書、KOUJO_RULES_今回の学び、執筆キャラの原作正本とCOM本体を先に確認する。
+; ・関係性は原則5枠（4 相愛 / 3 親愛 / 2 恋人 / 1 恋慕 / 0 通常）で分ける。
+;   到達不能な関係性（成人向け映画22の非恋人、COM370温泉の非親愛、COM399告白失敗の恋人以上 等）は省く。
+; ・桜公園(3)は春(DAY:2==0)、砂浜(14)は夏(DAY:2==1)、温泉(7)は冬(DAY:2==3)を適期として分ける。
+; ・視点と主客はコマンド名で推測しない。各部の ▼【視点】 と COMF の地の文で確定する。
+;   （例: 373と380、CASE 5 の0～2と3～4、家38と家39は立場・方向が逆）
+; ・台詞は「その瞬間に本人が口にする言葉」だけを書く。コマンド名・場所名・道具名の復唱、
+;   状況や手順の解説、括弧書きだけの情景描写、ゲーム用語（「調教」含む）は禁止。
+; ・着衣系（360/361/367/372/373/380）は布越し・服越し等の解説を避け、
+;   不意打ち・背徳感・人目への意識と直接の反応で書く。
+; ・髪系（306/307/316）・頭撫で（312/318）・エンゲージリング（302の6）・裏カジノは従来口上に任せる。
+; ・地の文、帰り際の告白・ファーストキス・アクセサリ贈り物は本体が担当。
+; ・初回や合意取得・告白成功など1回限りの枠は1種のみ。繰り返し見る枠は A = RAND:3 の3枠を揃え、
+;   発話の目的や話題を変える。空台詞 PRINTFORMW 「」 を残したまま有効化しない。
+; ・使用記号は CP932 の範囲のみ（― は U+2015、♪ は可。U+2014 やハート記号、半角チルダは不可）。
+;
+;------------------------------------------------------------
+; 【引数・判定関数・記録リファレンス】
+; ARG   0 行き / 1 デート終了 / 2 場所変更 / 3 デート中コマンド / 4 行動終了 / 5 ウフフ突入
+; ARG:1 行き先・現在地ID（終了時は直前の場所。ウフフ突入時は開始場所、一般映画18は追い出し後の1）
+; ARG:2 コマンド番号（行き・終了・変更は323、行動終了は999）。ARG==5時は突入種別（0～4）。
+; ARG:3 場所変更前の場所、または一般映画追い出し時の元の映画ID（18）。それ以外は0。
+; ARG:4 0 通常 / 1 パートナーのターン。話者はTARGET、同行相手はPLAYER（嫌悪・気絶・助手時は不発）。
+; ARG:5 パートナーのターンで選ばれたリアクション番号。通常は-1。
+;
+; KOJO_DATE_RELATION()       : 4 相愛 / 3 親愛 / 2 恋人 / 1 恋慕 / 0 通常
+; KOJO_DATE_TOTAL_COUNT()    : この相手との通算デート回数（0は記録なし。旧セーブをEXP:94で推定しない）
+; KOJO_DATE_VISIT_COUNT(ID)  : その場所への累計訪問回数（一般映画18とポルノ映画22は別カウント）
+; KOJO_DATE_UFUFU_COUNT()    : デート中ウフフ累計回数（入口CASE 5・出口CASE 1/4では今回分を加算済み）
+; GETBIT(TFLAG:722, 0)       : このデートで食事（COM320）を実行済み
+; GETBIT(TFLAG:722, 1)       : このデートで通常カジノ（COM390）に賭けた
+; GETBIT(TFLAG:722, 2)       : このデートでウフフに入った（TFLAG:44 も出口で参照可）
+; 季節(DAY:2: 0春 1夏 2秋 3冬)・昼夜(TIME: 0昼 1夜)・天候(TIME:5)は話題が変わる時だけ確認する。
+;============================================================
+
+@KOJO_DATE_NEWSET_K65, ARG, ARG:1, ARG:2, ARG:3, ARG:4, ARG:5
+; ★全パート未執筆の間は下の RETURN 0 を残し、1つでも書き上げたら削除する。
+RETURN 0
+SELECTCASE ARG
+CASE 0	; 行き
+	CALL KOJO_DATE_GO_K65, ARG:1, ARG:4, ARG:5
+CASE 1	; デート終了（COM323）
+	CALL KOJO_DATE_RETURN_K65, ARG:1
+CASE 2	; 場所変更（COM323）
+	CALL KOJO_DATE_MOVE_K65, ARG:1, ARG:3, ARG:4, ARG:5
+CASE 3	; デート中のコマンド（全22種）
+	CALL KOJO_DATE_COM_K65, ARG:1, ARG:2, ARG:4, ARG:5
+CASE 4	; 行動終了（[999]）
+	CALL KOJO_DATE_END_K65, ARG:1
+CASE 5	; デート中のウフフ突入（入口）
+	CALL KOJO_DATE_UFUFU_START_K65, ARG:1, ARG:2, ARG:3, ARG:4, ARG:5
+CASEELSE
+	RETURN 0
+ENDSELECT
+RETURN RESULT
+
+;============================================================
+; 第1部 デート出発・到着（ARG == 0）
+; 呼び出し時点: 行き先への地の文と、到着時の固有処理（神社の賽銭等）の直後。
+;   KOJO_DATE_TOTAL_COUNT()・KOJO_DATE_VISIT_COUNT(ARG) とも今回分を加算済み。
+; 共通参照: TFLAG:17（0通常 / 1相手決定・オート / 2希望先一致）、
+;   TFLAG:18（1大成功 / 0成功 / -1失敗。※-1だけで希望先不一致と断定しない）。
+;   ARG:1==1 はパートナーのターン経由（相手から誘って来た。ARG:2がリアクション）。
+;============================================================
+@KOJO_DATE_GO_K65, ARG, ARG:1 = 0, ARG:2 = -1
+RETURN 0	; ★執筆が終わったら削除
+
+SELECTCASE ARG
+CASE 1	; 繁華街
+	; ▼ 状況: 待ち合わせの後、人通りや店の多い繁華街へ到着した直後。
+	; ◆書き方: 目に留まる店や人混みへの反応、相手と歩くペースや寄り道の空気を書く。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 2	; 神樹神社
+	; ▼ 状況: 神樹神社へ到着し、本体の賽銭処理が終わった直後。
+	; ◆書き方: 境内の静けさや参拝の空気を書く。賽銭を払えたか・ご利益の結果は決めつけない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 3	; 桜公園
+	; ▼ 状況: 開放的な桜公園へ到着した直後（夏は薄着で体型発覚判定あり）。
+	; ◆書き方: 春（DAY:2==0）は桜や花びらの情景、春以外は葉桜・緑・木陰や季節の風として書き分ける。
+	IF DAY:2 == 0	; 春（桜の季節）
+		; 桜が咲く適期。花見客の賑わいや舞う花びらと二人の空気を書く。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ELSE	; 春以外（夏・秋・冬）
+		; 桜の時期外れ。静かな園内・ベンチや木立の季節感（夏/秋/冬を断定しすぎず）を書く。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ENDIF
+CASE 6	; カラオケ
+	; ▼ 状況: カラオケの個室に入った直後（まだ歌い始めていない）。
+	; ◆書き方: 二人きりの個室への意識、選曲や相手の歌への期待、練習か遊びかの温度差を書く。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 7	; 温泉
+	; ▼ 状況: 温泉地・施設に到着した直後（まだ入浴していない。異性同士だと混浴表記になる）。
+	; ◆書き方: 到着時点の期待や休憩の相談。冬（DAY:2==3）は冷えた身体を温める高揚、冬以外は湯気や旅情・リフレッシュ感で分ける。入浴済みの台詞にしない。
+	IF DAY:2 == 3	; 冬（温泉の適期）
+		; 寒い季節ならではの湯気や温もりへの期待、露天や湯冷めへの気遣いを書く。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ELSE	; 冬以外（春・夏・秋）
+		; 冬以外の温泉。汗を流す・のんびり羽を伸ばす・季節の風景と湯を楽しむ空気を書く。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ENDIF
+CASE 10	; 遊園地
+	; ▼ 状況: 遊園地へ到着した直後（どのアトラクションに乗るかは未定）。
+	; ◆書き方: どこから回るか、絶叫系や観覧車など本人の好みを匂わせる程度。乗った前提にしない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 11	; 水族館
+	; ▼ 状況: 少し薄暗く静かな水族館へ入った直後。
+	; ◆書き方: 水槽への興味や、薄暗さの中で隣に並ぶ距離感・立ち止まるペースを書く。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 14	; 砂浜
+	; ▼ 状況: 海辺の砂浜へ到着した直後（夏は水着等で体型発覚判定あり）。
+	; ◆書き方: 夏（DAY:2==1）は日差し・水辺・海水浴の空気、夏以外は人が少ない浜辺の散策や潮風の静けさで書き分ける。
+	IF DAY:2 == 1	; 夏（海シーズン）
+		; 夏の砂浜。強い日差しや賑わい、水着や波打ち際への期待を書く。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ELSE	; 夏以外（春・秋・冬）
+		; シーズンオフの砂浜。泳ぐ前提にせず、静かな波音・潮風・散歩の情緒を書く。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ENDIF
+CASE 15	; ゲームセンター
+	; ▼ 状況: 賑やかなゲームセンターへ到着した直後（カジノ入場 COM390 は独立コマンド）。
+	; ◆書き方: 筐体や景品への興味、勝負欲や不慣れさ。カジノや勝敗にはまだ触れない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 18	; 映画館（一般映画）
+	; ▼ 状況: 映画館で一般映画を選び、上映に向かう直前。
+	; ◆書き方: 映画への期待や席に着く前のやり取り。まだ観ていない筋・結末・特定ジャンルは決めつけない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 22	; 映画館（ポルノ映画）
+	; ▼ 状況: ポルノ映画を選んだ直後（恋人 TALENT:153 必須のため非恋人の枝は到達不可）。
+	; ◆書き方: 訪問回数は一般映画と独立。初回は驚き・動揺・照れ、2回目以降は慣れや期待との落差を書く。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASEELSE	; 【恋人】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 35	; 総合体育館（スポーツ観戦）
+	; ▼ 状況: 観戦チケットを払って総合体育館の客席へ向かう直後。
+	; ◆書き方: 観戦する側としての高揚や応援の話題。自分たちが試合に出る場面とは混ぜない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 38	; 自分の家（PLAYERの家）
+	; ▼ 状況: 主人公の家を訪ねて到着した直後。
+	; ▼【視点】TARGETは訪ねる客側、PLAYERが迎える側。
+	; ◆書き方: 相手の私室に入る緊張・興味・くつろぎ。初回は初めて上がった戸惑いや観察眼が出る。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 39	; パートナーの家（TARGETの家）
+	; ▼ 状況: キャラ自身の家へ主人公を招き入れた直後。
+	; ▼【視点】TARGETは迎える側、PLAYERが訪ねる側。
+	; ◆書き方: 自分の部屋を見られる照れ・もてなし・警戒や安心感。初回は招いた理由や片付けの気遣い等。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 36, 37	; キャラ固有デート先（場所名は SAVESTR:6 / SAVESTR:7）
+	; ▼ 状況: 固有デート先が定義されているキャラのみ到達。未定義キャラは書かずに RETURN 0。
+	RETURN 0
+ENDSELECT
+RETURN 0
+
+;============================================================
+; 第2部 デート終了・帰り（ARG == 1 / COM323）
+; 呼び出し時点: CHECK_DATE（帰り際の告白・初キス・アクセサリ判定）と帰着地の文の直後。
+;   直前に告白が成立した場合は関係性が更新済み。KOJO_DATE_VISIT_COUNT(ARG) は最後にいた場所の回数。
+; 行動記録: GETBIT(TFLAG:722, 0) 食事済み / GETBIT(TFLAG:722, 1) 通常カジノで賭けた /
+;           GETBIT(TFLAG:722, 2) または TFLAG:44 でデート中ウフフありを判定。
+;============================================================
+@KOJO_DATE_RETURN_K65, ARG
+RETURN 0	; ★執筆が終わったら削除
+
+;--- ウフフありのデート帰り（非ウフフの帰り・合意なし無理やりと必ず分ける） ---
+; ▼ 状況: デート中にウフフまで進んだあと、[323] でデートを切り上げて帰着した直後。
+; ◆書き方: 合意なし（TALENT:152==0）は無理やりされた後の傷つき・冷たさ・動揺。合意ありは余韻や照れ。
+IF TFLAG:44 || GETBIT(TFLAG:722, 2)
+	IF TALENT:152 == 0	; 合意なしでウフフされた後の帰り（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_UFUFU_COUNT() == 1	; 合意あり・デート中初ウフフ後の帰り（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSE	; 合意あり・2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+ENDIF
+
+SELECTCASE ARG
+CASE 1	; 繁華街
+	; ▼ 状況: 繁華街でのデートを終えて戻った直後。
+	; ◆書き方: 人混みを抜けた後の余韻や二人の距離。買い物や食事は記録確認なしに断定しない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 2	; 神樹神社
+	; ▼ 状況: 神樹神社でのデートを終えて戻った直後。
+	; ◆書き方: 境内を出た後の落ち着いた余韻。実行していない初詣や願掛けの結果を前提にしない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 3	; 桜公園
+	; ▼ 状況: 桜公園でのデートを終えて戻った直後。
+	; ◆書き方: 春は花びらや桜並木の余韻、春以外は静かな公園散歩の余韻で書き分ける。
+	IF DAY:2 == 0	; 春（桜の季節）
+		; 春帰り。髪や服に付いた花びらや、桜の下で過ごした時間の余韻。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ELSE	; 春以外（夏・秋・冬）
+		; 春以外の帰り。落ち着いた公園で歩いた心地よさや帰り道の会話の続き。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ENDIF
+CASE 6	; カラオケ
+	; ▼ 状況: カラオケでのデートを終えて戻った直後。
+	; ◆書き方: 個室から出た後の解放感や喉・声の余韻。歌った具体的な曲名や点数は決めつけない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 7	; 温泉
+	; ▼ 状況: 温泉デートを終えて戻った直後。
+	; ◆書き方: 湯上がりのほてり・疲れが抜けた心地よさ。同じ浴場に入ったとは断定しない。
+	IF DAY:2 == 3	; 冬（温泉の適期）
+		; 冬帰り。外の冷たい空気と芯まで温まった身体の対比、湯冷めの気遣い。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ELSE	; 冬以外（春・夏・秋）
+		; 冬以外の帰り。さっぱりした湯上がり感やゆったり休めた余韻。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ENDIF
+CASE 10	; 遊園地
+	; ▼ 状況: 遊園地デートを終えて戻った直後。
+	; ◆書き方: 遊び終えた心地よい疲れや余韻。閉園や特定の乗り物に乗った前提は置かない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 11	; 水族館
+	; ▼ 状況: 水族館デートを終えて明るい外へ戻った直後。
+	; ◆書き方: 静かな館内の余韻や外に出た時の開放感。未実行の喫茶や土産を前提にしない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 14	; 砂浜
+	; ▼ 状況: 砂浜デートを終えて海から離れた直後。
+	; ◆書き方: 泳いだことや日焼けは前提にせず、夏は日差しや賑わいの余韻、夏以外は静かな潮風の余韻で分ける。
+	IF DAY:2 == 1	; 夏（海シーズン）
+		; 夏帰り。眩しかった海や夏の空気、心地よい疲労感の余韻。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ELSE	; 夏以外（春・秋・冬）
+		; シーズンオフ帰り。静かな海辺を二人で歩いた落ち着いた余韻。
+		IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDIF
+	ENDIF
+CASE 15	; ゲームセンター
+	; ▼ 状況: ゲームセンターでのデートを終えて戻った直後。
+	; ◆書き方: 賑やかな空間から出た余韻。カジノに触れるなら GETBIT(TFLAG:722, 1) を確認し勝敗は決めつけない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 18	; 映画館（一般映画）
+	; ▼ 状況: 一般映画のデートを終えて戻った直後。
+	; ◆書き方: 観た後の余韻や感想のやり取り。具体的なタイトル名・ジャンル・細かな筋は決めつけない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 22	; 映画館（ポルノ映画）
+	; ▼ 状況: ポルノ映画のデートを終えて戻った直後（恋人以上）。
+	; ◆書き方: 気まずさ・ほてり・目を合わせにくさや余韻。初回（VISIT_COUNT==1）は特に動揺を残す。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASEELSE	; 【恋人】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 35	; 総合体育館（スポーツ観戦）
+	; ▼ 状況: スポーツ観戦を終えて戻った直後。
+	; ◆書き方: 応援席の熱気や会場の余韻。競技種目・出場選手・勝敗は記録されないため断定しない。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 38	; 自分の家（PLAYERの家）
+	; ▼ 状況: 主人公の家で過ごした後、帰路につく／別れる場面。
+	; ▼【視点】TARGETは訪ねた側。
+	; ◆書き方: お邪魔した礼や居心地の感想。食事に触れる場合は GETBIT(TFLAG:722, 0) を確認。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 39	; パートナーの家（TARGETの家）
+	; ▼ 状況: キャラ自身の家で過ごした後、主人公を見送る場面。
+	; ▼【視点】TARGETは迎えて見送る側。
+	; ◆書き方: 来てくれた礼や名残惜しさ、見送る言葉。次回また招くニュアンスは関係性に合わせる。
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初回（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_VISIT_COUNT(ARG) >= 2	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 36, 37	; キャラ固有デート先
+	; ▼ 状況: 固有デート先が定義されているキャラのみ到達。未定義キャラは RETURN 0。
+	RETURN 0
+ENDSELECT
+RETURN 0
+
+;============================================================
+; 第3部 デート中の場所変更（ARG == 2 / COM323）
+; 呼び出し時点: 移動先の地の文と固有処理の直後。ARG が次の行き先、ARG:1 が移動前の場所。
+;   KOJO_DATE_VISIT_COUNT(ARG) は新しい行き先分を加算済み。ARG:2==1 はパートナーのターン経由。
+;============================================================
+@KOJO_DATE_MOVE_K65, ARG, ARG:1, ARG:2 = 0, ARG:3 = -1
+RETURN 0	; ★執筆が終わったら削除
+
+; ▼ 状況: デートを終わらせず、別の場所へはしご移動して到着した直後。
+; ◆書き方: 外から家へ移る流れ、ポルノ映画へ移る流れ、通常の外出先はしごで空気を書き分ける。
+SELECTCASE ARG
+CASE 38	; PLAYERの家へ移動（TARGETは訪ねる側）
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初訪問（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSE	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 39	; TARGETの家へ移動（TARGETは招く側）
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初訪問（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSE	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 22	; ポルノ映画へ移動（恋人以上のみ到達）
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初訪問（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASEELSE	; 【恋人】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSE	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASEELSE	; その他の外出先へはしご
+	IF KOJO_DATE_VISIT_COUNT(ARG) == 1	; 初訪問（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSE	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+ENDSELECT
+RETURN 0
+
+;============================================================
+; 第4部 デート中のコマンド（ARG == 3 / 非ウフフ・全22種）
+; 呼び出し時点: デート中（TEQUIP:2 > 0 && TFLAG:44 == 0）に対象コマンドを実行した直後。
+;   ARG が現在地ID、ARG:1 がコマンド番号、ARG:2==1 がパートナーのターン（ARG:3 がリアクション）。
+;   髪系（306/307/316）・頭撫で（312/318）は従来口上に任せるため対象外。
+;   ・全デート先別: 301 会話 / 304 まったりする（失敗-1は場所共通）
+;   ・品目別      : 302 プレゼント（エンゲージリング6は既存プロポーズ口上）
+;   ・環境区分別  : 303/311/340-342/393（家/個室・暗がり/外）、370（温泉/家/個室/外）、
+;                   360/361/367/372/373/380（家/密室・許容場/外）、320（家38/家39/外食）、309（自然/その他）
+;   ・仕様限定    : 300（家38/39）、313（願掛け種別）、390（カジノ勝敗）、399（告白成否）
+;============================================================
+@KOJO_DATE_COM_K65, ARG, ARG:1, ARG:2 = 0, ARG:3 = -1
+RETURN 0	; ★執筆が終わったら削除
+
+SELECTCASE ARG:1
+CASE 300	; 一緒に勉強する（お互いの家 38/39 限定）
+	; ▼ 状況: デート中は互いの家（38 PLAYERの家 / 39 TARGETの家）のみ実行可能。TFLAG:18（1大成功/0成功/-1失敗）。
+	; ▼【視点】相互（二人で机に向かって勉強する）。TFLAG:45 で主導権。
+	; ◆書き方: 自宅ならではの近さや集中・脱線。失敗(-1)は身が入らない・気が散る反応。
+	IF TFLAG:18 == -1	; 失敗（場所共通）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+	IF ARG == 38	; PLAYERの家
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ELSEIF ARG == 39	; TARGETの家
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 301	; 会話（全デート先別）
+	; ▼ 状況: デート先で雑談・会話した直後。TFLAG:18（1大成功/0成功/-1失敗）。
+	; ▼【視点】相互。ARG:2==1 時はパートナーのターン（愛を囁く・談笑）経由。
+	; ◆書き方: 失敗(-1)は場所共通で噛み合わない反応。成功側は各デート先ならではの話題・情景を書く。
+	IF TFLAG:18 == -1	; 失敗（場所共通）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+	SELECTCASE ARG
+	CASE 1	; 繁華街
+		; 人通り・店のショーウィンドウ・街歩きの話題。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 2	; 神樹神社
+		; 境内の静けさ・木漏れ日・おみくじや参拝の話題（未実行の結果は断定しない）。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 3	; 桜公園
+		; 春は桜・花びら、春以外は公園の風や木陰・ベンチでの語らい。
+		IF DAY:2 == 0	; 春（桜の季節）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ELSE	; 春以外
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ENDIF
+		RETURN 1
+	CASE 6	; カラオケ
+		; 個室での選曲・歌の感想・音楽の話題。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 7	; 温泉
+		; 冬は冷気と湯気・温もり、冬以外は旅情やリラックスの話題（同浴は断定しない）。
+		IF DAY:2 == 3	; 冬（寒い季節の温泉）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ELSE	; 冬以外
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ENDIF
+		RETURN 1
+	CASE 10	; 遊園地
+		; 次に行く場所や園内の賑わいの話題（特定の乗り物に乗った前提にしない）。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 11	; 水族館
+		; 薄暗い水槽・泳ぐ生き物への感想・静かに交わす会話。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 14	; 砂浜
+		; 夏は日差しと波、夏以外は静かな浜辺と潮風の話題（泳いだ前提にしない）。
+		IF DAY:2 == 1	; 夏（海シーズン）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ELSE	; 夏以外
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ENDIF
+		RETURN 1
+	CASE 15	; ゲームセンター
+		; 筐体や景品・勝負の話題（カジノの勝敗は断定しない）。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 18	; 映画館（一般映画）
+		; 上映前後の小声のやり取りや映画の話題（具体的なタイトルや筋・ジャンルは断定しない）。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 22	; 映画館（ポルノ映画・恋人以上のみ）
+		; ポルノ映画ならではの照れ・小声のやり取り・意識してしまう話題。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 35	; 総合体育館（スポーツ観戦）
+		; 客席の歓声や試合の盛り上がり（競技や勝敗は断定しない）。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 38	; 自分の家（PLAYERの家）
+		; PLAYERの部屋にある物への興味や、二人きりで過ごす自宅トーク。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 39	; パートナーの家（TARGETの家）
+		; TARGETの自室でくつろぐ会話・もてなしや日常の話題。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 36, 37	; キャラ固有デート先（未定義キャラは RETURN 0）
+		RETURN 0
+	ENDSELECT
+CASE 302	; プレゼント（品目別）
+	; ▼ 状況: PLAYERからTARGETへ贈り物を渡した直後（エンゲージリング TFLAG:17==6 は既存プロポーズ口上へ委譲済み）。
+	; ▼【視点】受け側（PLAYER→TARGET）。TFLAG:18（1大成功/0成功/-1失敗）。
+	; ◆書き方: 品目（TFLAG:17）に応じた素直な反応。0スマイルは物ではない点に注意。失敗(-1)は品目共通。
+	IF TFLAG:18 == -1	; 失敗（品目共通）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+	SELECTCASE TFLAG:17
+	CASE 0	; スマイル（タダ）
+		; ◆書き方: 物ではなく笑顔を向けられたことへの照れ・ツッコミ・嬉しさ。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 1	; スイーツ（$1000）
+		; ◆書き方: 甘いものをもらった喜び・好みへの反応・一緒に食べたい気持ち。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 2	; 日用品（$2500）
+		; ◆書き方: 気負わない実用品をもらった気遣いへの嬉しさ・普段使いの想像。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 3	; アクセサリ（$10000）
+		; ◆書き方: 身につける小物をもらった特別感・似合うか気にする照れ。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 4	; 服（$25000）
+		; ◆書き方: 服を贈られた驚き・センスやサイズ・着て見せたい気持ち。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 5	; ブランドコスメ（$150000）
+		; ◆書き方: 高価なコスメに恐縮しつつも綺麗に扱われる嬉しさ。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 7	; ブランドバッグ（$300000）
+		; ◆書き方: 非常に高価な贈り物への驚き・大事にしたい気持ち・背伸びへの気遣い。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 303	; スキンシップ（環境3区分）
+	; ▼ 状況: デート先で体を触れ合わせた直後。TFLAG:17==1 は連続・雪デート・高親密での濃厚版。TFLAG:18 で成否。
+	; ▼【視点】通常は受け側（PLAYER→TARGET）。TFLAG:45==1 や ARG:2==1 では相手から触れる展開も確認。
+	; ◆書き方: 家・個室/暗がり・人目のある外出先で照れと大胆さを変える。
+	IF TFLAG:18 == -1	; 失敗（場所共通）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+	SELECTCASE ARG
+	CASE 38, 39	; お互いの家（二人きり・室内）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 6, 7, 18, 22	; 個室・暗がり（カラオケ・温泉・映画館）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 人目のある外出先（繁華街・公園・遊園地・水族館・砂浜・神社・ゲーセン・体育館 等）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 304	; まったりする（全デート先別）
+	; ▼ 状況: その場で力を抜いてゆっくり過ごした直後。TFLAG:18（1大成功/0成功/-1失敗）。
+	; ▼【視点】相互。落ち着く沈黙（成功）と、間が持たない気まずさ（失敗-1）を混同しない。
+	; ◆書き方: 失敗(-1)は場所共通。成功側は場所ごとの休憩・くつろぎの空気を具体的に書く。
+	IF TFLAG:18 == -1	; 失敗・気まずい沈黙（場所共通）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+	SELECTCASE ARG
+	CASE 1	; 繁華街
+		; 街歩きの合間に一息つく、カフェやベンチで休む空気。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 2	; 神樹神社
+		; 静かな境内で深呼吸して落ち着くひととき。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 3	; 桜公園
+		; 春は桜の下でのんびり、春以外は静かな公園のベンチでくつろぐ。
+		IF DAY:2 == 0	; 春（桜の季節）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ELSE	; 春以外
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ENDIF
+		RETURN 1
+	CASE 6	; カラオケ
+		; 歌の合間に個室のソファで並んで一息つく。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 7	; 温泉
+		; 冬は温もりで力が抜ける、冬以外は湯上がりの休憩処でのんびりする。
+		IF DAY:2 == 3	; 冬（寒い季節の温泉）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ELSE	; 冬以外
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ENDIF
+		RETURN 1
+	CASE 10	; 遊園地
+		; 人混みから少し離れてベンチで一休みする。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 11	; 水族館
+		; 青い光の水槽を眺めながら無言でも落ち着く時間。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 14	; 砂浜
+		; 夏は日陰や波打ち際で一息、夏以外は静かな海を眺めてぼんやりする。
+		IF DAY:2 == 1	; 夏（海シーズン）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ELSE	; 夏以外
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+		ENDIF
+		RETURN 1
+	CASE 15	; ゲームセンター
+		; 賑やかな店内の一角で一息つき、隣の空気を楽しむ。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 18	; 映画館（一般映画）
+		; 暗がりの中で隣に座り、肩が触れそうな距離で落ち着く。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 22	; 映画館（ポルノ映画・恋人以上のみ）
+		; ポルノ映画の暗がりで落ち着かないのに寄り添ってしまう時間。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 35	; 総合体育館（スポーツ観戦）
+		; 客席で試合の合間に息をつき、隣と笑い合う。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 38	; 自分の家（PLAYERの家）
+		; PLAYERの部屋で肩の力を抜いてくつろぐ。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 39	; パートナーの家（TARGETの家）
+		; TARGET自身の部屋で安心して寄り添う。
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 36, 37	; キャラ固有デート先（未定義キャラは RETURN 0）
+		RETURN 0
+	ENDSELECT
+CASE 309	; 素材探し（自然/その他 2区分）
+	; ▼ 状況: デート先で一緒に素材を探した直後（複数回抽選のため TFLAG:17/18 だけで全体成否を決めない）。
+	; ▼【視点】相互（二人で周囲を探して歩く）。特定の拾得アイテム名は決めつけない。
+	; ◆書き方: 自然系（神社・公園・砂浜）の散策感と、街・施設・家での探し物感で分ける。
+	SELECTCASE ARG
+	CASE 2, 3, 14	; 自然・屋外（神樹神社・桜公園・砂浜）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 街・施設・家
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 311	; 甘い言葉（環境3区分）
+	; ▼ 状況: 主人公から愛や好意の言葉をかけられた直後。TFLAG:18（1大成功/0成功/-1失敗）。
+	; ▼【視点】受け側（PLAYER→TARGET。TARGETは言われた側）。
+	; ◆書き方: 失敗(-1)は歯の浮く言い回しに呆れる・引く反応（場所共通）。成功側は家/個室/人前で照れ方を変える。
+	IF TFLAG:18 == -1	; 失敗（場所共通）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+	SELECTCASE ARG
+	CASE 38, 39	; お互いの家（二人きり・室内）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 6, 7, 18, 22	; 個室・暗がり（カラオケ・温泉・映画館）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 人目のある外出先（繁華街・公園・遊園地・水族館・砂浜・神社・ゲーセン・体育館 等）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 313	; 願掛け（初詣・参拝・七夕・流星）
+	; ▼ 状況: 神社デート（ARG==2）または七夕・流星観測中の願掛け直後。
+	; ▼【視点】相互（二人で祈る）。TFLAG:17: 0初詣 / 1参拝 / 2七夕 / 3流星雨 / 4流星。TFLAG:18 で成否。
+	; ◆書き方: 願い事の中身を勝手に断定せず、祈った直後の余韻ややり取りを書く。
+	IF TFLAG:17 == 0	; 初詣（神樹神社）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ELSEIF TFLAG:17 == 1	; 参拝（神樹神社）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ELSE	; 七夕・流星（2/3/4）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 320	; 食事（PLAYERの家 / TARGETの家 / 外食）
+	; ▼ 状況: デート中に二人で食事した直後（TFLAG:722 bit0 が立つ）。TFLAG:18（1大成功/0成功/-1失敗）。
+	; ▼【視点】相互。38はPLAYERの家で食事、39はTARGETの家で食事、その他は外食（具体的料理名は決めつけない）。
+	; ◆書き方: 失敗(-1)は場所共通。成功側は「招かれて食べる／招いて食べる／外で食べる」の距離感を出す。
+	IF TFLAG:18 == -1	; 失敗（場所共通）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+	IF ARG == 38	; PLAYERの家で食事
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ELSEIF ARG == 39	; TARGETの家で食事
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ELSE	; 外食
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 340 TO 342	; 日常側のキス（340バード / 341ソフト / 342ディープ × 環境3区分）
+	; ▼ 状況: デート中に日常キスをした直後（帰りの CHECK_DATE のキスとは別）。
+	; ▼【視点】相互（通常はPLAYER主導、TFLAG:45==1・ARG:2==1 はTARGET主導）。TFLAG:18 で成否。
+	;   人生初キスだった場合は直前に本体で KOJO_JUN(1) と CHAR_FIRST_KISS が流れ TFLAG:38==1 になる。
+	; ◆書き方: 340/341の軽い触れ合いと342の深いキスの温度差、家/個室・暗がり/人前の差を反映する。
+	IF ARG:1 == 342	; ディープキス
+		SELECTCASE ARG
+		CASE 38, 39	; お互いの家（二人きり・室内）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASE 6, 7, 18, 22	; 個室・暗がり（カラオケ・温泉・映画館）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASEELSE	; 人目のある外出先（繁華街・公園・遊園地・水族館・砂浜・神社・ゲーセン・体育館 等）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDSELECT
+	ELSE	; バードキス・ソフトキス（340/341）
+		SELECTCASE ARG
+		CASE 38, 39	; お互いの家（二人きり・室内）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASE 6, 7, 18, 22	; 個室・暗がり（カラオケ・温泉・映画館）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASEELSE	; 人目のある外出先（繁華街・公園・遊園地・水族館・砂浜・神社・ゲーセン・体育館 等）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDSELECT
+	ENDIF
+CASE 360	; 胸愛撫（淫乱必須 × 環境3区分）
+	; ▼ 状況: デート中の着衣胸愛撫の直後。デート中は [淫乱]（TALENT:76）必須。
+	; ▼【視点】受け側（PLAYERがTARGETの胸を愛撫する）。TFLAG:18（1大成功/0成功/-1失敗）。
+	; ◆書き方: 服越し・布越しと解説せず、デート先で胸を触られる不意打ち・背徳感・声の抑え方で書く。
+	SELECTCASE ARG
+	CASE 38, 39	; お互いの家
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 6, 7, 22	; 密室・許容される場（カラオケ・温泉・成人向け映画）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 人目のある外出先・一般映画
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 361	; 愛撫（淫乱必須 × 環境3区分）
+	; ▼ 状況: デート中の着衣愛撫の直後。デート中は [淫乱]（TALENT:76）必須。
+	; ▼【視点】受け側（PLAYERがTARGETの身体を愛撫する）。TFLAG:18（1大成功/0成功/-1失敗）。
+	; ◆書き方: 衣服の層を解説せず、外や個室で触れられる焦り・快感・人目への意識で書く。
+	SELECTCASE ARG
+	CASE 38, 39	; お互いの家
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 6, 7, 22	; 密室・許容される場（カラオケ・温泉・成人向け映画）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 人目のある外出先・一般映画
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 367	; 着衣ローター（環境3区分）
+	; ▼ 状況: 下着の内側にローターを入れたままデート先で過ごした直後。欲望Lv6以上かつ親密9/好感度900/恋人のいずれか。
+	; ▼【視点】受け側（仕掛けられたTARGETが振動に耐える）。TFLAG:18 で成否。道具名は台詞に出さない。
+	; ◆書き方: 周囲に悟られまいと声を噛み殺す切迫感、足が震える感覚を書く。
+	SELECTCASE ARG
+	CASE 38, 39	; お互いの家
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 6, 7, 22	; 密室・許容される場（カラオケ・温泉・成人向け映画）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 人目のある外出先・一般映画
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 370	; 抱き合う（環境4区分）
+	; ▼ 状況: デート先で抱き合った直後。温泉（7）は親愛/相愛必須、その他は恋人/親愛/解放/恥薄い必須。
+	; ▼【視点】相互（TFLAG:45==1 はTARGETから抱きつく）。TFLAG:17（0通常/1濃厚/2高好感度濃厚）、TFLAG:18 で成否。
+	; ◆書き方: 温泉（7）の特別感、家・個室の密着、人前での照れや大胆さを書き分ける。
+	SELECTCASE ARG
+	CASE 7	; 温泉（親愛/相愛のみ到達）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 38, 39	; お互いの家
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 6, 18, 22	; 個室・暗がり（カラオケ・映画館）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 屋外・人目のある場所
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 372	; 尻愛撫（淫乱必須 × 環境3区分）
+	; ▼ 状況: デート中に尻を撫で揉まれた直後。デート中は [淫乱]（TALENT:76）必須。
+	; ▼【視点】受け側（PLAYERがTARGETの尻を愛撫する。TFLAG:18==1 は際どい箇所まで触れる）。
+	; ◆書き方: 不意に触られる驚き・人目を気にしつつ感じてしまう背徳感を書く。布越し等の解説は禁止。
+	SELECTCASE ARG
+	CASE 38, 39	; お互いの家
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 6, 7, 22	; 密室・許容される場（カラオケ・温泉・成人向け映画）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 人目のある外出先・一般映画
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 373	; フェラチオ（淫乱必須 × 環境3区分）
+	; ▼ 状況: デート先で口による奉仕をした直後。デート中は [淫乱]（TALENT:76）必須。
+	; ▼【視点】奉仕側（TARGETがPLAYERへ口で奉仕する。380とは方向が逆）。TFLAG:45 で主導権。
+	; ◆書き方: 家やカラオケ等の密室と、人目を窺う外出先とでスリル・大胆さを変える。
+	SELECTCASE ARG
+	CASE 38, 39	; お互いの家
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 6, 7, 22	; 密室・許容される場（カラオケ・温泉・成人向け映画）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 人目のある外出先・一般映画
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【非恋慕＋淫乱】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 380	; フェラする（ふたなり等限定・ポルノ映画以外は淫乱必須 × 環境3区分）
+	; ▼ 状況: デート先でPLAYERに口で奉仕された直後。パートナーが[ふたなり]（または半人半妖/オトコ）時のみ到達、ポルノ映画（22）以外は [淫乱] 必須。
+	; ▼【視点】受け側（PLAYERがTARGETへ口で奉仕する。373とは方向が逆）。TFLAG:45 で主導権。
+	; ◆書き方: コマンド名に騙されず「される側」として書く。暗がりや個室で声を堪える反応。
+	SELECTCASE ARG
+	CASE 38, 39	; お互いの家
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 6, 7, 22	; 密室・許容される場（カラオケ・温泉・成人向け映画）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 人目のある外出先・一般映画
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 390	; ゲームセンターのカジノ（通常ゲーム精算後）
+	; ▼ 状況: ゲームセンター（ARG==15）で通常カジノを精算した直後（中止・裏カジノは対象外）。
+	; ▼【視点】相互。TFLAG:80: 1勝ち / 2負け / 3増減なし。
+	; ◆書き方: 勝敗結果（TFLAG:80）に必ず合わせる。チップ枚数や具体的ゲーム種目は決めつけない。
+	IF TFLAG:80 == 1	; 勝ち
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ELSEIF TFLAG:80 == 2	; 負け
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ELSE	; 増減なし（3）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 393	; 見つめあう（環境3区分）
+	; ▼ 状況: デート先でじっと目を合わせた直後（TFLAG:18 なし）。
+	; ▼【視点】相互。ARG:2==1 時はパートナーのターン（談笑・視姦）経由。
+	; ◆書き方: 無言で視線が絡んだ時の照れ・間・相手への想いを、家/個室・暗がり/人前の空気で変える。
+	SELECTCASE ARG
+	CASE 38, 39	; お互いの家（二人きり・室内）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASE 6, 7, 18, 22	; 個室・暗がり（カラオケ・温泉・映画館）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 人目のある外出先（繁華街・公園・遊園地・水族館・砂浜・神社・ゲーセン・体育館 等）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 399	; 告白する
+	; ▼ 状況: デート中に主人公から告白し、先に本体の KOJO_JUN（告白本体の返事）が流れた直後。
+	; ▼【視点】受け側（PLAYER→TARGET。コマンド告白は主導権に関わらず常に主人公から告白する扱い）。
+	;   既に【恋人】の相手には実行不可。TFLAG:600==2 で成功（直前に TALENT:153==1 に更新済み）、
+	;   TFLAG:600==3 で失敗（TFLAG:601==1 保留 / 0 無下。失敗時は恋慕または通常のみ到達）。
+	; ◆書き方: 先に流れた KOJO_JUN と同じ台詞を繰り返さず、デート先ならではの直後の受け止め・余韻を置く。
+	IF TFLAG:600 == 2	; 告白成功（1回限り・1種のみ）
+		PRINTFORMW 「」
+		RETURN 1
+	ELSEIF TFLAG:601 == 1	; 失敗・保留（もう少し待って）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ELSE	; 失敗・無下に断る
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+ENDSELECT
+RETURN 0
+
+;============================================================
+; 第5部 デート中の行動終了（ARG == 4 / [999]）
+; 呼び出し時点: デート中に [999] を選んで本当に別れた時点（EVENTEND 経由）。
+;   体力切れの強制終了や、押し倒され（@PUSH_OVER）が発生した場合はここに来ない。
+;   COM323 の CHECK_DATE は通らないため、帰り際の告白や贈り物が起きたと決めつけない。
+;   ARG は別れた場所ID。TFLAG:44 / GETBIT(TFLAG:722, 2) でウフフ後の別れを判別。
+;============================================================
+@KOJO_DATE_END_K65, ARG
+RETURN 0	; ★執筆が終わったら削除
+
+;--- ウフフありの別れ（非ウフフの別れ・合意なし無理やりと必ず分ける） ---
+; ▼ 状況: デート中にウフフまで進んだあと、[999] でそのまま解散した直後。
+; ◆書き方: 合意なし（TALENT:152==0）は無理やりされた後の傷つき・距離・動揺。合意ありは事後の余韻や名残惜しさ。
+IF TFLAG:44 || GETBIT(TFLAG:722, 2)
+	IF TALENT:152 == 0	; 合意なしでウフフされた後の別れ（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ELSEIF KOJO_DATE_UFUFU_COUNT() == 1	; 合意あり・デート中初ウフフ後の別れ（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSE	; 合意あり・2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+ENDIF
+
+;--- 通常（非ウフフ）の別れ ---
+IF ARG == 38	; PLAYERの家で別れる（TARGETは帰る側）
+	; ▼【視点】TARGETが主人公の家から帰る別れ際。
+	SELECTCASE KOJO_DATE_RELATION()
+	CASE 4	; 【相愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASE 3	; 【親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASE 2	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASE 1	; 【恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASEELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	ENDSELECT
+	RETURN 1
+ELSEIF ARG == 39	; TARGETの家で別れる（TARGETは見送る側）
+	; ▼【視点】TARGETが自分の家から主人公を見送る別れ際。
+	SELECTCASE KOJO_DATE_RELATION()
+	CASE 4	; 【相愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASE 3	; 【親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASE 2	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASE 1	; 【恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASEELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	ENDSELECT
+	RETURN 1
+ELSE	; 外出先でそのまま別れる
+	; ▼ 状況: 外出先で場を切り上げて解散する場面（食後なら GETBIT(TFLAG:722, 0) で参照可）。
+	SELECTCASE KOJO_DATE_RELATION()
+	CASE 4	; 【相愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASE 3	; 【親愛】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASE 2	; 【恋人】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASE 1	; 【恋慕】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	CASEELSE	; 【通常】
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「」
+		ELSEIF A == 1
+			PRINTFORMW 「」
+		ELSE
+			PRINTFORMW 「」
+		ENDIF
+	ENDSELECT
+	RETURN 1
+ENDIF
+RETURN 0
+
+;============================================================
+; 第6部 デート中のウフフ突入（ARG == 5 / 入口のみ・環境4区分）
+; 呼び出し時点: デート中にウフフへ入った直後（ウフフ中のコマンド自体は従来口上）。
+;   ARG はウフフが始まった場所（一般映画18は追い出し後の1、元の映画IDは ARG:2）。
+;   KOJO_DATE_UFUFU_COUNT() は今回分を加算済み（==1 がデート中初ウフフ）。
+;   嫌悪時（CFLAG:2<=-100）・気絶中・助手調教中は呼ばれない。
+;============================================================
+@KOJO_DATE_UFUFU_START_K65, ARG, ARG:1, ARG:2 = 0, ARG:3 = 0, ARG:4 = -1
+RETURN 0	; ★執筆が終わったら削除
+
+SELECTCASE ARG:1
+CASE 0	; [850] 合意ありで脱がせた（オート調教の誘いを含む）
+	; ▼ 状況: 既に【合意】があり、デート先で服を脱がせてウフフに入る瞬間。
+	; ▼【視点】受け側（PLAYERがTARGETの服を脱がせる）。
+	; ◆書き方: 温泉・家・密室・屋外それぞれの距離感と受け入れ。デート中初ウフフは1種のみ。
+	IF KOJO_DATE_UFUFU_COUNT() == 1	; デート中初ウフフ（1種のみ）
+		SELECTCASE ARG
+		CASE 7	; 温泉
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		CASE 38, 39	; お互いの家
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		CASE 6, 22	; カラオケ・成人向け映画（密室）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		CASEELSE	; 屋外・人目のある場所（一般映画からの追い出し後 1 も含む）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ENDSELECT
+	ELSE	; 2回目以降（3枠）
+		SELECTCASE ARG
+		CASE 7	; 温泉
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASE 38, 39	; お互いの家
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASE 6, 22	; カラオケ・成人向け映画（密室）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASEELSE	; 屋外・人目のある場所（一般映画からの追い出し後 1 も含む）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDSELECT
+	ENDIF
+CASE 1	; [850] その場で【合意】を得て脱がせた（1回限り・1種のみ）
+	; ▼ 状況: デート先で初めて合意が成立し、服を脱がされる瞬間（桃色の秘薬中なら TEQUIP:28 > 0）。
+	; ▼【視点】受け側（PLAYERがTARGETの服を脱がせる）。合意取得は1回限りなので1種のみ。
+	; ◆書き方: 気持ちを許す決意・照れ・デート先であることへの戸惑いと覚悟。
+	SELECTCASE ARG
+	CASE 7	; 温泉
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	CASE 38, 39	; お互いの家
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	CASE 6, 22	; カラオケ・成人向け映画（密室）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	CASEELSE	; 屋外・人目のある場所（一般映画からの追い出し後 1 も含む）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ENDSELECT
+CASE 2	; [850] 合意なしで無理やり脱がせた
+	; ▼ 状況: 合意値に届かないままデート先で強引に服を脱がされた瞬間（嫌悪時は別口上なので来ない）。
+	; ▼【視点】受け側（PLAYERがTARGETを無理やり脱がせる）。CFLAG:1299==0 は人生初脱衣。
+	; ◆書き方: 困惑・抵抗・人目への恐怖と裏切られた衝撃。甘い受け入れにはしない。
+	IF CFLAG:1299 == 0	; 人生初脱衣（1種のみ）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			PRINTFORMW 「」
+		CASE 3	; 【親愛】
+			PRINTFORMW 「」
+		CASE 2	; 【恋人】
+			PRINTFORMW 「」
+		CASE 1	; 【恋慕】
+			PRINTFORMW 「」
+		CASEELSE	; 【通常】
+			PRINTFORMW 「」
+		ENDSELECT
+		RETURN 1
+	ELSE	; 2回目以降（3枠）
+		SELECTCASE KOJO_DATE_RELATION()
+		CASE 4	; 【相愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 3	; 【親愛】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 2	; 【恋人】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASE 1	; 【恋慕】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		CASEELSE	; 【通常】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDSELECT
+		RETURN 1
+	ENDIF
+CASE 3	; [999] 行動終了時の押し倒され（@PUSH_OVER）
+	; ▼ 状況: 別れようとした主人公を、抑えきれなくなったキャラがデート先で押し倒す瞬間。
+	; ▼【視点】攻め・仕掛ける側（TARGETがPLAYERを押し倒して服を脱がせる。主客逆転に注意）。
+	;   TALENT:152==0 は合意取得直前の初押し倒し、TEQUIP:28 > 0 は桃色の秘薬の効果中。
+	; ◆書き方: 帰したくない衝動・積極性・デート先での大胆さ。デート中初ウフフは1種のみ。
+	IF KOJO_DATE_UFUFU_COUNT() == 1	; デート中初ウフフ（1種のみ）
+		SELECTCASE ARG
+		CASE 7	; 温泉
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		CASE 38, 39	; お互いの家
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		CASE 6, 22	; カラオケ・成人向け映画（密室）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		CASEELSE	; 屋外・人目のある場所（一般映画からの追い出し後 1 も含む）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ENDSELECT
+	ELSE	; 2回目以降（3枠）
+		SELECTCASE ARG
+		CASE 7	; 温泉
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASE 38, 39	; お互いの家
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASE 6, 22	; カラオケ・成人向け映画（密室）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASEELSE	; 屋外・人目のある場所（一般映画からの追い出し後 1 も含む）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDSELECT
+	ENDIF
+CASE 4	; パートナーのターンでの押し倒され（ARG:3==1、ARG:4がリアクション）
+	; ▼ 状況: パートナーのターンでキャラが自ら押し倒し、ウフフへ突入した直後。
+	; ▼【視点】攻め・仕掛ける側（TARGETがPLAYERを押し倒す。主客逆転に注意）。
+	; ◆書き方: パートナーのターン側の地の文と反応（ARG:4）に合わせ、自分から仕掛けた勢いを書く。
+	IF KOJO_DATE_UFUFU_COUNT() == 1	; デート中初ウフフ（1種のみ）
+		SELECTCASE ARG
+		CASE 7	; 温泉
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		CASE 38, 39	; お互いの家
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		CASE 6, 22	; カラオケ・成人向け映画（密室）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		CASEELSE	; 屋外・人目のある場所（一般映画からの追い出し後 1 も含む）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				PRINTFORMW 「」
+			CASE 3	; 【親愛】
+				PRINTFORMW 「」
+			CASE 2	; 【恋人】
+				PRINTFORMW 「」
+			CASE 1	; 【恋慕】
+				PRINTFORMW 「」
+			CASEELSE	; 【通常】
+				PRINTFORMW 「」
+			ENDSELECT
+			RETURN 1
+		ENDSELECT
+	ELSE	; 2回目以降（3枠）
+		SELECTCASE ARG
+		CASE 7	; 温泉
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASE 38, 39	; お互いの家
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASE 6, 22	; カラオケ・成人向け映画（密室）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		CASEELSE	; 屋外・人目のある場所（一般映画からの追い出し後 1 も含む）
+			SELECTCASE KOJO_DATE_RELATION()
+			CASE 4	; 【相愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 3	; 【親愛】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 2	; 【恋人】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASE 1	; 【恋慕】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			CASEELSE	; 【通常】
+				A = RAND:3
+				IF A == 0
+					PRINTFORMW 「」
+				ELSEIF A == 1
+					PRINTFORMW 「」
+				ELSE
+					PRINTFORMW 「」
+				ENDIF
+			ENDSELECT
+			RETURN 1
+		ENDSELECT
+	ENDIF
+ENDSELECT
+RETURN 0
+

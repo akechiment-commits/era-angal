@@ -1,0 +1,3888 @@
+;---------------------------------------------------------
+; 君咲学院 新設場面口上ファイル（独立ファイル）
+; [北川ゆき]　NO:2
+; KOUJO_TEMPLATE_新設場面編.ERB から生成。既存の CHAR ファイルとは独立しており、
+; 台詞はすべて執筆待ち（空台詞）。SELF_KOJO_ADD は EVENT_K の @SELF_KOJO から
+; 対象IDのときだけ振り分けて呼ばれる。
+;---------------------------------------------------------
+
+
+;---------------------------------------------------------
+; 【共通の作法】執筆前に必ず読むこと
+; ・視点（誰が誰に何をするか）は、コマンド名の印象で決めない。
+;   必ず TRAIN_MESSAGE の地の文と、既存口上（_COMファイル）の ▼【視点】注釈で確認する。
+;   名前と視点が逆になるコマンドが複数ある（例: COM4 フェラする＝キャラ受けの逆フェラ）。
+; ・台詞は「その瞬間に本人が実際に言う言葉」だけを書く。
+;   場面の前提（初回かどうか等）を台詞の中で説明しない。違いは反応の温度や言い方で出す。
+; ・（…）の心の声は多用しない。頻度はキャラの性格から決める（目安: 多くても台詞の1割）。
+;   声に出せない場面（気絶寸前・口枷・壊れかけ等）以外は、発話として書く。
+; ・台詞の中にゲームの仕組みの言葉（刻印・パラメータ・素質・経験値・モード名・調教 等）を入れない。
+; ・使える記号は CP932 の範囲だけ（― は U+2015、♪ は可。ハート記号等、CP932に無い記号は不可）。
+; ・関数を書き上げたら先頭の RETURN 0 を外す。未執筆の間は RETURN 0 のままにし、
+;   通常口上へのフォールバックを維持する。
+;---------------------------------------------------------
+
+;=========================================================
+; 第1部 カジノ生贄（裏カジノ）
+; 【新規ディスパッチ】既存の呼び出し口はないため、以下の組み込みが前提。
+;  ・破産宣告: CASINO_UNDERGROUND @UNDERGROUND_BANKRUPTCY_EVENT の
+;    パートナー反応地の文（淫乱/恋慕/通常の3分岐）の直後に
+;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 0
+;  ・各ステージ: @UNDERGROUND_STAGE_PENALTY の各 CASE 冒頭に
+;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, ARG
+;  ・廃棄処分: @UNDERGROUND_DISPOSAL_STAGE_EVENT の壇上連行地の文の直後に
+;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 6
+;  ・精算: @UNDERGROUND_SETTLEMENT の帰還描写の直後に
+;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 7
+; ARG: 0=破産宣告・担保差し出し 1-4=ステージ1-4 5=ステージ5以降（リピート深化）
+;      6=廃棄処分・生贄執行 7=精算・帰還
+; 関係性の目安（本体の判定に合わせる）:
+;  相愛/親愛 = TALENT:89/88、完璧な愛は CFLAG:2>=8000 かつ ABL:0>=5 も見る
+;  淫乱系 = TALENT:76/70/79/80 または ABL:1>=4 または ABL:8>=3（CAN_LUST相当）
+;=========================================================
+@KOJO_CASINO_SACRIFICE_K2, ARG
+; ◆書き方（共通）: 段階が進むほど台詞は短く、断片的に。支配人や観客への反応と、主人公への反応を使い分ける。
+SELECTCASE ARG
+
+CASE 0
+CASE 1
+;--- 破産宣告・担保として差し出される瞬間 ---
+; ▼ 状況: 借金が返済不能となり、支配人からパートナーを担保として預かると宣告された直後。
+;   本人の意思ではなく契約で連行される場面。ここが本人の最後の能動的な反応になる。
+; ◆書き方: 本人が能動的に喋れる最後の場面。差し出されることへの反応そのものを書く。
+; 相愛/親愛=身を差し出してでも借金を何とかしたい覚悟、それでも滲む恐怖。恋慕=裏切られた衝撃と縋るような否定。
+; 淫乱系=状況への倒錯した昂り（恐怖が混ざる）。通常=怒り・恐怖・拒絶。宛先は主人公でも支配人でもよい。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……わかった、担保になる。……先輩の借金、わたしが引き受ける。……その代わり、迎えに来て。……絶対だよ」
+ELSEIF A == 1
+PRINTFORMW 「逃げないから。……わたし、そういうとこだけは頑固なんだ。……先輩、信じてるからね」
+ELSE
+PRINTFORMW 「震えてるの、わたしじゃなくて先輩の手だよ。……大丈夫。……わたしは、平気なふりが上手いんだ」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……え。……先輩、嘘だよね……？　……わたしを、担保に……？」
+ELSEIF A == 1
+PRINTFORMW 「何も言わないってことは……そういうこと……？　……あっ、そ……」
+ELSE
+PRINTFORMW 「（どうせ、わたしの人生なんて、こういう役回り……）……わかった。連れてって」
+ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST相当）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……っ、気持ち悪い……。知らない男の視線が、何十本も……。……無理、ほんとに無理……」
+ELSEIF A == 1
+PRINTFORMW 「（男の人って、なんでこうも品がないの……）……体が熱くなるのは、照明のせい……照明のせい……」
+ELSE
+PRINTFORMW 「……見世物扱いされるの、案外平気かも……。……わたし、どこか壊れてきたみたい」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……っ！　誰が担保よ、わたしは物じゃない！　……離して！　ねえ、離してってば……！」
+ELSEIF A == 1
+PRINTFORMW 「やだ……絶対やだ……！　先輩、なんとか言って……！」
+ELSE
+PRINTFORMW 「……うそ……そんな、急に……。……わたし、まだ何も……」
+ENDIF
+ENDIF
+
+;--- 生贄ステージ 第1段階 ---
+; ▼ 状況: 担保進行度 Level 1。ステージに上げられた直後の屈辱・緊張が中心。
+; ◆書き方: 見世物として壇上に上げられた直後。屈辱と緊張が中心で、まだ気力は残っている。観客の視線への反応を入れると場面が立つ。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「切るなら、切って。……泣かないから。……見る権利があるのは、先輩だけだけどね」
+ELSEIF A == 1
+PRINTFORMW 「下着姿、もう見せたでしょ。……これ以上は、先輩に怒られるから」
+ELSE
+PRINTFORMW 「フラッシュ、眩しい。……画面の向こうの人気取りみたい。……まあ、わたしは画面の中の人気者じゃないけど」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「は、ハサミやめて……！　……自分で脱ぐ、自分で……！　……ううっ……」
+ELSEIF A == 1
+PRINTFORMW 「見ないで……腕で隠しても足りない……。……どうして、わたしがこんな目に……」
+ELSE
+PRINTFORMW 「（倒れたら負け、倒れたら……）……まだ、立てる。……立ててるうちは、平気……」
+ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST相当）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……！　布が落ちるたび、肌が粟立って……。……こんなの、感じるわけ……ない、のに……」
+ELSEIF A == 1
+PRINTFORMW 「（恥ずかしいのに、体が……）……敏感な体質が、ほんとに恨めしい……」
+ELSE
+PRINTFORMW 「……ふふっ、下着のわたし、いくらで売れるんだろ。……やだ、笑い事じゃないのに」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「口笛、やめて！　……あんたらに値段つけられる謂れは、ない……！」
+ELSEIF A == 1
+PRINTFORMW 「近寄らないで、触らないで……！　服、返して……服だけは……！」
+ELSE
+PRINTFORMW 「……っ、顔が熱いのは、照明が強いから……。……それ以外、ありえない……」
+ENDIF
+ENDIF
+
+CASE 2
+;--- 生贄ステージ 第2段階 ---
+; ▼ 状況: 担保進行度 Level 2。観客の前で晒され、消耗が進み始める。
+; ◆書き方: 消耗が始まり、羞恥より疲労と痛みが前に出る段階。台詞は短めに、息の乱れを混ぜる。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「吊るしても、縛ってもいいよ。……ただし、心までは縛れないから。……そこは先輩の席だよ」
+ELSEIF A == 1
+PRINTFORMW 「電流の痛みくらい、歯を食いしばれば耐えられる。……悲鳴を上げるなら、先輩の名前だけ」
+ELSE
+PRINTFORMW 「見世物の愛撫ショー、か。……わたしの反応で金取るなんて、悪趣味にも程があるね」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ベルト、解いてよ……！　……こんな開き方、されるために生まれてきたんじゃ……」
+ELSEIF A == 1
+PRINTFORMW 「ひっ……！　……っ、指が……。……先輩、ごめん……わたし、こんなことで感じてて……」
+ELSE
+PRINTFORMW 「（痛いのに、痛いのに……）……電流のたび、体が跳ねるの、止められない……」
+ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST相当）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んぁっ……！　……信じたくない、痛みと一緒に、甘いのが来てる……」
+ELSEIF A == 1
+PRINTFORMW 「あ……あっ……触られるたび、腰が逃げるのに、内側が……っ」
+ELSE
+PRINTFORMW 「……観客の目も、電流も、もうどうでもよくなってきた。……それが、いちばん怖い……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「触るなって言ってる……！　男の癖に、勝手に触るな……！　……や、やめ……」
+ELSEIF A == 1
+PRINTFORMW 「痛い痛い痛い……！　吊るしたままなんて、拷問だよ……解いて、解いてよ……」
+ELSE
+PRINTFORMW 「……く……っく……！　（声だけは、出さない……出したくない……）」
+ENDIF
+ENDIF
+
+CASE 3
+;--- 生贄ステージ 第3段階 ---
+; ▼ 状況: 担保進行度 Level 3。体力の消耗が激しく（本体では気絶描写が出る段階）、言葉も途切れがちに。
+; ◆書き方: 本体で気絶描写が出る段階。言葉は途切れがちに。長い台詞は書かない。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……自分の手で、広げて見せろって……。……わかりました。……ただし、頭の中では先輩しか見てないから」
+ELSEIF A == 1
+PRINTFORMW 「入札の声が上がるたび、遠くで先輩も苦しんでると思う。……そう思えば、耐えられる」
+ELSE
+PRINTFORMW 「公開で自慰の見世物、ね。……最低の企画。……でも、わたしが壊れるかどうかは、わたしが決める」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「い、嫌だ……自分の指で、こんな大勢の前でなんて……。……ううっ、命令なら……仕方、ないけど……」
+ELSEIF A == 1
+PRINTFORMW 「涙が止まらないのに、手は動かさなきゃいけないの……？　……酷いよ、こんなの……」
+ELSE
+PRINTFORMW 「（下から覗かれてる……ガラス一枚の下に、野獣の群れ……）……先輩、ごめん、こんな姿……」
+ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST相当）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……んぁ……機械の出力が上がるたび、わたしの中まで震えて……っ」
+ELSEIF A == 1
+PRINTFORMW 「歓声が大きくなるたび、機械が強くなる……連動するなんて、趣味悪すぎ……。……あっ、あぁ……」
+ELSE
+PRINTFORMW 「競り値が、わたしの値段だって……。……ふふっ、案外、高値がつくんだね、わたし」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「やめろって、言ってるでしょ……！　……わたしの体は、わたしのもの……他人に値段なんか、つけさせない……！」
+ELSEIF A == 1
+PRINTFORMW 「ガラス越しに覗くな……！　人間を、物みたいに扱うな……！」
+ELSE
+PRINTFORMW 「……わたしの指が、勝手に……。……っ、意に反して動く自分の体が、いちばん怖い……」
+ENDIF
+ENDIF
+
+CASE 4
+;--- 生贄ステージ 第4段階 ---
+; ▼ 状況: 担保進行度 Level 4。限界が近く、衰弱・重篤化の瀬戸際。台詞は短く断片的に。
+; ◆書き方: 限界間近で衰弱の瀬戸際。うわ言・断片でよい。意識を保とうとする一言が核。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「何人来てもいい。……体は好きにすればいいよ。……でも、わたしの帰る場所は先輩の隣。……そこだけは、誰にも汚せない」
+ELSEIF A == 1
+PRINTFORMW 「初めても何もかも、取っていけばいい。……心の引き出しの鍵だけは、渡してないから」
+ELSE
+PRINTFORMW 「乱交のフィナーレ、ね。……最悪の筋書きだけど、エンドロールで迎えに来るのが先輩だって、わたしは知ってる」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ま、待って……わたし、まだ覚悟が……。……あっ、そ……覚悟なんて、する暇もないんだね……」
+ELSEIF A == 1
+PRINTFORMW 「先輩、先輩……！　名前を呼んでれば、気を保てる。……何度でも呼ぶ、ずっと呼ぶ……！」
+ELSE
+PRINTFORMW 「（先輩じゃないなら、誰でも同じ……）……早く終わらせて。……わたしは、時間を止めて待ってるから……」
+ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST相当）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んぁっ……！　口も、後ろも、同時になんて……わたしの体、持ち堪えられない……っ」
+ELSEIF A == 1
+PRINTFORMW 「あっ、あ……中に出されるたび、頭が白色に染まって……数えるの、もうやめた……」
+ELSE
+PRINTFORMW 「……壊れかけのわたしを、誰か止めて……。……あは……止める人が、いないんだった……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「いやぁぁ……！　名前も知らない人たちに、わたしの全部を……！　……嫌だ、嫌だ嫌だ……！」
+ELSEIF A == 1
+PRINTFORMW 「あ……ぁ……っ……！　……声、出そうとしても、出ない……」
+ELSE
+PRINTFORMW 「誰か……ねえさん……先輩……。……誰でもいい、こんな場所から、出して……」
+ENDIF
+ENDIF
+
+CASE 5
+;--- 生贄ステージ 第5段階以降（リピート深化） ---
+; ▼ 状況: Level 5 超過、または生贄リピート（CFLAG:786 が蓄積）。REPEAT_TIER で深度が上がる。
+;   もはや通常の反応は薄く、壊れかけの反応が中心。
+; ◆書き方: 繰り返し執行される側の諦め・慣れ・壊れかけ。深度が上がるほど反応が薄れる前提で、比較的浅い側の反応を書く。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……まだ、わたしだよ。……何をされても、北川ゆきは北川ゆき。……先輩の彼女は、最期まで直らないんだ」
+ELSEIF A == 1
+PRINTFORMW 「壊しきれなかったね。……想いの保存先は、心の奥の奥。……あんたらの手は、届かないよ」
+ELSE
+PRINTFORMW 「（あとは帰るだけ……帰る場所は、先輩の隣……）……わたし、まだ、ここにいる……」
+ENDIF
+ELSEIF TALENT:76 || TALENT:70 || TALENT:80	; 【淫乱系（CAN_LUST相当）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……あっ……何をされても、感じるだけにされて……。……もう、考えるの、疲れた……」
+ELSEIF A == 1
+PRINTFORMW 「壊れたわたしを笑う声がする。……ふふっ……笑えばいいよ。……わたし、中身は無事なんだから……」
+ELSE
+PRINTFORMW 「んぁ……注がれて、満たされて、それだけが今の世界……。……考える力、もう残ってない……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……う……うう……」
+ELSEIF A == 1
+PRINTFORMW 「……た……すけ……て……」
+ELSE
+PRINTFORMW 「…………ぁ…………」
+ENDIF
+ENDIF
+
+CASE 6
+;--- 廃棄処分・生贄執行（壊れきったパートナー） ---
+; ▼ 状況: WAS_BROKEN 状態での追加執行。意識は朦朧としており、台詞は呻き・断片のみ。
+;   能動的な台詞は書かず、反応の断片に留めるのが本体の描写と合う。
+; ◆書き方: 意識朦朧。本人の能動的な台詞は書かず、呻きや、呼びかけへの微かな反応の断片のみに留める。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛だった場合の残滓】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……せん……ぱい……」
+ELSEIF A == 1
+PRINTFORMW 「……ん……んん……」
+ELSE
+PRINTFORMW 「……あ……う……ぁ……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……っ……っ……」
+ELSEIF A == 1
+PRINTFORMW 「……いた……い……」
+ELSE
+PRINTFORMW 「……ん……ふ……」
+ENDIF
+ENDIF
+
+CASEELSE
+;--- 精算・帰還（ARG=7 で呼ぶ想定） ---
+; ▼ 状況: 精算が終わり、パートナーを抱き起こして帰る場面。意識が戻りつつある安堵と疲労。
+; ◆書き方: 終わった直後の安堵と疲労。抱き起こされる場面。関係性が深いほど主人公への依存と甘えが出る。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「お待たせ。……ほら、約束どおりでしょ、逃げなかった。……迎えに来てくれて、ありがとう、先輩♪」
+ELSEIF A == 1
+PRINTFORMW 「あはは、泣くなよ、先輩。……わたしは大丈夫。……今日だけは、嘘でもそう言わせて」
+ELSE
+PRINTFORMW 「見届けてくれた？　……わたしの意地。……最後まで、立ってたんだよ」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「う……ううっ……先輩の顔見たら、力が抜けて……。……ごめん、泣き顔は家までに直すから……」
+ELSEIF A == 1
+PRINTFORMW 「無事かどうかは、自分でも判定できない。……でも、帰れる。……それで十分だよ」
+ELSE
+PRINTFORMW 「（帰れるんだ、先輩の隣に……）……ああ、よかった……本当に、よかった……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「はぁっ……はぁっ……体の震えが、止まらなくて……。……家に着くまで、手、握ってて……」
+ELSEIF A == 1
+PRINTFORMW 「……ここ、どこだっけ……。……ああ、先輩の顔……夢じゃないよね……」
+ELSE
+PRINTFORMW 「帰ろう。……あの場所の話は、もう蒸し返さないで。……これ、わたしからのお願い」
+ENDIF
+ENDIF
+
+ENDSELECT
+RETURN 0
+
+;=========================================================
+; 第4部 気絶・衰弱療養（新規ディスパッチ）
+; 設計前提: 気絶中は口上を出さないのが本体仕様（EVENT_K の遮断）。
+; 本テンプレは「意識のある前後」だけを対象にする。
+; 【組み込み案】
+;  ・気絶の瞬間: SYSTEM @EVENTCOMEND の初回気絶通知（TFLAG:898 分岐）の直前に
+;      TRYCALLFORM KOJO_FAINT_K{NO:TARGET}, 0
+;  ・目覚め発覚: AFTERTRA の好感度一括低下処理の3分岐地の文に対応させ
+;      TRYCALLFORM KOJO_FAINT_K{NO:TARGET}, 1 / 2 / 3
+;  ・気絶妊娠発覚: EVENT_N @PREGNANCY_FEEL_UNCONSCIOUS の冒頭に , 4
+;  ・療養入り: SYSTEM の衰弱療養通知の直後に , 5
+;  ・療養復帰: SYSTEM の復帰通知（体力が回復し復帰）の直後に , 6
+;  ・心身損壊: SYSTEM の最大体力/気力減少通知の直後に , 7
+;=========================================================
+@KOJO_FAINT_K2, ARG
+SIF CFLAG:2 <= -100
+	RETURN 0
+; ◆書き方（共通）: 意識のある前後だけが対象（気絶中の台詞は仕様上出ない）。目覚め側は「気づく過程」を丁寧に。
+SELECTCASE ARG
+
+CASE 0
+;--- 気絶の瞬間（限界を迎える直前） ---
+; ▼ 状況: 体力が尽き、意識を失う直前の一言。短く、途切れるように。
+; ◆書き方: 倒れる直前の一言。主人公の名を呼ぶ、謝る、何か言いかけて途切れる形が合う。短く。
+IF TALENT:85	; 【恋慕（主人公を呼ぶ）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「せん、ぱ……い……」
+ELSEIF A == 1
+PRINTFORMW 「ま、待って……まだ……」
+ELSE
+PRINTFORMW 「ごめん、なさ……わたし、もう……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……あ……目が霞んで……」
+ELSEIF A == 1
+PRINTFORMW 「ごめん……わたし、限界……み、たい……」
+ELSE
+PRINTFORMW 「……た、倒れる……なんて、情けない……」
+ENDIF
+ENDIF
+
+CASE 1
+;--- 目覚め・処女喪失の発覚 ---
+; ▼ 状況: 目覚めた後、意識のない間に純潔が奪われていたと気づいた場面（AFTERTRA の分岐1）。
+;   好感度が大きく下がる場面。恋慕があっても動揺が勝つ書き分けを。
+; ◆書き方: 純潔を失っていた現実への絶望が核。恋慕側は「あなたに捧げたかった」の無念。通常側は拒絶と怒り。
+; 好感度が大きく下がる場面なので、甘い台詞にはしない。
+IF TALENT:85	; 【恋慕（それでも揺れる）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……うそ……わたしの初めてが……。……せ、先輩に捧げるはずだったのに……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……知らない間に……。……先輩、わたし、穢れちゃった……」
+ELSE
+PRINTFORMW 「（泣きたいのに、涙も出ない……）……ごめんなさい……先輩にだけは、綺麗なわたしでいたかった……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……何、これ……。わたしの体に、何が起きたの……」
+ELSEIF A == 1
+PRINTFORMW 「やめて……嘘だと言って……！　わたしの初めては、こんな奪われ方をするものじゃ……！」
+ELSE
+PRINTFORMW 「……っ……（この現実、認めたくない……）……誰……誰が、わたしに……」
+ENDIF
+ENDIF
+
+CASE 2
+;--- 目覚め・中出しの発覚 ---
+; ▼ 状況: 胎内に残る精液の感触で、気絶中の行為に気づいた場面（AFTERTRA の分岐2）。
+; ◆書き方: 体内の違和感から気づく場面。不信と嫌悪が軸。妊娠への恐怖を混ぜてもよい。
+IF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……何……この中の感触……。……まさか、先輩……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……気絶してる間に、こんなこと……。……先輩、先輩でも許せないよ……」
+ELSE
+PRINTFORMW 「（お腹の底に、変な重さ……）……ねえ、もしもの話だけど……子供の心配って、本当にあるの……？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……中に出したの……？　意識のない相手に……。……呆れて、ものも言えない……」
+ELSEIF A == 1
+PRINTFORMW 「やめて、触らないで……！　……先輩の子でも、こんな形は望んでない……！」
+ELSE
+PRINTFORMW 「……くっ……（最悪の形で体が覚えちゃった……）……最低だよ……」
+ENDIF
+ENDIF
+
+CASE 3
+;--- 目覚め・痕跡の発覚 ---
+; ▼ 状況: 体の痕跡から、気を失っている間の行為に気づいた場面（AFTERTRA の分岐3）。
+; ◆書き方: 体の痕跡から察する場面。処女喪失・中出しの発覚より一段軽いが、不快感と不信は共通。
+IF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……この痕は何。……わたしが気を失ってる間に、何をしたの」
+ELSEIF A == 1
+PRINTFORMW 「……う……跡だらけ……。……誰が付けた。……ねえ、答えて。目、逸らさないで」
+ELSE
+PRINTFORMW 「（痕を見るたび思い出しちゃう……）……せめて、忘れさせて……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……キスマーク、なの……。……人の体を自分の物みたいに扱わないで……」
+ELSEIF A == 1
+PRINTFORMW 「今のわたしは見ないで。お願い。……見られたくない姿って、あるんだよ……」
+ELSE
+PRINTFORMW 「……っ……（手が震えるのは、怒りのせいだと思う）……ひどいよ……本当にひどい……」
+ENDIF
+ENDIF
+
+CASE 4
+;--- 気絶が絡む妊娠発覚 ---
+; ▼ 状況: 気絶中の性交で妊娠したと知らされた場面。CFLAG:104 で種提供者を分ける（NINSINと同様）。
+; ◆書き方: 気絶中の子を宿した告知。種提供者と恋慕で意味が全く変わる。主人公の子+恋慕=困惑の中の受容。他者の子=絶望。
+IF CFLAG:TARGET:104 == 1 && TALENT:85	; 【主人公の子・恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……先輩の子……。……こんな形だったけど……わたしのお腹に、先輩の子がいるんだね……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……困惑してる。……でも先輩の子なら……わたし、産みたいかもしれない……」
+ELSE
+PRINTFORMW 「（このお腹の子は、わたしの子だよ……）……先輩、逃げないで。……二人の問題だよ」
+ENDIF
+ELSEIF CFLAG:TARGET:104 == 1	; 【主人公の子・恋慕なし】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……妊娠、なの……。……先輩の子だとしても、この状況は異常だよ。……喜びきれない……」
+ELSEIF A == 1
+PRINTFORMW 「気絶してる間に子を宿すなんて……。……わたしの人生設計には、なかった……」
+ELSE
+PRINTFORMW 「……だ、誰の……。……あっ、そ……わたしの体で、知らない誰かの子が育つんだ……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「考えるの、やめたい……。……でも、考えるのやめたら、この子はどうなるの……」
+ELSEIF A == 1
+PRINTFORMW 「（答え、出ない。ぐるぐる回るだけ……）……先輩、決めて。……わたしは、もう判断できない」
+ELSE
+PRINTFORMW 「……っ……（腹が立つとか、そういう次元じゃない）……気持ち悪い……近寄らないで……」
+ENDIF
+ENDIF
+
+CASE 5
+;--- 衰弱療養入り ---
+; ▼ 状況: 体力が尽きて衰弱療養（お休み）に入る別れ際の一言。
+; ◆書き方: 別れ際の一言。無理をした謝罪か、心配をかけまいとする虚勢のどちらかが軸。
+IF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ごめん、少しだけ休ませて……。……心配はいらないから……」
+ELSEIF A == 1
+PRINTFORMW 「大丈夫だよ。……少し寝れば元通り……。……だから、その顔しないで」
+ELSE
+PRINTFORMW 「（無理したのは、わたしだよ……）……迎えに来てくれる……？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……体が限界みたい……。……情けない姿、見せちゃったね……」
+ELSEIF A == 1
+PRINTFORMW 「療養、か……。……ご迷惑、おかけします……」
+ELSE
+PRINTFORMW 「……っ……（情けない姿、登録し直したい……）……ごめんなさい、少し寝ます……」
+ENDIF
+ENDIF
+
+CASE 6
+;--- 療養から復帰 ---
+; ▼ 状況: 体力が回復して復帰した直後の挨拶。久しぶりの能動的な台詞になる。
+; ◆書き方: 久しぶりに能動的に喋る場面。回復の報告と、待っていてくれた相手への感謝・甘え。
+; ◆過負荷で最大能力が下がっていた場合は、「前より体が弱った」自覚をここに混ぜるのが唯一の置き場所（発生時は気絶中で台詞不可）。
+IF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「戻ってきました。……病院の匂いが抜けるまで、ちょっと時間かかるかも」
+ELSEIF A == 1
+PRINTFORMW 「待ちくたびれた？　……わたしもだよ。……先輩の隣が恋しかった」
+ELSE
+PRINTFORMW 「（前より体が弱った気もするけど……）……それでも、ちゃんと戻ってきたよ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……復帰したよ。……まだ本調子じゃないけど……」
+ELSEIF A == 1
+PRINTFORMW 「療養中はありがとう。……恩は働いて返すね」
+ELSE
+PRINTFORMW 「……体の衰えは自覚してる。……無理はしない。……たぶん」
+ENDIF
+ENDIF
+
+CASEELSE
+;--- （台詞を置けない）心身損壊ペナルティ発生時 ---
+; ▼ 過負荷ペナルティ（体力-1000以下で最大体力・最大気力が減少）は、発生時点で対象が
+; ▼ 深く気絶している最中であり、本作の設計原則（気絶中は口上なし）により台詞は出せない。
+; ▼ 「体が弱った」自覚の台詞を置くなら、発生時ではなく療養復帰（ARG=6）の場面に
+; ▼ バリエーションとして含めるのが唯一の置き場所。ここには分岐を作らないこと
+
+ENDSELECT
+RETURN 0
+
+;=========================================================
+; 第5部 部活動（KOJO_CLUB）
+; 呼び出し: CLUB_ACTIVITY @DO_ACTIVITY が種別ごとに TRYCALLFORM する（全6箇所）。
+; キーは TFLAG:82 のみ（0=運動 1=表現 2=知識 3=自習 4=生活）。
+; 『専門』かどうかは呼び出し側の内部変数のため口上側では分からない。
+; 自分の部活（CSTR:25）と種別が合うかで書き分ける場合は自前で判定すること。
+; ACTIVITY_RANDOM_EVENT には呼び出しがない（地の文のみ）。
+;=========================================================
+@KOJO_CLUB_K2
+;--- 運動系 (TFLAG:82 == 0) ---
+; ◆書き方: 一緒に汗を流した直後。爽快感と、運動の得意・不得意なりの素が出る。活動の感想＋一緒だったことへの反応の二層で書くと厚くなる。
+; ◆書き方（共通）: 活動そのものの感想に、主人公と一緒だったことへの反応を重ねると厚くなる。専門（自分の部活）かどうかは CSTR:25 と種別の対応で自前判定する。
+IF TFLAG:82 == 0
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……はぁ、はぁ……先輩、わたし、先にリタイアするね……。……ほんと、置いてっていいから……」
+ELSEIF A == 1
+PRINTFORMW 「先輩と並んで座ってる間だけ、運動も悪くない気がする。……それ以外は、二度とごめんだけど」
+ELSE
+PRINTFORMW 「（見られてると、途中で投げ出せない……）……先輩の視線って、ずるい……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ほら、見ての通り。……運動のステータスだけ、わたし底辺なんだよ」
+ELSEIF A == 1
+PRINTFORMW 「死ぬ……ほんとに死ぬ……。……インドア派に運動させるの、拷問と何が違うの……」
+ELSE
+PRINTFORMW 「……次、運動系の日は仮病使う。……本気で言ってるからね」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 表現系 (TFLAG:82 == 1) ---
+; ◆書き方: 歌・演奏・演技など表現活動の後。芸術肌の感想と、一緒に磨いた充実感。
+IF TFLAG:82 == 1
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……画面の中なら、わたしは誰にでもなれる。……発表だけは勘弁してほしいけど」
+ELSEIF A == 1
+PRINTFORMW 「あはは、見て、先輩。……この編集、我ながら凝りすぎた。……褒めてくれていいよ？」
+ELSE
+PRINTFORMW 「（表に出るのは苦手。でも作ったものは、見てほしい……）……感想、待ってる」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……前に出る役は、他の人に譲る。……わたしは音と映像を詰めるほうでいい」
+ELSEIF A == 1
+PRINTFORMW 「表現って言われてもね。……わたしの表現、画面とスピーカーからしか出てこないんだよ」
+ELSE
+PRINTFORMW 「……自信作ではある。……公開するかどうかは、別の話だけど」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 知識系 (TFLAG:82 == 2) ---
+; ◆書き方: 勉強・研究の後。知的な満足感。教える側/教わる側の含みも。
+IF TFLAG:82 == 2
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「そこ、詰まってるなら見せて。……ああ、ここ、参照がずれてる。直しとくね」
+ELSEIF A == 1
+PRINTFORMW 「この手のトラブル、既知だよ。……だいたいの仕様は頭に入ってるから、任せて」
+ELSE
+PRINTFORMW 「（教える側になると、言葉がスラスラ出るの、自分でも不思議……）……わからないとこ、ある？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……説明は一回で済ませたい。……メモして。……あとで聞き返されると、二度手間だから」
+ELSEIF A == 1
+PRINTFORMW 「プログラムの相談なら、いくらでも聞くよ。……わたしの数少ない出番だからね」
+ELSE
+PRINTFORMW 「大丈夫、解決方法も大まかにはわかってる。……心配しなくていいよ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 一緒に自習 (TFLAG:82 == 3) ---
+; ◆書き方: 静かに並んで勉強した後。穏やかで短い一言が合う。
+IF TFLAG:82 == 3
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……静かだったね。……スマホも見なかった。……隣に先輩がいたから、かも」
+ELSEIF A == 1
+PRINTFORMW 「並んで黙ってるだけなのに、時間あっという間だった。……不思議だね」
+ELSE
+PRINTFORMW 「（先輩のペンの音、けっこう好き……）……また、こういう放課後がいい」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ふつうに勉強してたよ。……隣は、誰でもよかった……たぶん」
+ELSEIF A == 1
+PRINTFORMW 「静かなのは、いい。……人見知りのわたしには、騒がしいよりずっといい」
+ELSE
+PRINTFORMW 「……終わったね。……時間の区切り、つけとかないと、後が全部ずれるから」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 生活系 (TFLAG:82 == 4) ---
+; ◆書き方: 家事を一緒に手伝った後。家庭的な温かさと、日常の幸福感。
+IF TFLAG:82 == 4
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「床拭きは、こっちから。……家事の段取りなら、弟の世話で慣れてるから」
+ELSEIF A == 1
+PRINTFORMW 「先輩と二人で片付け。……悪くないね。……家でも、こうやって分担できたら……い、いや、何でもない」
+ELSE
+PRINTFORMW 「（手際、悪くないでしょ……）……意外って顔、しないで」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……家事は淡々とやるものだよ。……手順決めて、考える前に手を動かす」
+ELSEIF A == 1
+PRINTFORMW 「溜め込むと後が大変だから。……こまめにやるのが、結局いちばん楽」
+ELSE
+PRINTFORMW 「……こういうの、得意なんだ。……両親が出張のとき、家はわたしが回してたから」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+RETURN 0
+
+;=========================================================
+; 第6部 パートナーターン / リバースモード
+; 署名: (ARG, ARG:1)  ARG=実行コマンド（SELECTCOM / 前コマンド PREVCOM）
+;       ARG:1=反応情報（ACTIVEPHASE=REACTION: COM500-508 の反応種別 0-8 に対応、
+;       PASSIVEPHASE=呼び出し側の段階情報）。
+; 地の文版 TRAIN_MESSAGE_～ と口上版 KOJO_MESSAGE_～ の2系統がある。
+; コマンド番号は通常調教（_COM）と同じ体系。細分する場合は CASE を増やす。
+;=========================================================
+@KOJO_MESSAGE_PASSIVEMODE_ACTIVEPHASE_K2, ARG, ARG:1
+;--- パートナーターン・ACTIVEPHASE（ARG=SELECTCOM / ARG:1=反応種別） ---
+; ◆書き方: パートナーターンで彼女が攻める側の台詞。通常口上と主客が逆になる点に注意。宣言・誘い・主導の楽しさが軸。
+SELECTCASE ARG
+CASE 0
+; 愛撫
+IF ARG:1 <= 4	; 反応: 消極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……今度はわたしがする番だよ。……先輩の反応、楽しみにしてて」
+ELSEIF A == 1
+PRINTFORMW 「わたしの手、先輩の体のどこが弱いか、もう覚えちゃった」
+ELSE
+PRINTFORMW 「（攻める側って、案外楽しいかも……）……ほら、声聞かせて」
+ENDIF
+ELSE	; 反応: 積極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……わたしに任せて。……じたばたしないで」
+ELSEIF A == 1
+PRINTFORMW 「ん……先輩の体で練習させて。……上手になるから」
+ELSE
+PRINTFORMW 「（緊張する……）……でも、悪くない気分だよ」
+ENDIF
+ENDIF
+CASEELSE
+; その他コマンド全般
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……今夜は、わたしから。……文句なしだよね」
+ELSEIF A == 1
+PRINTFORMW 「先輩のためなら何だってする。……ほんとだよ」
+ELSE
+PRINTFORMW 「（わたしのペースで、先輩を……）……焦らすのも、悪くないね」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……わたしがするよ。……覚悟はいい？」
+ELSEIF A == 1
+PRINTFORMW 「ん……こういうわたし、自分でも新鮮。……たぶん好き」
+ELSE
+PRINTFORMW 「（先輩の反応はわたしの成果……）……もっと見せて」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+
+
+@KOJO_MESSAGE_PASSIVEMODE_PASSIVEPHASE_K2, ARG, ARG:1
+;--- パートナーターン・PASSIVEPHASE（ARG=PREVCOM / ARG:1=反応種別） ---
+; ◆書き方: パートナーターンで彼女が受ける側の台詞。主人公の行為への反応。ARG:1 は受け方の書き分けに使う。
+SELECTCASE ARG
+CASE 0
+; 愛撫
+IF ARG:1 <= 4	; 反応: 消極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……先輩の手、やっぱり……。……わたしの体、正直者だね……」
+ELSEIF A == 1
+PRINTFORMW 「（される側のわたし……）……先輩の好きにしていいよ」
+ELSE
+PRINTFORMW 「あっ……触り方が優しくて……。……もっと……」
+ENDIF
+ELSE	; 反応: 積極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……先輩の手に触られるの……嫌いじゃないよ……」
+ELSEIF A == 1
+PRINTFORMW 「んっ……声、出ちゃう……止めようとしても、口が勝手に……」
+ELSE
+PRINTFORMW 「（こんなに敏感に育っちゃった……）……先輩のせいだよ……」
+ENDIF
+ENDIF
+CASEELSE
+; その他コマンド全般
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……あっ……先輩にされると、わたしの体が……」
+ELSEIF A == 1
+PRINTFORMW 「される側も悪くないよ。……先輩が相手なら」
+ELSE
+PRINTFORMW 「（何をされても、この人の手なら……）……続けて……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……んっ……そ、そこは、だめ……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……反応しちゃうわたし、悔しい……」
+ELSE
+PRINTFORMW 「（身を委ねるって、こういうこと……）……壊さないでね」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+
+
+@TRAIN_MESSAGE_PASSIVEMODE_ACTIVEPHASE_K2, ARG, ARG:1
+;--- パートナーターン・地の文（個別地の文。台詞ではなく描写文を書く） ---
+; ◆書き方: 台詞ではなく三人称の描写文。攻める彼女の仕草・表情を彼女らしく書く。
+SELECTCASE ARG
+CASE 0
+PRINTFORML 
+CASEELSE
+PRINTFORML 
+ENDSELECT
+RETURN 0
+
+
+@TRAIN_MESSAGE_PASSIVEMODE_PASSIVEPHASE_K2, ARG, ARG:1
+;--- パートナーターン・地の文（受け側フェーズ） ---
+; ◆書き方: 台詞ではなく三人称の描写文。受ける彼女の反応の描写。
+SELECTCASE ARG
+CASE 0
+PRINTFORML 
+CASEELSE
+PRINTFORML 
+ENDSELECT
+RETURN 0
+
+
+@KOJO_MESSAGE_REVMODE_ACTIVEPHASE_K2, ARG, ARG:1
+;--- リバースモード・ACTIVEPHASE（ARG=SELECTCOM / ARG:1=反応種別） ---
+; ◆書き方: リバースモードで彼女が攻める側の台詞。反応コマンドへの応答として、主導権を握る側の余裕や昂りを。
+SELECTCASE ARG
+CASE 0
+; 愛撫
+IF ARG:1 <= 4	; 反応: 消極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……今度もわたしがする番だよ。……順番、替わっただけだから」
+ELSEIF A == 1
+PRINTFORMW 「攻めるの、癖になっちゃったみたい。……今夜の先輩はわたしのもの」
+ELSE
+PRINTFORMW 「（わたしの好きにさせて……）……ほら、言うこと聞いて」
+ENDIF
+ELSE	; 反応: 積極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……こういう夜も悪くないね。……流れは、わたしが作るよ」
+ELSEIF A == 1
+PRINTFORMW 「ん……先輩の弱いところ、全部知ってるよ。……逃げられないよ」
+ELSE
+PRINTFORMW 「（攻めてるわたしの声、先輩は好きなんでしょ）……正直に言って」
+ENDIF
+ENDIF
+CASEELSE
+; その他コマンド全般
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……今夜はわたしがする。……異論はなし」
+ELSEIF A == 1
+PRINTFORMW 「攻める役、譲らないよ」
+ELSE
+PRINTFORMW 「（昂ってきた……わたしも……）……先輩の反応が楽しくて」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……わたしの言う通りにして」
+ELSEIF A == 1
+PRINTFORMW 「んっ……攻めてるわたしのほうが感じちゃう……」
+ELSE
+PRINTFORMW 「（この感じ、癖になりそう……）……もっと焦らすね」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+
+
+@KOJO_MESSAGE_REVMODE_PASSIVEPHASE_K2, ARG, ARG:1
+;--- リバースモード・PASSIVEPHASE（ARG=PREVCOM / ARG:1=反応種別） ---
+; ◆書き方: リバースモードで彼女が受ける側の台詞。通常と立場が入れ替わった状況への戸惑いや昂り。
+SELECTCASE ARG
+CASE 0
+; 愛撫
+IF ARG:1 <= 4	; 反応: 消極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……順番が戻っても、先輩の手は相変わらず優しい……」
+ELSEIF A == 1
+PRINTFORMW 「（される側に戻ると、途端に弱いわたし……）……好きにしていいよ」
+ELSE
+PRINTFORMW 「あっ……やっぱり、こっちのほうが落ち着く……かも……」
+ENDIF
+ELSE	; 反応: 積極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……される側のわたしも、嫌いじゃないよ……。……先輩が相手なら」
+ELSEIF A == 1
+PRINTFORMW 「んっ……くっ……声、抑えられない……」
+ELSE
+PRINTFORMW 「（順番の交換、悪くないね……）……もっと続けて……」
+ENDIF
+ENDIF
+CASEELSE
+; その他コマンド全般
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……あっ……結局、されるがままだね、わたしは……」
+ELSEIF A == 1
+PRINTFORMW 「される側の昂りも、格別だよ」
+ELSE
+PRINTFORMW 「（先輩に抗えない……）……連れて行って……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……んっ……それは、反則だよ……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……戸惑う間もなく感じて……」
+ELSE
+PRINTFORMW 「（順番が替わった夜の背徳感……）……悪くないよ……」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+
+
+@TRAIN_MESSAGE_REVMODE_ACTIVEPHASE_K2, ARG, ARG:1
+;--- リバースモード・地の文（個別地の文。台詞ではなく描写文を書く） ---
+; ◆書き方: 台詞ではなく三人称の描写文。リバースモードで攻める彼女の描写。
+SELECTCASE ARG
+CASE 0
+PRINTFORML 
+CASEELSE
+PRINTFORML 
+ENDSELECT
+RETURN 0
+
+
+@TRAIN_MESSAGE_REVMODE_PASSIVEPHASE_K2, ARG, ARG:1
+;--- リバースモード・地の文（受け側フェーズ） ---
+; ◆書き方: 台詞ではなく三人称の描写文。リバースモードで受ける彼女の描写。
+SELECTCASE ARG
+CASE 0
+PRINTFORML 
+CASEELSE
+PRINTFORML 
+ENDSELECT
+RETURN 0
+
+;=========================================================
+; 第7部 その他の休眠ディスパッチ
+; 呼び出し口は実在するが全キャラ未実装のファミリー群。
+; 各関数の先頭コメントに呼び出し元とキーを記した。
+;=========================================================
+;---------------------------------------------------------
+; 待機中の一言: SYSTEM @KOJO_TAIKI_CHECK → EVENT_K @KOJO_TAIKI
+; キーなし。そのターンの彼女の状態（平常/衰弱療養中）で書き分ける。
+@KOJO_TAIKI_K2
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。療養中側は静かに、無理のない範囲で。
+IF CFLAG:1200 > 0 || BASE:0 <= 0	; 【衰弱療養中の目安（状態フラグは要確認）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……お休みさせて……。……少しだけ、だから……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……心配はいらないよ……。……本当だよ……」
+ELSE
+PRINTFORMW 「（役立たずだね、わたし……）……ううん、平気。……嘘。平気じゃない」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ん……何か用？」
+ELSEIF A == 1
+PRINTFORMW 「待機中だよ。……何かあれば声かけて」
+ELSE
+PRINTFORMW 「（静かな時間……）……スマホの画面をぼんやり眺めてる」
+ENDIF
+ENDIF
+RETURN 0
+
+
+;---------------------------------------------------------
+; 押し倒し: COMMON の2箇所から TRYCCALLFORM（個別がなければ共通地の文）
+; 関数名に K は付かない: KOJO_PUSH_OVER_{NO}
+; TFLAG:48 == 1 は酔い（よっぱウフフ）側の分岐
+@KOJO_PUSH_OVER_2
+; ※【視点】押し倒すのはキャラ→主人公。主人公が押し倒され、キャラが主人公の服を脱がしていく場面（COMMON @PUSH_OVER の地の文どおり）。キャラが押し倒される側の台詞は誤り。
+; ◆書き方: 別れ際に押し倒す積極的な場面。恋慕の発露として書く。酔い（TFLAG:48）側は普段より大胆に。
+IF TFLAG:48 == 1	; 【[よっぱウフフ]】
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……今夜は帰さないよ……。……酔いの力を借りて言うね……わたしと、いて……」
+ELSEIF A == 1
+PRINTFORMW 「押し倒しちゃった。……今日のわたしは大胆なの……」
+ELSE
+PRINTFORMW 「（先輩の顔が近い……）……このまま離れたくない……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ねえ、先輩にだけ言うね。……酔ったわたしの我儘、聞いてくれる？」
+ELSEIF A == 1
+PRINTFORMW 「ん……わたしの体、熱いでしょ……。……先輩のせいだよ……」
+ELSE
+PRINTFORMW 「（この距離で先輩の匂いが……）……もう少し、このままで……」
+ENDIF
+ENDIF
+ELSE
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……帰りたくないの。……だから、わたしから……押し倒すね……」
+ELSEIF A == 1
+PRINTFORMW 「別れ際の勇気、振り絞ったよ。……わたしを選んで」
+ELSE
+PRINTFORMW 「（帰りたくない帰りたくない帰りたくない……）……先輩、今夜はこのままがいい」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……押し倒すなんて、わたしらしくないよね……。……でも、帰すのが惜しくて……」
+ELSEIF A == 1
+PRINTFORMW 「んっ……近づきすぎた……？　……離れるのが嫌で……」
+ELSE
+PRINTFORMW 「（心臓の音、聞こえてる……？）……わたしの気持ち、伝わるかな……」
+ENDIF
+ENDIF
+ENDIF
+RETURN 0
+
+
+
+
+
+;---------------------------------------------------------
+; コマンド処理の最後: EVENT_K @KOJO_EVENT_COM（口上OFFでも実行される）
+; SELECTCOM で分ける。実質 _COM 口上の補完用。
+@KOJO_EVENT_COM_2
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……余韻、まだ残ってる。……先輩の触ったとこ、全部」
+ELSEIF A == 1
+PRINTFORMW 「（疼く、疼く……）……ねえ、先輩。……わかってるよね……」
+ELSE
+PRINTFORMW 「んっ……余韻で手が震える……」
+ENDIF
+CASEELSE
+; 必要なコマンドだけ CASE を追加する
+ENDSELECT
+RETURN 0
+
+
+;---------------------------------------------------------
+; コミュニケーション地の文の差し替え: EVENT_K @KOJO_TRAIN_MESSAGE
+; 個別がない場合は TFLAG:99 = 0 で共通地の文にフォールバックする設計。
+@KOJO_TRAIN_MESSAGE_K2
+; ◆書き方: コミュニケーション場面の地の文差し替え。台詞ではなく、彼女らしい仕草・様子の描写文を書く。
+SELECTCASE SELECTCOM
+CASE 300
+PRINTFORML 
+TFLAG:99 = 1	; 【個別地の文を出した印（呼び出し側の作法に合わせる）】
+CASEELSE
+ENDSELECT
+RETURN 0
+
+
+;---------------------------------------------------------
+; カウンター（相手の割り込み行動）時: EVENT_K @COUNTER_KOJO
+@COUNTER_KOJO_K2
+; ◆書き方: 相手の割り込み行動への驚き・応じ方。咄嗟の一言なので短く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「きゃっ……！　急に割り込まないで……！」
+ELSEIF A == 1
+PRINTFORMW 「（咄嗟のことに心臓が……）……驚かせないで……」
+ELSE
+PRINTFORMW 「んっ……わたしの番じゃなかったはず……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……あら、割り込みか？　……悪くないよ」
+ELSEIF A == 1
+PRINTFORMW 「（先輩の不意打ち……）……ずるいよ……」
+ELSE
+PRINTFORMW 「……っ……反応する間もなかった……」
+ENDIF
+ENDIF
+RETURN 0
+
+
+;---------------------------------------------------------
+; 撮影ビデオを一緒に鑑賞: EVENT_K @LOOK_VIDEO（P:12=鑑賞する撮影回）
+@LOOK_VIDEO_KOJO_K2
+; ◆書き方: 自分の撮影映像を一緒に見る場面。羞恥が軸。関係性が深いほど開き直りや甘えが混ざる。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……見ないで、わたしの映像なんて……！　……隣で見られるなんて拷問だよ……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……あの顔、あたし……じゃなくて、わたしだよね……。……記憶から消したい……」
+ELSE
+PRINTFORMW 「（自分の痴態を先輩と見るなんて……）……恥ずかしくて溶けちゃいそう……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……慣れてきたよ、この羞恥にも。……先輩の隣で見るなら特別だね」
+ELSEIF A == 1
+PRINTFORMW 「んっ……画面見てるだけなのに、こっちまで……。……置いて行かないで、羞恥心……」
+ELSE
+PRINTFORMW 「（先輩の反応が気になる……）……わたしの映像、先輩はどう見てるの……？」
+ENDIF
+ENDIF
+RETURN 0
+
+
+;---------------------------------------------------------
+; 昼食系の休眠側パス（実働の昼食口上は CHAR_LUNCH_{n} 系。こちらは予備）
+@KOJO_LUNCH_K2
+; ◆書き方: 昼食中の何気ない会話。食べ物の好みなど、その子の日常が出る。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……いただきます。……今日のおかず、彩りが整ってていいね」
+ELSEIF A == 1
+PRINTFORMW 「わたしの好みは軽くて食べやすいもの。……重いのは胃もたれしちゃう」
+ELSE
+PRINTFORMW 「（先輩と食べる昼食は落ち着く……）……午後も頑張れるよ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……箸の持ち方、直ったね。……偉いよ」
+ELSEIF A == 1
+PRINTFORMW 「ん……甘いものは控えめにしてる。……体型維持も大変なんだから」
+ELSE
+PRINTFORMW 「（トレーの上、きちんと並べ直して……）……よし、完璧」
+ENDIF
+ENDIF
+RETURN 0
+
+
+
+@KOJO_LUNCH_EXERCISE_K2
+; ◆書き方: 食後の運動での彼女らしい反応。部活口上と差別化し、食後ならではの軽い運動の空気で。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ゆっくりでいいよ、ゆっくりで。……食後の鉄則だよ」
+ELSEIF A == 1
+PRINTFORMW 「いい汗だね。……午後の授業も集中できそう」
+ELSE
+PRINTFORMW 「（先輩と動く昼休み……）……健康的な時間だね」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……無理は禁物だよ。……食後だから、ほどほどに」
+ELSEIF A == 1
+PRINTFORMW 「ん……体が温まってきた。……もう十分でしょ」
+ELSE
+PRINTFORMW 「（食後の軽い運動は理に適ってる）……セオリー通りだね」
+ENDIF
+ENDIF
+RETURN 0
+
+
+
+;---------------------------------------------------------
+; デート先の存在判定: EVENT_K @DATE_DATE（口上ではなく対応宣言に近い）
+; 対応するデート先がある場合に RESULT/RETURN で返す作法。詳細は COMF323 側の判定に合わせる。
+@DATE_DATE_K2
+RETURN 0
+
+
+;---------------------------------------------------------
+; コスチューム表示: EVENT_K @COSTUME_SHOW / @COSTUME_PLAY_SHOW
+; 戻り値で排他制御する設計（RESULT == 1 で『表示した』扱い）。
+@COSTUME_SHOW_K2
+; ◆書き方: 衣装を見せる場面の決め台詞と照れ。衣装の種類は地の文側にある前提で、着た本人の気持ちを。
+PRINTFORML 
+RETURN 1
+
+
+@COSTUME_PLAY_SHOW_K2
+; ◆書き方: ウフフ時のコスプレ表示。衣装を着たままの色気と照れ。
+PRINTFORML 
+RETURN 1
+
+
+;---------------------------------------------------------
+; TEQUIP対応宣言: EVENT_K @KOJO_MESSAGE_COM 内から呼ばれる
+; 台詞ではなく『このキャラの口上は当該 TEQUIP 状態に対応する』ことを
+; RETURN 1 で宣言する関数。対応する装着状態だけ 1 を返す。
+@KOJO_TEQUIP_ABLE_K2
+IF TEQUIP:オムツ
+RETURN 1
+ENDIF
+IF TEQUIP:着衣ローター
+RETURN 1
+ENDIF
+RETURN 0
+
+
+;---------------------------------------------------------
+; 操作者別コマンド口上（旧来系統）: EVENT_K @KOJO_MESSAGE_COM の分岐先
+; 通常は _COM（KOJO_MESSAGE_COM_{n}）側に書くため、必要な場合のみ。
+@KOJO_MESSAGE_COM_MASTER_2
+; ◆書き方: 操作者が主人公のとき専用の言い回し。通常口上と重複する場合は無理に書かなくてよい。
+RETURN 0
+
+
+@KOJO_MESSAGE_COM_ASSI_2
+; ◆書き方: 操作者が助手のとき専用の言い回し。相手が主人公でない場合の距離感を出す。
+RETURN 0
+
+
+;---------------------------------------------------------
+; キャラ別ボイス上書き: EVENT_K の汎用 VOICE_A-D で足りるため任意。
+; 喘ぎ声パターンをキャラ専用にしたい場合のみ用意する。
+;@VOICE_K2_A
+; ◆書き方: 喘ぎ声の音韻パターン。キャラの声の癖（高い/低い、語尾の崩し方）を音で表現する。
+;RETURN 0
+
+;=========================================================
+; 第8部 校内定期戦（新規ディスパッチ）
+; 対戦はスコア比較の一発判定で、結果は 圧勝/勝利/惜敗/敗北 の4段階。
+; パーティ制（最大5人）のため、呼び出し側はメンバーを TARGET に
+; 切り替えながら人数分ループして呼ぶ設計を想定する。
+; 【組み込み案】
+;  ・試合前: RUN_DECK_BATTLE のスコア表示後・結果発表前に ARG=0
+;  ・結果: RUN_DECK_BATTLE / MONTHLY_DECK_RESULT / SEMESTER_DECK_RESULT の
+;    結果4分岐（圧勝/勝利/惜敗/敗北）の直後に ARG=1/2/3/4（全関数で共通）
+;  ・祝勝会: DECK_BATTLE_HAREM_AFTER のメンバー描写の直前に ARG=5
+;=========================================================
+@KOJO_DECK_BATTLE_K2, ARG
+; ◆書き方（共通）: パーティ全員に順番に表示される前提。一人称の意気込み・感想に絞り、他メンバーへの言及は避ける（誰が選ばれるか不定なため）。
+SELECTCASE ARG
+
+CASE 0
+;--- 試合前（意気込み） ---
+; ▼ 状況: パーティが発表され、対戦スコアが出る直前。メンバーとしての一言。
+; ◆書き方: パーティメンバーとしての意気込み。勝ちへの自信か緊張かはキャラの性格で。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……カードの手触りで、手汗がすごい。……でも、逃げないって決めたんだ」
+ELSEIF A == 1
+PRINTFORMW 「先輩の選んだデッキなら、わたしは信じて回せる。……それで十分だよ」
+ELSE
+PRINTFORMW 「（鼓動がうるさい……）……今日は逃げない。……絶対に」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……試合だね。……恋人の情は抜きで、一人の選手として全力でいくよ」
+ELSEIF A == 1
+PRINTFORMW 「ん……手の震え、まだ止まらない。……でも、出る。……後ろには下がらない」
+ELSE
+PRINTFORMW 「（隣に先輩がいる。それだけで足が前に出る……）」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……本番、か。……弱いんだ、わたしは本番に。……自覚はあるよ」
+ELSEIF A == 1
+PRINTFORMW 「緊張してるのは、隠さない。……でも、出ないって選択肢はないんだ」
+ELSE
+PRINTFORMW 「……勝負は時の運、って言葉は嫌い。……準備した分だけ勝つんだよ」
+ENDIF
+ENDIF
+
+CASE 1
+;--- 圧勝 ---
+; ▼ 状況: 圧倒的勝利。単発戦・月次・学期末で共通。好感度が大きく上がる結果。
+; ◆書き方: 大勝の喜び。好感度が大きく上がる結果に相応しい高揚感。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「圧勝、だね。……言い切っちゃうけど、当然の結果だと思う。わたしたちの実力は、こんなものじゃないから」
+ELSEIF A == 1
+PRINTFORMW 「（大きく勝った……）……先輩、わたし、やったよ……！」
+ELSE
+PRINTFORMW 「完璧な試合運びだった。……先輩の采配とわたしの腕。最高の組み合わせだね」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……圧勝。……恋人の采配、冴えてたね。……見直したよ」
+ELSEIF A == 1
+PRINTFORMW 「勝った……大きく。……本番で逃げずに勝てた……」
+ELSE
+PRINTFORMW 「（この勝ちは記録に残る……）……悪くない気分だね」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……圧勝、か。……相手が研究不足だっただけかもね。……油断は禁物」
+ELSEIF A == 1
+PRINTFORMW 「勝ちは勝ちだよ。……でも慢心はなし。……本当の勝負は次だね」
+ELSE
+PRINTFORMW 「……想定以上の結果。……実力、ついてきてるみたいだね」
+ENDIF
+ENDIF
+
+CASE 2
+;--- 勝利 ---
+; ▼ 状況: 通常の勝利。単発戦・月次・学期末で共通。
+; ◆書き方: 素直な喜びと、パーティを組んだ主人公への信頼。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「勝ったね。……素直に嬉しい。……先輩の采配のおかげだよ」
+ELSEIF A == 1
+PRINTFORMW 「わたしたちの勝利だね。……労って？　わたしも労うから」
+ELSE
+PRINTFORMW 「（やった。逃げずに、最後までやった……）……これ、記録に残るね」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……勝ったね。……恋人同士の連携、悪くなかったよ」
+ELSEIF A == 1
+PRINTFORMW 「ん……肩の力、抜けた……。……勝つって、疲れるね」
+ELSE
+PRINTFORMW 「（先輩の組んだデッキで勝てた……）……ありがとう」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……勝った。……内容に課題は残るけど……結果は結果だね」
+ELSEIF A == 1
+PRINTFORMW 「勝利だね。……油断せず、次に備えよう」
+ELSE
+PRINTFORMW 「……悪くない試合だった。……わたしの読みも冴えてたね」
+ENDIF
+ENDIF
+
+CASE 3
+;--- 惜敗 ---
+; ▼ 状況: あと少しで敗れた結果。単発戦・月次・学期末で共通。
+; ◆書き方: あと少しだった悔しさ。次への意欲に転化させる。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……あと一歩……。……悔しい。本当に悔しい……」
+ELSEIF A == 1
+PRINTFORMW 「笑ってる場合じゃないね。……敗因は明白。……わたしの詰めの甘さだよ……」
+ELSE
+PRINTFORMW 「（あと少しで手が届いたのに……）……次は絶対に取り返す。約束するよ」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……惜敗だね。……采配は悪くなかった。……わたしの力不足だよ」
+ELSEIF A == 1
+PRINTFORMW 「ん……悔しい。……悔しいけど、材料は集まった。次は負けない」
+ELSE
+PRINTFORMW 「（先輩の隣で負けるのは、特に悔しい……）……次は勝つ。必ず」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……紙一重だった。……敗因、今日中に分析する」
+ELSEIF A == 1
+PRINTFORMW 「あと少し。……勝負はこういうこともある。……切り替えよう」
+ELSE
+PRINTFORMW 「……惜しいで終わるのは性分に合わない。……次は勝つよ」
+ENDIF
+ENDIF
+
+CASE 4
+;--- 敗北 ---
+; ▼ 状況: 敗北。単発戦・月次・学期末で共通。参加賞のみ。
+; ◆書き方: 落胆。主人公を責めるかどうかで関係性の深さが出る。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……負けた。……言い訳はしない。……わたしの実力が足りなかった」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……本番で力を出せなかった……。……いつもの悪い癖だよ……」
+ELSE
+PRINTFORMW 「（先輩の期待に応えられなかった……）……ごめん、先輩……」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……敗北だね。……恋人に格好悪いところ見せちゃった……」
+ELSEIF A == 1
+PRINTFORMW 「ん……負けは負けだよ。……受け止めて、次に活かすね」
+ELSE
+PRINTFORMW 「（悔しさで歯が軋む……）……次は絶対に……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……敗れたね。……実力差があったということだよ」
+ELSEIF A == 1
+PRINTFORMW 「……負けた理由、検証が必要だね。……感情論じゃ、次も負ける」
+ELSE
+PRINTFORMW 「……ごめん。……わたしの分も、次で取り返して」
+ENDIF
+ENDIF
+
+CASEELSE
+;--- 祝勝会（ARG=5） ---
+; ▼ 状況: 勝利後の密室祝勝会。参加は親愛・淫乱系のメンバーが中心。
+;   本体の汎用描写の前に入る、本人の誘い・甘えの一言。
+; ◆書き方: 勝利の褒美として甘える場面。参加条件が親愛・淫乱系なので大胆でよい。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「勝った夜くらい、素直に甘えさせて。……ほら、もっと近くに」
+ELSEIF A == 1
+PRINTFORMW 「（勝利の褒美は先輩の腕の中……）……今夜は、わたしを労って」
+ELSE
+PRINTFORMW 「勝った夜のわたし、少し大胆だよ。……覚悟してね、先輩」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……んっ……勝った興奮が、まだ体に……。……先輩の手で鎮めて……」
+ELSEIF A == 1
+PRINTFORMW 「（勝った夜は体が疼いて……）……わたしの全部で労うよ……労って……」
+ELSE
+PRINTFORMW 「祝勝会の主役はわたしたちだね。……今夜は淫らに祝おう」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……勝った褒美に、甘えてもいい？　……恋人だから。……ほら、抱きしめて」
+ELSEIF A == 1
+PRINTFORMW 「ん……勝った勢いで、距離が近くなってる。……今夜は、いいよね」
+ELSE
+PRINTFORMW 「（勝った日の夜は特別だね）……そばに、いて」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……祝勝会か。……勝利の後のこういう時間も……悪くないね」
+ELSEIF A == 1
+PRINTFORMW 「労いなら、受け取るよ。……ほどほどに、してね」
+ELSE
+PRINTFORMW 「……嬉しいよ。勝ったのも、この時間も、どっちも」
+ENDIF
+ENDIF
+
+ENDSELECT
+RETURN 0
+
+;=========================================================
+; 第9部 無自覚処女喪失の発覚
+; 呼び出し: SOURCE の処女喪失チェック（意識下の挿入時）。
+; 前提: CFLAG:1245 が立っている（気絶中などに無自覚で処女を失った）状態で、
+;       意識のある性交で「すでに処女でない」ことに本人が気づく場面。
+; フォールバック順: キャラ別 → 汎用関数 → TALENT分岐の汎用 prose。
+;       キャラ別を書けば、そのキャラは汎用 prose の代わりにこちらが出る。
+;=========================================================
+@CHAR_UNAWARE_VIRGIN_2
+;--- 発覚した本人の台詞 ---
+; ▼ 状況: 愛する相手に初めてを捧げるつもりだった等、文脈で書き分ける。
+; ◆書き方: 「初めてはあなたに捧げたかった」子の絶望が核（汎用 prose もこの方向）。恋慕なしは混乱と拒絶。
+; 泣き崩れる寸前の、短く震える台詞が合う。説明的な長台詞にはしない。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……うそでしょ……わたしの初めて、知らないうちに終わってた……？」
+ELSEIF A == 1
+PRINTFORMW 「（先輩に捧げるはずだったのに……）……ううっ……わたし、どうして気づかなかったの……」
+ELSE
+PRINTFORMW 「先輩……ごめんなさい……わたしの体は、もう……先輩の知らないところで……」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……初めては先輩にって決めてたのに……。……なのに、知らない誰かに……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……わたしの初めては先輩のために守ってきたの……それなのに……」
+ELSE
+PRINTFORMW 「（先輩の前で、穢れたわたし……）……合わせる顔がないよ……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……何それ……。……わたしの体に知らない男が……？　……冗談じゃないよ……！」
+ELSEIF A == 1
+PRINTFORMW 「誰が決めたの、勝手に……！　返して、わたしの初めてを……！」
+ELSE
+PRINTFORMW 「……っ……（泣くか怒るか、決められない……）……なんで、わたしなの……」
+ENDIF
+ENDIF
+RETURN 0
+
+
+@TRAIN_MESSAGE_UNAWARE_VIRGIN_2
+;--- 発覚の地の文（台詞ではなく描写文） ---
+; ◆書き方: 本人の様子を三人称で。瞳の揺れ、体の震え、言葉を失う過程を描写する。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORML 
+ELSEIF A == 1
+PRINTFORML 
+ELSE
+PRINTFORML 
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORML 
+ELSEIF A == 1
+PRINTFORML 
+ELSE
+PRINTFORML 
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORML 
+ELSEIF A == 1
+PRINTFORML 
+ELSE
+PRINTFORML 
+ENDIF
+ENDIF
+RETURN 0
+
+;=========================================================
+; 第10部 調合（COM310）
+; 呼び出し: COMF310 の調合結果処理（TRYCCALLFORM COM310_K{NO:TARGET}）。
+; 成否フラグ: 失敗作ができたときのみ TFLAG:18 == -1。それ以外は成功。
+; 注意: キャラ別を実装すると、結果別（アイテム別）の汎用地の文
+;       COM310_{結果番号} は出なくなり、全結果をこの関数が引き受ける。
+;       調合開始時の地の文は対象外（TRAIN_MESSAGE_B 側）。
+;       結果の内訳が要る場合は TFLAG:17（符号: +=使用 / -=売却、絶対値=結果番号）で判定できる。
+;=========================================================
+@COM310_K2
+;--- 調合成功 ---
+; ◆書き方: 上手くできた喜び。調合知識のあるキャラは得意げに、ないキャラは驚きと達成感で書き分ける。
+; ◆書き方（共通）: 成功/失敗の二分岐のみ（ユーザー指定）。できた物の内訳には触れず、成否への感情に絞ると全結果に使い回せる。
+IF TFLAG:18 >= 0	; 【成功（失敗作でない）】
+IF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……できた。……本当にできた……！　見て、先輩」
+ELSEIF A == 1
+PRINTFORMW 「調合成功だよ。……手順通り、正確に。……当然の結果だね」
+ELSE
+PRINTFORMW 「（わたしにも、できた……）……手、震えてる。……嬉しくて」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……上手くいったよ。……先輩の役に立ててよかった……」
+ELSEIF A == 1
+PRINTFORMW 「ん……香りも色も想定通り。……合格だね」
+ELSE
+PRINTFORMW 「（混ぜる順番、温度、時間。全部ノート通り……）……やった。完成だよ」
+ENDIF
+ENDIF
+;--- 調合失敗（失敗作） ---
+; ◆書き方: 失敗作への落胆・謝罪・照れ隠し。危ない物ができた場合は慌てを混ぜる。
+ELSE	; TFLAG:18 == -1
+IF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……失敗しちゃった……。……ごめん、わたしの手順のどこかで……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ……正確にやったつもりだったのに……。……情けないよ……」
+ELSE
+PRINTFORMW 「（目の前の失敗作、捨てるのも悔しい……）……もう一回だけ。……お願い」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……駄目だった。……言い訳はしない。……次は必ず……」
+ELSEIF A == 1
+PRINTFORMW 「あ、あれは、近寄らないほうがいいやつだ……！　……たぶん」
+ELSE
+PRINTFORMW 「……失敗も記録のうちだよ。……次への糧にするね……」
+ENDIF
+ENDIF
+ENDIF
+RETURN 0
+
+;=========================================================
+; SELF_KOJO 追補分岐 @SELF_KOJO_ADD_K2
+; EVENT_K @SELF_KOJO の振り分け（対象ID一覧はそちらの SELECTCASE を参照）
+;=========================================================
+@SELF_KOJO_ADD_K2
+; 実装方式（2026-10-29変更）: 既存の SELF_KOJO_K には組み込まない。
+; 各キャラの独立ファイル CHAR_NN_名前_新設.ERB 内の @SELF_KOJO_ADD_K{n} に
+; この分岐一式を置き、EVENT_K の @SELF_KOJO が対象IDを振り分けて呼ぶ。
+; ◆書き方（共通）: 目覚め・出来事への本人の本格的な反応はこの本編側に書く。前口上を書いた場合は、その続きとして自然に繋がる内容に。
+
+;--- 朝イベント: 朝キス (TFLAG:13 == 19) ---
+; ▼ 眠っている主人公を起こす彼女の台詞（彼女は起きている側。主人公が目覚める側）。
+; ◆書き方: 目覚めた直後の本人の台詞。深い関係側は甘えと幸福、恋慕のみ側は照れと勇気が軸。前口上と内容を重複させない。
+; ▼発生条件: [恋慕]必須（EVENT_MORNING）。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ
+IF TFLAG:13 == 19
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう、先輩。……キスで起こしたの、わたしだよ」
+ELSEIF A == 1
+PRINTFORMW 「彼女の寝起きの唇、今日もわたしの勝ち。……ふふっ」
+ELSE
+PRINTFORMW 「（キスで目覚める朝……）……今日は、逃げたくない日だね」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはようございます……。……キスで起こすなんて、恋人なら普通、だよね……？」
+ELSEIF A == 1
+PRINTFORMW 「んっ……キスしたら起きてくれた。……作戦成功だね」
+ELSE
+PRINTFORMW 「（キス未経験だったわたしがね……）……上達したでしょ？」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ、ちゅ……あっ……。起こすつもりが、こっちが熱くなって……」
+ELSEIF A == 1
+PRINTFORMW 「（唇が触れるたび、体が……）……先輩、朝から続き、する？」
+ELSE
+PRINTFORMW 「ふふっ、キス魔じゃないよ。……先輩限定だから」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「お、おはよう……！　き、キスは起こすための手段で……！　……た、たまには、ね……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ、寝起きのキスなんて、大胆なことした……。……でも、起きてくれた……」
+ELSE
+PRINTFORMW 「（唇で起こす勇気、なんとか絞り出した……）……ほら、起きて……」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝フェラ（起床直後） (TFLAG:13 == 3) ---
+; ▼ 眠っている主人公にフェラで起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 目覚めた直後の台詞。寝ぼけた抗議か、受け入れる甘えかは関係性で書き分ける。
+IF TFLAG:13 == 3
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう……。目覚める前に、わたしの口でどうぞ……」
+ELSEIF A == 1
+PRINTFORMW 「（好きな人のために、恥ずかしくない……はず）……ほら、目を開けて」
+ELSE
+PRINTFORMW 「んっ……朝から元気だね、先輩。……彼女として、受け止めるよ」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはようございます……。……起きる前から、こんなに……。……恋人なんだから、いいよね」
+ELSEIF A == 1
+PRINTFORMW 「んっ……夢中になりすぎて、声出た……。……おはよう」
+ELSE
+PRINTFORMW 「（恋人同士なんだから、許されるはず……）……ね、先輩」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ、んっ……朝から元気すぎだよ……。……わたしの口、慣れちゃったみたい」
+ELSEIF A == 1
+PRINTFORMW 「（体が勝手に覚えちゃって……）……起こすより先に、口が動くの」
+ELSE
+PRINTFORMW 「ふふっ、わたしの口で目覚める朝。……他言無用だよ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝フェラ（継続） (TFLAG:13 == 87) ---
+; ▼ 眠っている主人公にクンニで起こす彼女の台詞（彼女は起きている側）。ID3のフェラとは行為が違う。
+; ◆書き方: クンニで起こされる最中の彼女の台詞。ID3（フェラ）とは行為が逆側なので混同しない。
+IF TFLAG:13 == 87
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ん、ぺろ……おはよう。……彼女の寝起きは、わたしが起こす」
+ELSEIF A == 1
+PRINTFORMW 「（彼女のために、恥ずかしくない……はず）……ほら、目が覚めた？」
+ELSE
+PRINTFORMW 「自分の舌の動き、客観的に見たら変なんだろうな……とか思いながら」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう、ございます……。……起きる前から、こんな……。……恋人同士だから、許されるよね」
+ELSEIF A == 1
+PRINTFORMW 「んっ……夢中で舐めてたら、相手の反応が……。……おはよう」
+ELSE
+PRINTFORMW 「（彼女なんだから、これくらい普通でしょ……）……朝の挨拶だよ」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ぺろ……んっ……止まらなくなっちゃう……彼女の味、好き……」
+ELSEIF A == 1
+PRINTFORMW 「（止まらない……）あと少し、あと少しだけ……んっ……」
+ELSE
+PRINTFORMW 「わたしの舌で目覚める朝、悪くないでしょ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝パイズリ (TFLAG:13 == 8) ---
+; ▼ 眠っている主人公にパイズリで起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 目覚めて胸に顔を埋められている状況への反応。甘えさせる側の余裕か照れか。
+; ▼発生条件: [恋慕]必須（EVENT_MORNING）。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ
+IF TFLAG:13 == 8
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう。……わたしの胸で目覚める朝、どう？」
+ELSEIF A == 1
+PRINTFORMW 「温かいでしょう？　……冷え性のわたしでも、先輩の隣だと温かいの」
+ELSE
+PRINTFORMW 「（わたしの胸は先輩のもの……）……もっと甘えていいよ」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう、ございます……。……胸で起こすなんて、大胆、かな……。……でも、起きてほしくて」
+ELSEIF A == 1
+PRINTFORMW 「んっ……擦れるたび、くすぐったい……。……おはよう、先輩」
+ELSE
+PRINTFORMW 「（恋人なんだから、これくらい普通……）……ほら、もっと」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……んっ……朝から胸で、こんなに……。先輩の唇、熱い……」
+ELSEIF A == 1
+PRINTFORMW 「（敏感な胸、先輩にばかり反応して……）……もっと、吸って……」
+ELSE
+PRINTFORMW 「わたしの胸、他の誰にも見せてない。……先輩だけの、既得権」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「お、おはようございます……！　む、胸で起こすなんて、わたしらしくないよね……！」
+ELSEIF A == 1
+PRINTFORMW 「ううっ、平凡なサイズなのに……。……で、でも、離れないで……？」
+ELSE
+PRINTFORMW 「（こんな起こし方、誰にも言えない……）……先輩のせいだよ……」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝セックス (TFLAG:13 == 9) ---
+; ▼ 眠っている主人公に騎乗位で起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 挿入の感触で目覚めた直後。夢の続きのような反応から現実の認識へ。
+IF TFLAG:13 == 9
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう、先輩。……今日はわたしが上から起こす」
+ELSEIF A == 1
+PRINTFORMW 「彼女の寝起きを攻める朝……まあ、たまにはいいよね」
+ELSE
+PRINTFORMW 「（中が熱い……）……先輩、朝から二人で溶けちゃう？」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう、ございます……。……重くない？　……わたし、すぐ降りたほうが……」
+ELSEIF A == 1
+PRINTFORMW 「ん……密着すると温かくて……。起こすつもりが、眠くなってきた……」
+ELSE
+PRINTFORMW 「（恋人同士の朝は、こういうのもありだよね……）……ほら、もっと見て」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……んっ……動くたび、奥が……。先輩、朝からすごい……」
+ELSEIF A == 1
+PRINTFORMW 「（動くたびに、奥が……）……先輩、捕まえて……」
+ELSE
+PRINTFORMW 「上から起こす朝も悪くないでしょ。……今日のペースは、わたし」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝セックス（派生） (TFLAG:13 == 103) ---
+; ▼ 女性同士の貝合わせで起こす彼女の台詞（彼女は起きている側）。ID9の騎乗位とは体位が違う。
+; ◆書き方: 貝合わせ（秘所同士を擦り合わせる）の最中の台詞。女性同士の体位である点がID9（騎乗位）と違う。
+IF TFLAG:13 == 103
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう。……女の子同士の朝って、柔らかいね」
+ELSEIF A == 1
+PRINTFORMW 「彼女の目覚めは、わたしが見る。……ほら、もっと寄って」
+ELSE
+PRINTFORMW 「（彼女同士、なんだから）……朝の挨拶は、肌でしたいな」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう、ございます……。……女の子同士でも、こんなふうに……。……不思議な感じ」
+ELSEIF A == 1
+PRINTFORMW 「んっ……擦れるたび、わたしのほうが熱く……。……おはよう」
+ELSE
+PRINTFORMW 「（彼女のためなら、大胆になれる……気がする）……ほら、目を開けて」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……んっ……二人とも、朝から飛ばしすぎだよ……」
+ELSEIF A == 1
+PRINTFORMW 「（擦れる音と熱と……）……わたし、夢と現実の区別がなくなりそう」
+ELSE
+PRINTFORMW 「彼女との朝は、いつも溶けそうだね」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・嫁 (TFLAG:13 == 10) ---
+; ▼ 朝の新妻プレイで主人公を迎える彼女の台詞（彼女は起きている側）。
+; ◆書き方: 妻としての朝。日常の幸福と、少しの色気を両立させる。
+; ▼発生条件: [相愛]＋[合意]＋エプロン所持が必須（EVENT_NEWDAY_YOME）。分岐は 恋人／淫乱／相愛のみ
+IF TFLAG:13 == 10
+IF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう。……エプロン、どう？　……妻だよ、先輩の」
+ELSEIF A == 1
+PRINTFORMW 「朝ごはん、完璧にできた。たぶん。……ほら、早く食べて」
+ELSE
+PRINTFORMW 「（この格好で迎える朝……）……今日も、いい日になるといいね」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……後ろから抱きつかないで……朝食、焦げる……」
+ELSEIF A == 1
+PRINTFORMW 「色気と食い気、両方先輩のため。……どっちが先でもいいよ」
+ELSE
+PRINTFORMW 「（体が求めちゃう……）……朝食の前に、わたしを味見する？」
+ENDIF
+ELSE	; 【相愛のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「お、おはよう……！　エプロン着けただけなのに、なんで襲うの……！」
+ELSEIF A == 1
+PRINTFORMW 「ううっ、妻だからって、この格好まで許されるなんて……。……でも、嫌じゃないよ」
+ELSE
+PRINTFORMW 「（妻なんだからね……）……先輩のためなら、このくらい……たぶん平気……」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・嫁（派生） (TFLAG:13 == 86) ---
+; ▼ 裸エプロンで朝食を作っていた彼女を後ろから襲う展開の台詞。ID10の通常の新妻プレイとは状況が違う。
+; ◆書き方: 裸エプロンで朝食を作っていたところを後ろから襲われる展開。ID10（通常の新妻プレイ迎え）と状況が違う。
+; ▼発生条件: [相愛]＋[合意]＋エプロン所持が必須（EVENT_NEWDAY_YOME）。分岐は 恋人／淫乱／相愛のみ
+IF TFLAG:13 == 86
+IF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう……。ほら、見ての通り。……覚悟はしてきた」
+ELSEIF A == 1
+PRINTFORMW 「後ろから来るの、分かってた。……何度目だと思ってるの」
+ELSE
+PRINTFORMW 「（先輩にだけ見せる姿だよ）……どうぞ、朝食の前にわたしから」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んんっ……！　支度中に、こんな……。……でも、嬉しい」
+ELSEIF A == 1
+PRINTFORMW 「襲われる前提のエプロンだって、言ったでしょ。……存分にどうぞ」
+ELSE
+PRINTFORMW 「（熱が……）……先輩、もう朝食どころじゃないよ……」
+ENDIF
+ELSE	; 【相愛のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「お、おはよう……ひゃっ！？　い、今のは反則だよ……！」
+ELSEIF A == 1
+PRINTFORMW 「ううっ、後ろからだなんて……。……せ、背中側は無防備なんだから……」
+ELSE
+PRINTFORMW 「（襲われるの、待ってた自分がいる……）……ご、ごめん、はしたないね……」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・女性側主導1 (TFLAG:13 == 88) ---
+; ▼ 女性主人公を彼女が主導で起こす場面の台詞（彼女は起きている側）。
+; ◆書き方: 彼女が主導で起こしに来る場面。積極的な甘えと誘い。
+IF TFLAG:13 == 88
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう、先輩。……今日はわたしが起こす番。覚悟して」
+ELSEIF A == 1
+PRINTFORMW 「彼女の寝起き、わたしが攻める。……ふふっ、楽しいよ」
+ELSE
+PRINTFORMW 「（わたしのペースで進める朝……）……ほら、声を聞かせて」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう。……女の子同士でも、攻めるのはわたしだから。……自信は、ある」
+ELSEIF A == 1
+PRINTFORMW 「んっ……彼女の反応、かわいくて、つい意地悪したくなる……。……ごめん、止まれない」
+ELSE
+PRINTFORMW 「（恋人だから遠慮しない）……ほら、わたしだけ見て」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……んっ……わたしが始めたのに、ペース持ってかれてる……」
+ELSEIF A == 1
+PRINTFORMW 「（彼女の体、わたしに任せて……）……もっと乱して、いい？」
+ELSE
+PRINTFORMW 「攻めてるはずが感じ合ってる朝も、悪くないね」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・女性側主導2 (TFLAG:13 == 89) ---
+; ※ID88とは別ブロック: 跨った彼女が胸を使った展開（胸のサイズで描写分岐）
+; ▼ 女性主人公を彼女が主導で起こす場面の台詞（胸を使った展開。彼女は起きている側）。
+; ◆書き方: 跨った彼女が胸を使ってくる展開。胸のサイズで地の文が変わるため、サイズに触れる台詞は避けるか両対応で。
+IF TFLAG:13 == 89
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう。……胸に顔を埋めたままの彼女、かわいい」
+ELSEIF A == 1
+PRINTFORMW 「わたしの胸、彼女の枕。……文句なしでしょ」
+ELSE
+PRINTFORMW 「（彼女のためなら、このくらい平気……）……ね、甘えてもいいんだよ」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう。……胸で起こすの、わたしも慣れてきた。……彼女の朝は、わたしの仕事だし」
+ELSEIF A == 1
+PRINTFORMW 「んっ……擦れるたび、わたしまで……。……でも、彼女のためなら平気」
+ELSE
+PRINTFORMW 「（彼女の唇が、わたしの胸に……）……幸せな朝だね」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……んっ……胸が、朝からこんな……。彼女の舌、熱すぎる……」
+ELSEIF A == 1
+PRINTFORMW 「（わたしの胸、彼女にばかり反応して……）……もっと、吸って……」
+ELSE
+PRINTFORMW 「わたしの胸は彼女のもの。……朝から宣言しとくね」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・添い寝 (TFLAG:13 == 83) ---
+; ▼ 隣で寝ていた彼女が起こされる場面。ここだけ彼女が寝起き側（主人公が先に目覚めている）。
+; ◆書き方: 一緒に目覚める穏やかな場面。二度寝の誘いや、離れたくなさ。
+; ▼発生条件: [恋慕]必須（EVENT_MORNING）。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ
+IF TFLAG:13 == 83
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ん……先輩……？　ああ、わたしのほうが寝坊助の日だね……おはよう」
+ELSEIF A == 1
+PRINTFORMW 「二度寝の幸せ。……先輩の隣がいちばん眠れる場所なんだよ」
+ELSE
+PRINTFORMW 「（起こされる側の朝も悪くない）……もう少し、腕の中でいい？」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ん……おはよう……。恋人の腕の中から出るのは、毎日ちょっとした戦いだよ」
+ELSEIF A == 1
+PRINTFORMW 「（あと五分って言いながら……）……キスしたら起きる。たぶん」
+ELSE
+PRINTFORMW 「枕が先輩の腕だと、夢まで穏やか。……変な言い方だね」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……抱き起こすのはいいけど……体が勝手に反応してる……」
+ELSEIF A == 1
+PRINTFORMW 「（布団の中でくっついたまま、朝……）……起きる理由が、見当たらない」
+ELSE
+PRINTFORMW 「色っぽい起こし方、覚えたんだね、先輩。……わたしも応えるよ」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んん……おはよう、ござい……ます……。……わたし、寝起きこんなに悪い子だった……？」
+ELSEIF A == 1
+PRINTFORMW 「（起こされるの待ってたような……）……ううん、寝顔は見ないで……」
+ELSE
+PRINTFORMW 「……あと少し……先輩の匂いの中で寝ていたい……」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・寝顔 (TFLAG:13 == 84) ---
+; ▼ 主人公の寝顔を間近で見ていた彼女と目が合った直後の台詞（彼女は起きている側）。
+; ◆書き方: 寝顔を見ていた/見られていた場面。静かな愛おしさと照れ。
+; ▼発生条件: [恋慕]必須（EVENT_MORNING）。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ
+IF TFLAG:13 == 84
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ずっと見てた。穏やかな寝顔……わたしだけが見られる顔だよね」
+ELSEIF A == 1
+PRINTFORMW 「目が合ったね。……おはよう。寝顔泥棒、現行犯」
+ELSE
+PRINTFORMW 「（先輩の寝顔見てると、時間が溶ける……）……今日も頑張れそう」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう。……寝顔、見てた。……恋人だから許されるよね」
+ELSEIF A == 1
+PRINTFORMW 「ん……寝息のリズム、BGMより落ち着く。……変な例えだね」
+ELSE
+PRINTFORMW 「（見つめすぎて起きちゃったね）……ごめん、我慢できなくて」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「寝顔見てたら、キスしたくなって……。……していい？」
+ELSEIF A == 1
+PRINTFORMW 「（寝てる先輩は無防備で……）……朝から変な気持ちになる……」
+ELSE
+PRINTFORMW 「んっ……見てるだけのつもりが、手が伸びて……。……起きちゃったね」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「お、おはよう……！　み、見てないよ、寝顔なんて……！　……ちょっとだけだよ……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ、目が合った瞬間、心臓が……。……だって、わたしが近づきすぎた……」
+ELSE
+PRINTFORMW 「（寝顔見てた時間、正直に言えない……）……内緒」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・音 (TFLAG:13 == 85) ---
+; ▼ 物音（騒音）で主人公を起こしてしまった彼女の台詞（彼女は起きている側）。
+; ◆書き方: 物音の正体が分かった後の反応。安堵か、犯人への抗議か。
+IF TFLAG:13 == 85
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……物音で目が覚めた？　ごめん、わたしの足音だった」
+ELSEIF A == 1
+PRINTFORMW 「敏感だね、先輩。……隣のわたしの気配で起きるなんて」
+ELSE
+PRINTFORMW 「（隣室からの物音……）……大丈夫、わたしがいるよ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「お、おはよう……。隣の音、わたしも気になって……」
+ELSEIF A == 1
+PRINTFORMW 「何か音した？　……気のせいかも。もう少し寝てて」
+ELSE
+PRINTFORMW 「ううっ、驚かせた？　……静かにしてたつもりだったのに……」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・手 (TFLAG:13 == 90) ---
+; ▼ 眠っている主人公の手を弄んで起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 手を握り合う朝。穏やかな幸福感が軸。
+IF TFLAG:13 == 90
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう。……手を握ったまま寝ちゃったね」
+ELSEIF A == 1
+PRINTFORMW 「指と指の間、わたしの居場所。……離さないよ」
+ELSE
+PRINTFORMW 「（指先が、ぴったりはまった感じ……）……変な安心感だね」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう……。手を握られると安心して……つい遅くまで……」
+ELSEIF A == 1
+PRINTFORMW 「ん……わたしの手、温かい？　……先輩の手はもっと温かい」
+ELSE
+PRINTFORMW 「（恋人繋ぎだね）……起きるまでこのままだよ」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……手の甲に、そんなこと……朝から、ずるいよ……」
+ELSEIF A == 1
+PRINTFORMW 「（手の甲を、指でなぞられてる……）……先輩、くすぐったい……けど、悪くない」
+ELSE
+PRINTFORMW 「手、弄ぶの癖になったね。……わたしの手は先輩のものだから、いいけど」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・耳 (TFLAG:13 == 91) ---
+; ▼ 眠っている主人公の耳元に吐息・舌先で起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 耳元で囁かれた後の反応。くすぐったさと、囁きの内容への照れ。
+IF TFLAG:13 == 91
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう。……耳元で囁くと、よく起きるね」
+ELSEIF A == 1
+PRINTFORMW 「耳が弱いのは、わたしも同じ。……今度はわたしの番ね」
+ELSE
+PRINTFORMW 「（先輩の耳、わたしの声の通り道……）……おはよう。大好きだよ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう……。耳に息かけられるの、わたし弱いの……知っててやってる？」
+ELSEIF A == 1
+PRINTFORMW 「んっ……耳元で名前呼ばれると……。……起こし方、上手すぎるよ」
+ELSE
+PRINTFORMW 「（こんな近くで声聞くと、どきどきする……）……おはよう、先輩」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・ノリ (TFLAG:13 == 92) ---
+; ▼ 眠っている主人公の腰に跨って起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 跨って起こしてくる彼女への反応ではなく、彼女自身の台詞。主導の甘えと色気。
+IF TFLAG:13 == 92
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「先輩、朝だよ。……乗ったまま待ってる。起きるまで待ってる」
+ELSEIF A == 1
+PRINTFORMW 「馬乗りで起こすの、確実でしょ？　……体重、軽いから安心して」
+ELSE
+PRINTFORMW 「（息が、近くで重なる……）……おはよう、先輩」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう……。……わたしが上なの、変な感じ……？　すぐ降りるね……」
+ELSEIF A == 1
+PRINTFORMW 「ん……布団が温かすぎて……。起こす側なのに、沈んでく……」
+ELSE
+PRINTFORMW 「（馬乗りは、ゲームの必勝法じゃないよ）……ほら、起きて」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・首筋 (TFLAG:13 == 93) ---
+; ▼ 眠っている主人公の首筋・うなじに唇を這わせて起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 首筋への愛撫に目覚めた反応。敏感さと甘さ。
+IF TFLAG:13 == 93
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……首筋に顔埋めちゃった。おはよう」
+ELSEIF A == 1
+PRINTFORMW 「先輩の首筋、わたしの特等席。……鼓動が落ち着くの」
+ELSE
+PRINTFORMW 「（ここに触れてると安心する……）……今日もよろしくね」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう……。首筋、弱いの……？　……わたしも同じだよ」
+ELSEIF A == 1
+PRINTFORMW 「んっ……擦れるたび、鳥肌が……。……お互い弱いとこだね」
+ELSE
+PRINTFORMW 「（くんくん、ってしたら、安心して……）……先輩の匂い、好きだな」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・すり (TFLAG:13 == 105) ---
+; ▼ 半ば目覚めた彼女が、密着したまま肌を擦りつけてくる場面の台詞。
+; ◆書き方: 擦り寄ってくる彼女の台詞。無防備な甘えの表明。
+IF TFLAG:13 == 105
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ん……くっついたまま朝だね。……離れたくない」
+ELSEIF A == 1
+PRINTFORMW 「擦り寄る寝相は先輩の専売特許だと思ってた。……わたしも移ったみたい」
+ELSE
+PRINTFORMW 「（肌と肌の間で熱が……）……おはよう、先輩」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「お、おはよう……。わたしのほうが擦り寄ってた？　自覚なかった……」
+ELSEIF A == 1
+PRINTFORMW 「んっ……密着したまま目覚めるの、幸せすぎて現実感がない」
+ELSE
+PRINTFORMW 「（恋人の朝は、距離ゼロが標準装備だね）」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……んっ……擦れるの、朝から強い……二人とも、もう……」
+ELSEIF A == 1
+PRINTFORMW 「（無意識に求めちゃう体……）……先輩、捕まえてて……」
+ELSE
+PRINTFORMW 「擦り寄るわたし、甘えん坊でしょ？　……先輩の前でだけだよ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・足腰 (TFLAG:13 == 106) ---
+; ▼ 目覚める前から下半身を押しつけていた彼女と目が合った後の台詞（彼女は起きている側）。
+; ◆書き方: 足腰を絡めた密着のまま交わす朝の会話。離れたくなさと色気。
+; ▼発生条件: [サド]か[淫乱]か[相愛]系が必須。分岐は 相愛・親愛／淫乱／サド等
+IF TFLAG:13 == 106
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……足が絡まったまま目覚めたね。……ほどくの、惜しいな」
+ELSEIF A == 1
+PRINTFORMW 「下半身の密着で起こす朝……わたしたち、だいぶ大胆になったね」
+ELSE
+PRINTFORMW 「（夢の中で感じた熱が、こっちにも残ってる……）……おはよう」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「おはよう……。わたしの足、こんなに絡んでた？　無意識って怖いね……」
+ELSEIF A == 1
+PRINTFORMW 「んっ……足で押されるたび、波みたいに……。……まだ寝てる時間だよ、先輩……」
+ELSE
+PRINTFORMW 「（脚の裏が擦れて、くすぐったくて、熱くて……）……ほら、目、開けた？」
+ENDIF
+ELSE	; 【サド等（相愛・淫乱以外）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……んっ……足のほうから来る刺激、地味に強いんだよ……」
+ELSEIF A == 1
+PRINTFORMW 「（朝から二人、熱量が同期してる……）……先輩、夢の中でも一緒だった？」
+ELSE
+PRINTFORMW 「わたしの足、先輩のだよ。……朝の挨拶代わりに、どうぞ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝乱交 (TFLAG:13 == 107) ---
+; ▼ EVENT_NEWDAY_INRAN_GROUP: [淫乱]所持者3人以上で発生する集団の朝襲撃。再番号パッチで新設したフックで、
+; ▼ 地の文に名前が出る代表キャラ（最大4名）が順に TARGET になって呼ばれる。参加者は全員[淫乱]所持者
+; ◆書き方: 襲う側の本口上。他の参加者への言及は避ける（誰が代表になるか不定）。昂りと主導感を。
+; ▼分岐: 相愛・親愛／恋人・恋慕／淫乱のみ（参加者は全員[淫乱]所持が前提）
+IF TFLAG:13 == 107
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「賑やかな朝だね、先輩。……わたしも遠慮なく混ざるよ」
+ELSEIF A == 1
+PRINTFORMW 「（今日は譲る。……でも明日はわたしが先だよ）」
+ELSE
+PRINTFORMW 「おはよう。今日のお目覚めは、大所帯のフルコースだよ」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「（混ざるわたし……）……躊躇いは置いてきた」
+ELSEIF A == 1
+PRINTFORMW 「先輩、わたしの順番、いつ来るの……。……待つのも、悪くないけど」
+ELSE
+PRINTFORMW 「（彼女たちに負けたくない……）……わたしだって、先輩の恋人だから」
+ENDIF
+ELSE	; 【淫乱のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……あっ……みんなで、こんなの……朝から、頭がついていかない……」
+ELSEIF A == 1
+PRINTFORMW 「（皆の熱に流されて……）……先輩、責任とってね」
+ELSE
+PRINTFORMW 「淫乱な朝のフルコース、トリはわたし。……期待して」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 成長イベント: 体力の成長 (TFLAG:13 == 28) ---
+; ▼ EVENT_GROWTH: 体力の最大値が上昇した直後の反応。
+; ◆書き方: 体力の最大値が上がった直後（よく運動した結果の成長）。体が軽くなった・丈夫になった手応えへの喜び。
+IF TFLAG:13 == 28
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……体が軽い。……基礎体力の底上げ、実感するね」
+ELSEIF A == 1
+PRINTFORMW 「インドア派のわたしが丈夫になるなんてね。……先輩と出会ったせいだよ」
+ELSE
+PRINTFORMW 「（成長、先輩と分かち合えるのが嬉しい）……これからも見てて」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……体力がついたね。……恋人との時間も長く持てそうで……いえ、何でもない」
+ELSEIF A == 1
+PRINTFORMW 「ん……体の芯が熱い。……成長の証、かな」
+ELSE
+PRINTFORMW 「（丈夫になったわたしを先輩に……）……まだ内緒」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 成長イベント: 気力の成長 (TFLAG:13 == 29) ---
+; ▼ EVENT_GROWTH: 気力の最大値が上昇した直後の反応。
+; ◆書き方: 気力の最大値が上がった直後。ID28（体力）とは伸びた能力が違う。精神的な充実・粘りへの手応え。
+IF TFLAG:13 == 29
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……気力が満ちてきた。……へこたれないわたし、目指せそう」
+ELSEIF A == 1
+PRINTFORMW 「心の成長も実感できるんだね。……人見知りも、少しはマシになるかな」
+ELSE
+PRINTFORMW 「（心が強くなりたい理由は、先輩の隣……）……ありがとう」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……気持ちに余裕ができた。……これで、長く一緒にいられるね」
+ELSEIF A == 1
+PRINTFORMW 「ん……視界がクリア。……やる気も、かなり満ちてる」
+ELSE
+PRINTFORMW 「（弱いわたし、少しずつ卒業……）……先輩、見ててね」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- エンゲージリングを渡した時 (TFLAG:13 == 7) ---
+; ※通常のプレゼントへの反応は _COM の COM302 口上（全キャラ実装済）が担当。ここは別物
+; ▼ COM302 で TFLAG:17 == 6（エンゲージリング。「最強のプレゼント」）を渡し、強制大成功になった時だけ呼ばれる。
+; ▼ 直後の地の文: 左手の薬指に指輪をはめる → [一線越えない]解除・[相愛]付与・エンディングコマンド解放。SELF_MAEKOJO 側にも同じ ID7 で前口上が呼ばれる
+; ◆書き方: 注意。本格的なプロポーズ口上は @CHAR_ENGAGE_RING_{n} として全キャラ実装済み（アイテム使用ルート BOUGHT==85 専用の長文の山場口上）。
+; ◆書き方: 【2026-10-29 配線済み】COM302 経路からも CHAR_ENGAGE_RING が呼ばれるようになった（カット分岐・通常分岐の両方）。
+; ◆書き方: そのため ID7 は本命口上の前後に添える短い反応の補助枠という位置づけ。長口上は既存に任せ、ここは一言の驚き・喜びに留めること
+; ▼分岐: 相愛・親愛／淫乱／通常（この場面自体は指輪の大成功時のみ発生）
+IF TFLAG:13 == 7
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……うん。……うん、誓うよ。……先輩、わたしと結婚して……い、いえ、順番が……ああ、もう……」
+ELSEIF A == 1
+PRINTFORMW 「（指輪……！）……言葉が出ない……。……頷くのが精一杯……」
+ELSE
+PRINTFORMW 「わたしの薬指に、先輩の約束……。……一生、外さないよ」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……指輪をはめた手が、痺れるみたいに熱い……。……今夜は、忘れられない夜にする」
+ELSEIF A == 1
+PRINTFORMW 「（嬉しいのと、欲しいのが、同時に来てる……）……先輩、こっち見て」
+ELSE
+PRINTFORMW 「誓いのキスの前に、わたしが倒れちゃいそう……」
+ENDIF
+ELSE	; 【通常】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ほ、本当……？　わたしなんかで……いえ、今のは失言。……はい、喜んで……！」
+ELSEIF A == 1
+PRINTFORMW 「ううっ、涙で前が見えない……。……先輩、本当にわたしでいいの……」
+ELSE
+PRINTFORMW 「（泣きたいくらい嬉しいって、こういうこと……）……うん。……わたしと、結婚して」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 助手可能になった瞬間 (TFLAG:13 == 31) ---
+; ※既存の SESSION_END（調教セッション終了時の口上・全キャラ実装済）とは全く別物
+; ▼ EVENTTURNEND で、従順・欲望等の条件を満たして「%NAME%が助手可能になりました」と表示される一回きりの場面（CFLAG:1 が 2 になる時だけ）
+; ◆書き方: 主人公の助手を務められるほど信頼・従順が深まった瞬間。本人の自覚と、任されることへの喜びや覚悟を書く
+IF TFLAG:13 == 31
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……助手？　わたしが先輩の助手を……。……務まるかな。……でも、やるよ」
+ELSEIF A == 1
+PRINTFORMW 「お役に立てる資格、得られたんだね。……頼って」
+ELSE
+PRINTFORMW 「（先輩の右腕……）……身が引き締まる。よろしくね」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……助手になれたの、わたし……？　恋人の次は、相棒だね」
+ELSEIF A == 1
+PRINTFORMW 「ん……務まるか不安だけど……。先輩のためなら努力するよ」
+ELSE
+PRINTFORMW 「（認められた気がする……）……はい、助手として支えるね」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- おねしょ (TFLAG:13 == 49) ---
+; ▼ EVENT_MORASI: 朝、発覚直後。恥ずかしさが中心。
+; ◆書き方: 朝の発覚直後。恥ずかしさと弁解が軸。恋慕があるほど甘えた言い訳になる。
+IF TFLAG:13 == 49
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ぁ……（シーツが、湿ってる……）……わたし、寝てる間に……？」
+ELSEIF A == 1
+PRINTFORMW 「見ないで、見ないで……！　……先輩の前でなんてことを……」
+ELSE
+PRINTFORMW 「（なかったことに、できないかな……）……シーツ、朝のうちに洗う。……誰にも言うなよ……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……恋人の前でおねしょ……。……もう顔を合わせられない……」
+ELSEIF A == 1
+PRINTFORMW 「ん……夢の中でトイレに……。……言い訳にならないね……」
+ELSE
+PRINTFORMW 「（子供じゃないのに……）……今日だけは忘れて……お願い……」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 炬燵で睡眠 (TFLAG:13 == 100) ---
+; ▼ KOTATSU_SLEEP_CHECK: 炬燵で眠ってしまった/起こされた場面。
+; ◆書き方: 炬燵で寝落ちした/起こされた場面。眠気と照れ。
+IF TFLAG:13 == 100
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ん……炬燵で寝ちゃってた……。……温かくて、つい……」
+ELSEIF A == 1
+PRINTFORMW 「炬燵は魔物だね。……先輩も、うとうとしてたよ」
+ELSE
+PRINTFORMW 「（炬燵の中で、猫みたいに丸くなって……）……ふふっ、悪くない冬だね」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……あ、起こしてくれたの。……恋人のいる炬燵は格別に眠い……」
+ELSEIF A == 1
+PRINTFORMW 「ん……みかんの夢、見てた。……もう少し、このままで……」
+ELSE
+PRINTFORMW 「（うたた寝の相手が先輩でよかった……）……おはよう……」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 素質変化・目覚め系（共通の書き方） ---
+; ▼ EVENTCHECK_M / EVENTCHECK_TALENT_CHANGE / AFTER_TALENT_CHECK が設定する
+;   素質の取得・変化通知用の ID 群。変化した素質ごとに ID が違うため、
+;   対象キャラで起こりうる ID だけを下の形式で並べる。
+;   ID対応: 18,33,34,35,39,78,80,81,82=EVENTCHECK_M / 40-47,51-58=J_MODE・TALENT_CHANGE
+;           66,67=TALENT_CHANGE / 26,27,37,38,68,69,90,91=AFTER_TALENT_CHECK
+;           36=欲望上昇(YOKUBO_UP_CHECK) / 77=従順上昇(JUJUN_UP_CHECK)
+; ◆書き方: 素質を得た・変化した直後の自覚の台詞。36=欲望の上昇（体の疼き）、77=従順の上昇（主人公への服従心の芽生え）が代表。変化の内容に直結した一言にする。
+; ※主な個別ID: 33/35=[恋慕]取得系、34=[淫乱]取得系、39=[謎の魅力]、66=[Ｍ敏感]取得、67=[蕩唇]取得、78=[人気]
+IF TFLAG:13 == 36
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……わたしの欲求、強くなった自覚はあるよ。……先輩のせいだね」
+ELSEIF A == 1
+PRINTFORMW 「欲深いわたしも、悪くないでしょ。……ね、先輩」
+ELSE
+PRINTFORMW 「（したい気持ちが、前よりずっと素直に出てくる……）……先輩には隠さないよ」
+ENDIF
+RETURN 0
+ENDIF
+
+IF TFLAG:13 == 77
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……素直になったのかな、わたし。……先輩の言うことなら聞いちゃう」
+ELSEIF A == 1
+PRINTFORMW 「従順なわたしも、悪くないでしょ？　……先輩の教育の賜物だよ」
+ELSE
+PRINTFORMW 「（反抗する気力が溶けていく……）……もう、先輩のものだから」
+ENDIF
+RETURN 0
+ENDIF
+
+; （他の素質変化 ID も同形式で追加する）
+
+;--- 昼食後の運動（LUNCH_EXERCISE_1側） (TFLAG:13 == 1) ---
+; ◆書き方: 昼食後の運動（選択肢1側）の本口上。再番号で単独化済み。運動後の彼女の反応を書く。
+IF TFLAG:13 == 1
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……食後の運動、思ったより効くね。……先輩も、いい汗かいてる」
+ELSEIF A == 1
+PRINTFORMW 「昼食後の運動、正解だった。……体が軽い」
+ELSE
+PRINTFORMW 「（先輩と体動かす時間、嫌いじゃない）……また誘って」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ふぅ、いい運動だった。……恋人と汗かくのも悪くないね」
+ELSEIF A == 1
+PRINTFORMW 「ん……体が温まって……。……変な意味じゃないよ……？」
+ELSE
+PRINTFORMW 「（運動の後の高揚感……）……少し、休憩しよう」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 昼食後の運動（LUNCH_EXERCISE_0側） (TFLAG:13 == 2) ---
+; ◆書き方: 昼食後の運動（選択肢0側）の本口上。ID1とは選択肢が違う系統。
+IF TFLAG:13 == 2
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……はぁ、はぁ……張り切りすぎた、かもしれない……」
+ELSEIF A == 1
+PRINTFORMW 「食後の運動は、このくらいが適量だよ。……先輩も息上がってるね」
+ELSE
+PRINTFORMW 「（先輩と笑いながらの運動……）……健康的な昼休み」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ごちそうさま、からの運動。……恋人との昼休み、充実してる」
+ELSEIF A == 1
+PRINTFORMW 「ん……体が熱くて……。……水、一口ちょうだい……」
+ELSE
+PRINTFORMW 「（腰を下ろしたら、午後がどうでもよくなってきた……）……あと少し、ここにいよう」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 事後チェック（S系） (TFLAG:13 == 211) ---
+; ▼ AFTER_S_CHECK: セルフコマンドの事後チェック（S系）。再番号で新設
+; ◆書き方: セルフコマンド後の余韻の一言。
+; ▼発生条件: [恋慕]か欲望Lv10以上で発生。分岐は 相愛・親愛／恋人・恋慕／淫乱／高欲望（恋慕なし）
+IF TFLAG:13 == 211
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「はぁ……指先まで、さっきの熱が残ってる。……先輩のせい」
+ELSEIF A == 1
+PRINTFORMW 「（まだ一人じゃ処理しきれないこの感じ……）……もう少し、横になってていい？」
+ELSE
+PRINTFORMW 「一人で思い出しちゃうんだよ、さっきの先輩を。……困る体だね」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ん……収まらないね、この熱。……先輩、もう一回……だめ？」
+ELSEIF A == 1
+PRINTFORMW 「（余韻に浸ってる顔、見られたくない……）……で、でも嫌じゃないよ」
+ELSE
+PRINTFORMW 「自分の指で試しても、先輩の代わりにはならないんだよね」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……はぁっ……一人でも、先輩の声が頭から離れなくて……」
+ELSEIF A == 1
+PRINTFORMW 「（求める気持ちが止まらなくて……）……わたしの体、先輩仕様になっちゃった」
+ELSE
+PRINTFORMW 「ねえ、知ってる？　一人でいる時ほど、先輩のこと考えるんだよ」
+ENDIF
+ELSE	; 【高欲望（恋慕なし）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「はぁ……はぁ……。……体が勝手に求めちゃうの……」
+ELSEIF A == 1
+PRINTFORMW 「（一人でこんなこと……）……誰にも言えない……」
+ELSE
+PRINTFORMW 「んっ……指が止まらない……。……わたし、どうかしてる……」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 事後チェック（L系） (TFLAG:13 == 212) ---
+; ▼ AFTER_L_CHECK: セルフコマンドの事後チェック（L系）。再番号で新設
+; ◆書き方: セルフコマンド後の余韻の一言。
+IF TFLAG:13 == 212
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「女の子とするの、先輩とするのとは全然違うね……。……悪くなかった」
+ELSEIF A == 1
+PRINTFORMW 「……彼女の手、優しかった。……内緒だよ、先輩には」
+ELSE
+PRINTFORMW 「（女の子同士の後って、気持ちが柔らかく残る……）……ありがとう」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「……わたし、女の子ともできるんだね。……知らない自分、発見しすぎ」
+ELSEIF A == 1
+PRINTFORMW 「ん……比べるのは失礼だね。……どっちも、別の良さがある」
+ELSE
+PRINTFORMW 「（先輩以外の温もり……）……ちょっとだけ、罪悪感」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 昼食後の運動（レズ分岐） (TFLAG:13 == 215) ---
+; ▼ LUNCH_EXERCISE_1: TFLAG:15 & 1 の分岐。再番号で新設
+; ◆書き方: 女性同士の食後の運動の本口上。
+IF TFLAG:13 == 215
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「……女の子同士の運動、案外ハード……。……でも楽しかった」
+ELSEIF A == 1
+PRINTFORMW 「彼女と体動かす昼休み、新鮮だった」
+ELSE
+PRINTFORMW 「（汗かいた後の爽やかさ……）……ありがとう」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「……彼女との運動は刺激的で……。……比べるものじゃないけど」
+ELSEIF A == 1
+PRINTFORMW 「ん……運動のせい、運動のせい。……体が熱いのは、それだけ……」
+ELSE
+PRINTFORMW 「（昼休みの内緒の運動……）……また誘って」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 昼食後の運動（押し倒し） (TFLAG:13 == 216) ---
+; ▼ LUNCH_EXERCISE_0: 素質に応じた確率で彼女が主人公を押し倒す分岐。再番号で新設
+; ◆書き方: 彼女が主導で押し倒してくる場面。積極的な彼女の台詞を。
+IF TFLAG:13 == 216
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「……きゃっ！？　ゆ、床に押し付けるなんて……まだ昼間だよ……！」
+ELSEIF A == 1
+PRINTFORMW 「押し倒されちゃった。……先輩の腕の中は、温かい」
+ELSE
+PRINTFORMW 「（このまま昼休み終わるまで……）……贅沢な時間だね」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「……押し倒すのは反則だよ……。……でも、嫌じゃない……」
+ELSEIF A == 1
+PRINTFORMW 「んっ……近いよ……。……恋人だからって、特権使いすぎ……」
+ELSE
+PRINTFORMW 「（天井が近くなった気がする……）……考えるの、やめた。……このままでいい」
+ENDIF
+ENDIF
+ENDIF
+;--- 行事後のイチャイチャ (TFLAG:13 == 4) ---
+; ◆書き方: 学校行事後（SCHOOL_EVENT_AFTER_ICHA）と試験合格後（EXAM_PASS_AFTER_ICHA）のイチャイチャ専用（再番号で単独化済み）。行事の高揚感の余韻と甘えを書く。
+; ▼発生条件: [合意]か[親愛][相愛][恋慕]系が必須（両セッター共通）。分岐は 相愛・親愛／恋人・恋慕／合意のみ
+IF TFLAG:13 == 4
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……行事の後って、少しだけ非日常が残るね。……先輩と一緒だと、なおさら」
+ELSEIF A == 1
+PRINTFORMW 「（祭りの余韻、耳に残る太鼓の音……）……今日は特別な日だったね」
+ELSE
+PRINTFORMW 「帰り道まで行事のうちだよ。……ほら、手、繋いで帰ろう」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……楽しかった。……先輩の笑顔が、今日いちばんの景色だった」
+ELSEIF A == 1
+PRINTFORMW 「ん……人混みなのに、ずっと腕が触れてて……。……気になって、他のこと入ってこなかった」
+ELSE
+PRINTFORMW 「（恋人と過ごす行事、格別だね）……来年も一緒に来ようね」
+ENDIF
+ELSE	; 【合意のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……合意済みの仲だもん。……行事の後くらい、寄り添ってもいいよね」
+ELSEIF A == 1
+PRINTFORMW 「余韻に浸る帰り道……。……離れたくないから、遠回りしない？」
+ELSE
+PRINTFORMW 「（先輩の隣にいる資格を、今日も確かめた）……ありがとう」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 調教後セックス（挿入あり） (TFLAG:13 == 213) ---
+; ▼ 発生条件: [恋慕]必須（AFTER_V_CHECK のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ▼ AFTER_V_CHECK: 調教後の事後セックス（挿入あり）。再番号で新設
+; ◆書き方: 調教の締めくくりの事後セックス本編の台詞。
+IF TFLAG:13 == 213
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……先輩、さっきの後なのに……わたし、まだ終わりたくないの」
+ELSEIF A == 1
+PRINTFORMW 「終わり方が大事なんだよ。……今日の締めは、わたしにやらせて」
+ELSE
+PRINTFORMW 「（体が、まだ先輩の熱を覚えてる……）……ねえ、もう少しだけ近くにいて」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……あの後の先輩との時間……。……これが、いちばん好きかもしれない」
+ELSEIF A == 1
+PRINTFORMW 「んっ……余韻で敏感なまま、また挿れられて……。……優しくしてね」
+ELSE
+PRINTFORMW 「（恋人の権利で追加を要求します）……ほら、まだ離さないよ」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……んぁっ……さっきの感覚が残ってるから、敏感すぎて……」
+ELSEIF A == 1
+PRINTFORMW 「（体が先輩の形を覚えていて……）……もっと、奥まで……」
+ELSE
+PRINTFORMW 「事後のセックスがいちばん淫らだね、わたしたち。……認める」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……あれだけじゃ足りなくて……。……ごめん、わたしの我儘だよ……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ、こんなわたし、知られたくなかった……。……でも、先輩にだけは……」
+ELSE
+PRINTFORMW 「（事後に求めちゃうなんて……）……先輩、わたしを離さないで……」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 調教後セックス（挿入なし） (TFLAG:13 == 214) ---
+; ▼ 発生条件: [恋慕]必須（AFTER_V_CHECK のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ▼ AFTER_V_CHECK: 調教後の事後セックス（挿入なし・独自仕様）。再番号で新設
+; ◆書き方: 挿入を伴わない事後の触れ合いの台詞。
+IF TFLAG:13 == 214
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……今日は、挿れるのはなしでいい。……撫でて、抱きしめて。……それが希望」
+ELSEIF A == 1
+PRINTFORMW 「余韻を味わう時間も大切だね。……手、繋いで」
+ELSE
+PRINTFORMW 「（触れ合いだけで満ちていく……）……先輩の温もりがいちばんの薬だよ」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……あの後は優しくされたいの。……恋人だから、我儘を言うね」
+ELSEIF A == 1
+PRINTFORMW 「ん……撫でられるたび、ほっと息が漏れる。……もっと撫でて……」
+ELSE
+PRINTFORMW 「（体は火照ってるのに、頭は凪いでる……）……変な感じ。……嫌いじゃない」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……触れるだけで感じちゃう体になってて……」
+ELSEIF A == 1
+PRINTFORMW 「（撫でられる場所、全部弱点になってる……）……先輩、本当にずるいよね……」
+ELSE
+PRINTFORMW 「挿れない夜のほうが、かえって淫らな気がする。……わたしだけ？」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……優しくして……。……ううっ、こんな甘え方、先輩にしかできない……」
+ELSEIF A == 1
+PRINTFORMW 「（嬉しくて、目が潤んじゃう……）……隣にいて。それだけでいい」
+ELSE
+PRINTFORMW 「……離さないで……。今日だけは、わたしを一人にしないで……」
+ENDIF
+ENDIF
+ENDIF
+;--- 夜這い (TFLAG:13 == 5) ---
+; ▼ 発生条件: [恋慕]＋[合意]必須（SELF_CHECK→SELF_CHECK2 のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ◆書き方: 夜這いをかける/受ける密やかな一言。静かな色気が軸。
+IF TFLAG:13 == 5
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……先輩、起きてる？　……眠れなくて。隣に来ちゃった」
+ELSEIF A == 1
+PRINTFORMW 「夜這いなんて大胆な真似するなんて、自分でも驚いてる。……ほら、布団に入れて」
+ELSE
+PRINTFORMW 「（先輩の寝顔見てたら、我慢できなくて……）……迎えてくれる？」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……来ちゃった。恋人同士だから。……月明かりのせいにして」
+ELSEIF A == 1
+PRINTFORMW 「んっ……静かに、静かに……。見つかったら恥ずかしくて死んじゃう……」
+ELSE
+PRINTFORMW 「（先輩の匂いに吸い寄せられて……）……今夜はわたしから誘うよ」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「あっ……んっ……夜のわたしは大胆なの。……朝のわたしには内緒だよ」
+ELSEIF A == 1
+PRINTFORMW 「（体が熱くて眠れなくて……）……先輩、冷まして……」
+ELSE
+PRINTFORMW 「夜這い成功。……ご褒美に、たっぷり可愛がって」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……来てしまいました……。……べ、べつに寂しかったわけじゃ……少しだけだよ……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ、足音忍ばせるの緊張した……。……見つけてくれたね」
+ELSE
+PRINTFORMW 「（言い訳、考えなくていい相手がいるって、贅沢なことだよね……）……今夜は素直に来たよ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 夜這い（派生） (TFLAG:13 == 104) ---
+; ▼ 発生条件: [恋慕]＋[合意]必須（SELF_CHECK→SELF_CHECK2 のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ◆書き方: 挿入を伴わない夜這い（ID5は挿入ありの通常夜這い）。触れ合い中心の密やかな一言。
+IF TFLAG:13 == 104
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……挿れなくていいの。くっついて眠りたかっただけ……」
+ELSEIF A == 1
+PRINTFORMW 「触れ合うだけの夜も、わたしたちには必要だよ。……ほら、手を繋いで」
+ELSE
+PRINTFORMW 「……挿れなくていいよ、今夜は。……くっついて眠りたいだけ」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……来ちゃった。恋人だから……。無体はしない、ただ隣に……」
+ELSEIF A == 1
+PRINTFORMW 「ん……先輩の体温で安心して眠れそう。……ありがとう」
+ELSE
+PRINTFORMW 「（挿れない夜這い……わたしには、こっちのほうが勇気が要った）」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……触れただけで熱が走る……。朝まで、もつかな、わたし……」
+ELSEIF A == 1
+PRINTFORMW 「（体が疼くのは内緒……）……今夜は我慢するわたしも悪くないでしょ」
+ELSE
+PRINTFORMW 「抱き合って眠るだけの夜、贅沢だね。……たまには、どうぞ」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……添い寝に来ました……。……い、色々な意味はないよ……たぶん……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ、勇気出して来たのに、緊張で眠れそうにない……」
+ELSE
+PRINTFORMW 「（恋しい、ただそれだけ……）……隣、いい……？」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- C感覚の敏感化 (TFLAG:13 == 217) ---
+; ▼ EVENTCHECK_M: C感覚が鈍感→敏感に変化した時。再番号で新設（旧80）
+; ◆書き方: 体の感覚が鋭くなった自覚への驚き・戸惑い。
+IF TFLAG:13 == 217
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「……んっ……！　触れただけで、こんなに……わたしの感覚、一段と鋭く……」
+ELSEIF A == 1
+PRINTFORMW 「もともと敏感なのに、さらに上書きされちゃった。……先輩、試してみる？」
+ELSE
+PRINTFORMW 「（感じる体になっちゃった……）……嬉しいような、怖いような……」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「……恋人の前でだけ、こんなに感じる。他の人ではダメなの」
+ELSEIF A == 1
+PRINTFORMW 「んっ……服越しでも分かっちゃう……。……わたし、どうしよう……」
+ELSE
+PRINTFORMW 「（敏感な体も先輩と一緒なら……）……もっと、触って……」
+ENDIF
+ENDIF
+ENDIF
+
+;--- V感覚の敏感化 (TFLAG:13 == 218) ---
+; ▼ EVENTCHECK_M: V感覚が鈍感→敏感に変化した時。再番号で新設（旧81）
+; ◆書き方: 体の感覚が鋭くなった自覚への驚き・戸惑い。
+IF TFLAG:13 == 218
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「……あっ……中がこんなに感じるなんて……。……わたし、変わっちゃった」
+ELSEIF A == 1
+PRINTFORMW 「中が敏感に……。……先輩のため、だからね」
+ELSE
+PRINTFORMW 「（挿れられるたび壊れそうに……）……それでも先輩がいいの」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「……恋人のものが一番感じる。……体は正直だね」
+ELSEIF A == 1
+PRINTFORMW 「んっ……奥のほう、疼くの止まらない……。……先輩のせい、全部……」
+ELSE
+PRINTFORMW 「（この感度で先輩を受け止める……）……幸せだよ、たぶん……」
+ENDIF
+ENDIF
+ENDIF
+
+;--- B感覚の敏感化 (TFLAG:13 == 220) ---
+; ▼ EVENTCHECK_M: B感覚が鈍感→敏感に変化した時。再番号で新設（旧84）
+; ◆書き方: 胸の感覚が鋭くなった自覚への驚き・戸惑い。
+IF TFLAG:13 == 220
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「……胸が、こんなに敏感に……。……平凡なサイズなのに、感じる量だけは人一倍……」
+ELSEIF A == 1
+PRINTFORMW 「胸の敏感さなら負けないよ……たぶん」
+ELSE
+PRINTFORMW 「（制服の布が擦れて、いちいち反応しちゃう……）……わたし、どうなってるの……」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「……先輩が相手の時だけだよ、こうなるの。……他の人じゃ、ありえない」
+ELSEIF A == 1
+PRINTFORMW 「んっ……少しの刺激で痺れるみたいに……」
+ELSE
+PRINTFORMW 「（普通の胸でも先輩には……）……もっと愛して」
+ENDIF
+ENDIF
+ENDIF
+
+;--- [自慰しやすい]取得 (TFLAG:13 == 224) ---
+; ▼ EVENTCHECK_M: 素質[自慰しやすい]を得た時。再番号で新設（旧85）
+; ◆書き方: 自慰の衝動が強くなった自覚。羞恥と率直さの間で。
+IF TFLAG:13 == 224
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「……一人でするのが、しやすい体になっちゃったみたい。……自覚、あったけど」
+ELSEIF A == 1
+PRINTFORMW 「一人の夜も忙しくなりそう。……先輩のせいだよ」
+ELSE
+PRINTFORMW 「（夜、一人でいる時間の使い方が、変わっちゃった……）……恥ずかしい習慣だね……」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「……一人でいる夜が長く感じる。……体が覚えちゃって」
+ELSEIF A == 1
+PRINTFORMW 「ん……手が勝手に動いちゃうの、もう何度目だろう……。……先輩、許して……」
+ELSE
+PRINTFORMW 「（先輩を思ってする行為……）……それも愛だと思いたいな」
+ENDIF
+ENDIF
+ENDIF
+
+;--- [両刀]取得 (TFLAG:13 == 225) ---
+; ▼ EVENTCHECK_M: 素質[両刀]を得た時。再番号で新設（旧86）
+; ◆書き方: 女性への欲望に目覚めた自覚。
+IF TFLAG:13 == 225
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「……両刀、かな、わたし。……女の子の魅力も、分かるようになっちゃったんだね」
+ELSEIF A == 1
+PRINTFORMW 「彼女たちの可愛さに目覚めちゃった。……先輩、独占欲は抑えてね」
+ELSE
+PRINTFORMW 「（女の子相手でも感じられるわたし……）……世界の広さだね……」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「……彼女の寝顔見て、どきどきするわたしがいる。……新しい扉だね」
+ELSEIF A == 1
+PRINTFORMW 「ん……女の子の柔らかさ、先輩とは違う心地よさで……」
+ELSE
+PRINTFORMW 「（両刀のわたしも、先輩が一番だよ）……それは譲れない」
+ENDIF
+ENDIF
+ENDIF
+
+;--- [サド]取得 (TFLAG:13 == 222) ---
+; ▼ AFTER_TALENT_CHECK: [サド]に目覚めた時。再番号で新設（旧90）
+; ◆書き方: 主人公を嬲る快感に目覚めた自覚。嗜虐心の芽生えを。
+IF TFLAG:13 == 222
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「……わたしが虐げる側……？　……いえ、否定はしないよ。先輩を苛める快感、覚えちゃった」
+ELSEIF A == 1
+PRINTFORMW 「先輩を困らせるの、楽しいの。……ごめん、嘘。楽しいです」
+ELSE
+PRINTFORMW 「（虐げたい気持ち……）……ほどほどにするから。……たぶん」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「……彼女をからかうの、ちょっと楽しい。……先輩の前限定だけどね」
+ELSEIF A == 1
+PRINTFORMW 「ん……先輩の苦しそうな顔、好き。……わたし、悪くなったね」
+ELSE
+PRINTFORMW 「（虐める側の自覚……）……責任は、感じさせた先輩にもあるよ」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 主人公の[マゾ]取得（彼女の反応） (TFLAG:13 == 223) ---
+; ▼ AFTER_TALENT_CHECK: 主人公が[マゾ]に目覚めた時、彼女が喋る。再番号で新設（旧91）
+; ◆書き方: コード内コメント指定「全力で罵倒してやってくれ」。主人公への罵倒・嗜虐的な一言を。
+IF TFLAG:13 == 223
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「……先輩、先輩……虐められるの、好きになっちゃったの？　……困った恋人だね」
+ELSEIF A == 1
+PRINTFORMW 「いじめてほしいなら仕方ないね。……優しく苛めてあげる」
+ELSE
+PRINTFORMW 「（先輩が望むなら、全部受け入れる……）……言葉攻めでも、何でも。言ってみて」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「……先輩を罵るなんて、わたしにできるかな……。……と、とにかくその……この、ヘタレ……？」
+ELSEIF A == 1
+PRINTFORMW 「ん……もっと強く言ってほしい、なの……？　……仕方ない、練習するね」
+ELSE
+PRINTFORMW 「（先輩の変化も、わたしの務め……）……ほら、もっと情けない声を聞かせて」
+ENDIF
+ENDIF
+ENDIF
+;--- キス夜這い (TFLAG:13 == 76) ---
+; ▼ 発生条件: [恋慕]＋[合意]必須（SELF_CHECK→SELF_CHECK2 のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ◆書き方: キスで始まる夜這い。甘く短く。
+IF TFLAG:13 == 76
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ちゅ。……キスの夜這いだよ。起きた？」
+ELSEIF A == 1
+PRINTFORMW 「（唇でなら素直になれる）……もう一度、いい？」
+ELSE
+PRINTFORMW 「先輩の寝顔にキス落とす夜……わたしの密かな楽しみ」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……キスしに来たよ。恋人同士だから当然だよね？」
+ELSEIF A == 1
+PRINTFORMW 「んっ……キス魔じゃないよ……。先輩にだけ、こうなるの……」
+ELSE
+PRINTFORMW 「（夜中に、唇だけ求めて来るような子じゃなかったのに……）……変わっちゃったね、わたし」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ、ちゅ……あっ……。挨拶のつもりが、長くなってる……」
+ELSEIF A == 1
+PRINTFORMW 「（一度くっついたら、離れる理由がなくなる……）……先輩、もっと……」
+ELSE
+PRINTFORMW 「キスの味で満ちる夜。……わたしの唇、先輩のものだよ」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……き、来ちゃった、キスしに……！　……ダメな子、かな……？」
+ELSEIF A == 1
+PRINTFORMW 「ううっ、くちびる離れた瞬間、もう寂しい……。……も、もう一回……」
+ELSE
+PRINTFORMW 「（キス未経験だったわたしが、夜這いまで……）……先輩のせいだよ……」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 添い寝 (TFLAG:13 == 80) ---
+; ▼ 発生条件: [恋慕]＋[合意]必須（SELF_CHECK→SELF_CHECK2 のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ◆書き方: 一緒に眠る前の静かな一言。安心感が軸。
+IF TFLAG:13 == 80
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……隣、失礼します。先輩の隣が、わたしの寝場所だから」
+ELSEIF A == 1
+PRINTFORMW 「添い寝の権利、行使するよ。……温かいね」
+ELSE
+PRINTFORMW 「（くっついて眠ると、夢も穏やかで……）……おやすみ、先輩」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……添い寝に来たよ。恋人だから……。……手、繋いで寝よう」
+ELSEIF A == 1
+PRINTFORMW 「ん……先輩の体温でほっとする。……今夜もいい夢が見られそう」
+ELSE
+PRINTFORMW 「（一人で寝るのが寂しくなっちゃった……）……隣、ありがとう」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……くっついてると体が疼くのに、眠たいのは眠たいの……」
+ELSEIF A == 1
+PRINTFORMW 「（くっついて眠るつもりが、火がついちゃった……）……先輩、まだ起きてる？」
+ELSE
+PRINTFORMW 「くっついて寝るの、癖になるね。……朝までこのままで」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……隣、いい……？　……べ、べつに怖い夢を見たわけじゃ……」
+ELSEIF A == 1
+PRINTFORMW 「ううっ、布団に入る瞬間がいちばん緊張する……。……失礼します……」
+ELSE
+PRINTFORMW 「（一人で寝るクセ、もう戻らない気がする……）……添い寝、ありがとう……」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 奉仕事後 (TFLAG:13 == 97) ---
+; ◆書き方: 奉仕を終えた後の反応。尽くした満足感と、相手の反応を伺う含み。
+; ▼発生条件: [合意]か[恋人]＋ウフフ中＋奉仕精神Lv5以上。分岐は 相愛・親愛／恋人／淫乱／合意のみ
+IF TFLAG:13 == 97
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……尽くせた？　先輩の顔見ればわかるけど。……ふふっ、満足そう」
+ELSEIF A == 1
+PRINTFORMW 「頼ってくれるなら、いくらでも。……弱いとこ、先輩だけに見せて」
+ELSE
+PRINTFORMW 「（尽くす側って、案外満たされるんだね）……また指名して」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……褒めて。……恋人なんだから、成果は評価してほしい」
+ELSEIF A == 1
+PRINTFORMW 「ん……先輩の反応見るの、楽しい。……また、させて」
+ELSE
+PRINTFORMW 「（尽くした後の疲れ、心地いい……）……隣、座っていい？」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「んっ……尽くしながら、わたしのほうが熱くなって……気づいてた？」
+ELSEIF A == 1
+PRINTFORMW 「（尽くすほど欲しくなるなんて……）……先輩、わたしにも……」
+ELSE
+PRINTFORMW 「尽くすのは苦じゃないよ。……体が勝手に動くんだもん」
+ENDIF
+ELSE	; 【合意のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……お役に立てた……？　合意の上でも、やっぱり緊張する……」
+ELSEIF A == 1
+PRINTFORMW 「（上手く言えない気持ちは、行動で……）……伝わった？」
+ELSE
+PRINTFORMW 「ううっ、尽くした後のこの感じ……嫌いじゃない……」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+RETURN 0
+
+;============================================================
+; 第11部 嫌悪分岐（好感度-100以下）
+;============================================================
+
+@KOJO_HATED_COM_K2
+SELECTCASE SELECTCOM
+	CASE 0
+		; ※触られる側
+		IF IS_HATED_FEELING_PLEASURE(0)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「……っ、あ……っ……！？　な、ん……っ、センサーのバグ……っ！？」
+			ELSEIF A == 1
+				PRINTFORMW 「…………触るなって……言ってるのに……っ、からだが勝手に……っ……！」
+			ELSE
+				PRINTFORMW 「嫌悪しかないのに……っ……なんで……っ、変な声……出ちゃうの……っ！？」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「触るな。……生理的嫌悪、理解できない？」
+			ELSEIF A == 1
+				PRINTFORMW 「…………やめてって言ってる。……手を離して」
+			ELSE
+				PRINTFORMW 「……好きにすれば。……どうせ、何も感じないから」
+			ENDIF
+		ENDIF
+	CASE 301
+		; ※日常系。言葉への拒絶
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「……話しかけないで。用件なら、テキストで送って」
+		ELSEIF A == 1
+			PRINTFORMW 「アンタの声、ノイズにしかならない。……即ミュート」
+		ELSE
+			PRINTFORMW 「……雑談？　……アンタと話すリソース、一ミリも残ってない」
+		ENDIF
+	CASE 303
+		; ※日常系。接触への拒絶
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「……っ！　触るな。……害虫スプレー、どこ」
+		ELSEIF A == 1
+			PRINTFORMW 「近寄らないで。……アンタの接近、完全にセキュリティ侵害」
+		ELSE
+			PRINTFORMW 「……触れられたところ、切り落としたい。……冗談じゃないから」
+		ENDIF
+	CASE 311
+		; ※日常系。甘い言葉への不信と拒絶
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「甘い言葉？　……スパム以下。デフォで拒否」
+		ELSEIF A == 1
+			PRINTFORMW 「……黙って。……その口、嘘しか吐けないの？」
+		ELSE
+			PRINTFORMW 「口説いてるつもり？　……むしろマイナス評価」
+		ENDIF
+	CASE 1	;クンニ
+		; ※舐められる側
+		IF IS_HATED_FEELING_PLEASURE(1)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「……っ、ん、ひぃ……っ！？　やめ……っ、舐めるな……っ！」
+			ELSEIF A == 1
+				PRINTFORMW 「…………っ、気持ち悪いのに……っ、あ……っ、勝手に……っ……！」
+			ELSE
+				PRINTFORMW 「ふざけんな……っ、こんなの……っ、感じてない……っ、あ……っ！」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「やめて……っ！　そんなとこ舐めるなんて、変態……っ！」
+			ELSEIF A == 1
+				PRINTFORMW 「…………っ、恥ずかしいって言ってんの……近寄らないで……っ」
+			ELSE
+				PRINTFORMW 「……好きにすれば。……でも、絶対に許さないから」
+			ENDIF
+		ENDIF
+	CASE 5	;胸愛撫
+		; ※揉まれる側
+		IF IS_HATED_FEELING_PLEASURE(5)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「……っ、ん、あ……っ……！？　……っ、触るな……っ……！」
+			ELSEIF A == 1
+				PRINTFORMW 「…………感じてない……っ、感じてないから……っ！　……やめ……っ！」
+			ELSE
+				PRINTFORMW 「拒絶、突破されてるのに……っ、なんで……っ、からだ熱くなってんだよ……っ！」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「胸、触るな。……冷たくて不快」
+			ELSEIF A == 1
+				PRINTFORMW 「…………揉むなっつってんの。……聞こえないの？」
+			ELSE
+				PRINTFORMW 「……好きにすれば。……感じるわけないから」
+			ENDIF
+		ENDIF
+	CASE 8	;指挿入れ
+		; ※指を入れられる側
+		IF IS_HATED_FEELING_PLEASURE(8)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「……っ、あ、くっ……指……っ、動かすな……っ……！」
+			ELSEIF A == 1
+				PRINTFORMW 「…………っ……やめ……っ、ろ……っ！　……っ、熱い……っ……！」
+			ELSE
+				PRINTFORMW 「（最悪……っ、アイツの指なのに……っ、気持ちいいとか……っ、ありえない……っ）……っ、あ……っ……！」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「やめて……っ！　指なんか入れないで……っ！」
+			ELSEIF A == 1
+				PRINTFORMW 「…………っ、ここは、わたしのテリトリー。……土足で踏み込んでくんな」
+			ELSE
+				PRINTFORMW 「……好きにすれば。……心まで届くと思わないで」
+			ENDIF
+		ENDIF
+	CASE 4	;フェラする（プレイヤーがふたなりターゲットの男根に奉仕）
+		; ※【受け】プレイヤーがふたなりキャラの男根に奉仕する逆フェラ。キャラが奉仕する側で書くな
+		IF IS_HATED_FEELING_PLEASURE(4)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「……っ、ぁ……っ！？　口……っ、やめろ……っ！　なんで……っ、バグってんの……っ！？」
+			ELSEIF A == 1
+				PRINTFORMW 「…………っ、最悪……っ！　アンタの口なんかで……っ、脈打つな……っ、この……っ！」
+			ELSE
+				PRINTFORMW 「……っ、んぐ……っ！　キモい……大嫌いなのに……っ、からだが……勝手に……っ！」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「……口元近づけんな。……吐き気催す。即座にミュート」
+			ELSEIF A == 1
+				PRINTFORMW 「…………正気？　そんなとこ口つけるとか……汚物処理でもしてんの」
+			ELSE
+				PRINTFORMW 「……マジで嫌悪しかないから。……さっさと離れろ」
+			ENDIF
+		ENDIF
+	CASE 191	;手淫する（プレイヤーがふたなりターゲットの男根に奉仕）
+		; ※【受け】プレイヤーがふたなりキャラの男根を手淫する。キャラが奉仕する側で書くな
+		IF IS_HATED_FEELING_PLEASURE(191)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「……っ、あ……っ！　扱くな……っ！　アンタの手で……なんで、固くなってんだよ……っ！」
+			ELSEIF A == 1
+				PRINTFORMW 「…………っ、センサー誤作動……っ！　こんなの……感じてない、から……っ！」
+			ELSE
+				PRINTFORMW 「……っ、く……っ！　触んな……っ、見んな……っ！　アンタなんか……大っ嫌いなのに……っ！」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「……手ェ離せ。……触られた箇所、即時除染したいんだけど」
+			ELSEIF A == 1
+				PRINTFORMW 「…………アンタの手で扱かれても、殺意しか湧かないから」
+			ELSE
+				PRINTFORMW 「……触んなって言ってんの。……鳥肌止まんない」
+			ENDIF
+		ENDIF
+	CASEELSE	;その他のコマンド全般
+		; ※反応コマンド（500-509）への咄嗟の反応
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「……何しても、無駄。……アンタへの評価、これ以上下がりようがないから」
+		ELSEIF A == 1
+			PRINTFORMW 「…………やめろって言っても無駄なんでしょ。……勝手にすれば」
+		ELSE
+			PRINTFORMW 「……好きにすれば。……わたしの心は、ログアウト済みだから」
+		ENDIF
+ENDSELECT
+RETURN 1
+
+@KOJO_HATED_PARTNER_K2
+; ◆書き方: 嫌悪している相手のパートナーに選ばれた時の一言。拒絶と諦めを。
+PRINTFORMW 「……わたしでいいの？　……まあ、他に相手がいなかったんだろうけど」
+PRINTFORMW 「一緒に過ごす、か。……わたしの時間、タダじゃないんだけど」
+PRINTFORMW 「……いいけど。……距離は保って。……それが条件」
+RETURN 1
+
+@KOJO_HATED_START_K2
+; ◆書き方: 嫌悪状態で調教が始まる瞬間の一言。これから始まることへの恐怖と拒絶を。
+PRINTFORMW 「……来たんだ。……わたしは会いたくなかったけど」
+PRINTFORMW 「……何の用。……ないなら、帰る」
+PRINTFORMW 「……最悪のタイミングで来るね。……わざと？」
+RETURN 1
+
+@KOJO_HATED_END_K2
+; ◆書き方: 嫌悪状態で調教が終わった直後の一言。解放感より先に、疲弊と憎悪を。
+PRINTFORMW 「……終わった？　……部屋帰って、シャワー浴びる。……色々、洗い流したい」
+PRINTFORMW 「……二度とごめんだから。……じゃあね」
+PRINTFORMW 「……じゃ、帰る。……スマホ見ながら歩くから、話しかけないで」
+RETURN 1
+
+;==================================================
+;Part12：助手実行時の口上（対象の反応。レズっ気2以下＝嫌そう／3以上＝乗り気）
+;==================================================
+; 【状況】助手（女性）が調教者役となり、対象キャラにコマンドを実行する場面の、対象側の口上。
+;   対応する台詞がある場合、通常口上（_COM）より優先して呼ばれる。
+; 【分岐】ABL:9（レズっ気）で分ける。<=2 は女同士への抵抗・羞恥が強い側、>=3 は乗り気・積極的な側。
+; 【呼び方】助手への呼びかけには AITE_YOBI の %LOCALS% を使う（この関数の冒頭で取得済み）。
+; 【視点の原則】助手がプレイヤーの位置に入る。通常口上（_COM）の ▼【視点】注釈で
+;   「プレイヤー」とある部分を「助手」に読み替えると、そのままこの場面の視点になる。
+;   名前と視点が逆になるコマンドには各 CASE に ※注を付けたので、必ず確認すること。
+@KOJO_ASSI_COM_K2
+CALL AITE_YOBI, 2, ASSI
+LOCALS '= @"%RESULTS%"
+SELECTCASE SELECTCOM
+	CASE 0	;愛撫
+		; ※助手に触られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「触らないで……急には無理……」
+			PRINTFORMW 「……手、冷たい。びっくりする……」
+		ELSE
+			PRINTFORMW 「ん、やさしい手……。このくらいなら大丈夫」
+			PRINTFORMW 「肩の力、抜ける……。つづけて、いいよ」
+		ENDIF
+	CASE 1	;クンニ
+		; ※舐められる側（助手が舐める）
+		IF ABL:9 <= 2
+			PRINTFORMW 「そこ舐めるとか、正気……？　やだ……」
+			PRINTFORMW 「見ないで……恥ずかしいの、限界……」
+		ELSE
+			PRINTFORMW 「んっ、そんなとこ器用に……。やらしい……」
+			PRINTFORMW 「あ、脚が震える……。止めないで、いいよ」
+		ENDIF
+	CASE 2	;アナル愛撫
+		; ※アナルを触られる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「お尻はほんとにやめて……。誰相手でも無理なやつ……」
+			PRINTFORMW 「そこだけはガード固いんです、私……」
+		ELSE
+			PRINTFORMW 「ん、お尻くすぐったい……。力を抜くから、ゆっくり」
+			PRINTFORMW 「誰にも言わないで……。内緒だよ」
+		ENDIF
+	CASE 4	;フェラする
+		; ※【逆フェラ】キャラ受け。助手がふたなりキャラの男根をくわえる側。通常フェラの31と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「やだ、咥えるとか……そんな所、見ないで……」
+			PRINTFORMW 「っ……声、漏れる……止めて、%LOCALS%……」
+		ELSE
+			PRINTFORMW 「んっ……上手……。そんなにされると、腰、引けちゃう……」
+			PRINTFORMW 「あ……もっと……。ごめん、欲張ってる……」
+		ENDIF
+	CASE 5	;胸愛撫
+		; ※胸を揉まれる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「胸、さわるな……やっぱ恥ずかしい……」
+			PRINTFORMW 「見ないで、揉まないで……。順番に言わせて」
+		ELSE
+			PRINTFORMW 「ん、手あったかい……。許す」
+			PRINTFORMW 「もっとそっと……。うん、そこ」
+		ENDIF
+	CASE 6	;キスする
+		; ※助手とのキス（相互）
+		IF ABL:9 <= 2
+			PRINTFORMW 「キスは無理……まだ順番じゃない……」
+			PRINTFORMW 「……唇、まだ誰のものでもないのに……」
+		ELSE
+			PRINTFORMW 「うん、いいよ……。ちゅ」
+			PRINTFORMW 「柔らか……。こわくない」
+		ENDIF
+	CASE 8	;指挿入れ
+		; ※指を入れられる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「指いれるの、やだ……。中は、中……」
+			PRINTFORMW 「ストップ、ストップ……。心の準備が……」
+		ELSE
+			PRINTFORMW 「あ、細くて入りやすい……。んっ、平気」
+			PRINTFORMW 「痛くないように、ね……。つづけて」
+		ENDIF
+	CASE 9	;アナル舐め
+		; ※アナルを舐められる側
+		IF ABL:9 <= 2
+			PRINTFORMW 「お尻舐めるとか、ない……。ほんとにない……」
+			PRINTFORMW 「におい、気にする……やめて、ほんと……」
+		ELSE
+			PRINTFORMW 「ひん、そんなとこ丁寧に……。ずるい……」
+			PRINTFORMW 「んっ、落ち着く……変なの」
+		ENDIF
+	CASE 20	;正常位
+		; ※助手に挿入される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「そこまでするの……？　私、ついていけない……」
+			PRINTFORMW 「まだ早い……順番があるでしょ……」
+		ELSE
+			PRINTFORMW 「あ、入ってる……んっ」
+			PRINTFORMW 「こわくない……。そっと、して」
+		ENDIF
+	CASE 21	;後背位
+		; ※助手に挿入される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「後ろ向くの、いや……。何されるか見えないの、こわい」
+			PRINTFORMW 「振り返れないの、不安……やめて」
+		ELSE
+			PRINTFORMW 「後ろからだと声、漏れる……」
+			PRINTFORMW 「見えない分、感じる……。つづけて、いい」
+		ENDIF
+	CASE 24	;対面座位
+		; ※助手に挿入される側
+		IF ABL:9 <= 2
+			PRINTFORMW 「顔、近い……。ごまかし効かない……」
+			PRINTFORMW 「目、そらせない……恥ずかしいの、本気で」
+		ELSE
+			PRINTFORMW 「目、見てていいよ……。平気」
+			PRINTFORMW 「ん、抱きついても、いい……？」
+		ENDIF
+	CASE 30	;手淫
+		; ※【キャラ奉仕】キャラが助手のものを手で扱く側。受けの191と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「私の手で……？　操作ミスしそう……」
+			PRINTFORMW 「やったことないのに、急に言われても……」
+		ELSE
+			PRINTFORMW 「こう……？　反応見ながら調整する、%LOCALS%」
+			PRINTFORMW 「うん、上手くできてる気がする……」
+		ENDIF
+	CASE 31	;フェラチオ
+		; ※【キャラ奉仕】通常フェラ。キャラが助手のものをくわえる側。逆フェラの4と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「口でなんて、私の常識にない……」
+			PRINTFORMW 「無理、ほんと無理……。勘弁して」
+		ELSE
+			PRINTFORMW 「ん、するよ……。どう。まずくない、よね」
+			PRINTFORMW 「息、苦しくない……。つづけられる」
+		ENDIF
+	CASE 32	;パイズリ
+		; ※【キャラ奉仕】キャラが胸で挟む側。受けの192と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「胸でなんて、私の大きくないし……無理……」
+			PRINTFORMW 「挟むとか、発想がやらしい……」
+		ELSE
+			PRINTFORMW 「こう……？　小さいけどがんばる……」
+			PRINTFORMW 「ん、肌すべすべ……。悪くない」
+		ENDIF
+	CASE 33	;素股
+		; ※キャラ奉仕/相互（股で擦る）
+		IF ABL:9 <= 2
+			PRINTFORMW 「脚でするとか聞いたことない、やだ……」
+			PRINTFORMW 「……擦れて落ち着かない、やめて……」
+		ELSE
+			PRINTFORMW 「あ、脚からまる……。んっ、変な気分」
+			PRINTFORMW 「密着すると落ち着く……。もっと」
+		ENDIF
+	CASE 34	;騎乗位
+		; ※キャラが上に乗る側（挿入される側だが能動的）
+		IF ABL:9 <= 2
+			PRINTFORMW 「私が乗るとか最悪の役回り、無理……」
+			PRINTFORMW 「動くの、私……？　自信ない……」
+		ELSE
+			PRINTFORMW 「わ、私が動く……。落とさないで、ね」
+			PRINTFORMW 「んっ、ペース合わせやすい……」
+		ENDIF
+	CASE 61	;クンニ強制
+		; ※【キャラ攻め】キャラが助手の女性器を舐める側。舐められる1と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「舐めさせられるとか屈辱イベント、やだ……」
+			PRINTFORMW 「自分からじゃないのに、ひどい……」
+		ELSE
+			PRINTFORMW 「ん、分かった、する……。内緒、ね」
+			PRINTFORMW 「べ、別に……。言われる前から気になってた、とか」
+		ENDIF
+	CASE 69	;シックスナイン
+		; ※相互口淫（キャラが咥えながら、自分の女性器を舐められる）
+		IF ABL:9 <= 2
+			PRINTFORMW 「向かい合って舐め合うとか、発想が……。無理」
+			PRINTFORMW 「上と下、同時とか処理おちる……」
+		ELSE
+			PRINTFORMW 「あ、お互いだね……。んっ、負けない」
+			PRINTFORMW 「こういうの、ありなんだ……」
+		ENDIF
+	CASE 80	;イラマチオ
+		; ※【キャラ受け】口/喉を使われる側（イラマチオ）
+		IF ABL:9 <= 2
+			PRINTFORMW 「喉までとか絶対無理、誰でも無理……」
+			PRINTFORMW 「苦しいの確定演出、やだ……」
+		ELSE
+			PRINTFORMW 「んぐ、まだ楽……。つづける」
+			PRINTFORMW 「平気……。呼吸のタイミング掴んだから」
+		ENDIF
+	CASE 191	;手淫する
+		; ※【キャラ受け】助手がふたなりキャラの男根を手淫する側。奉仕の30と混同するな
+		IF ABL:9 <= 2
+			PRINTFORMW 「手で、そこ、やだ……。くすぐったいし変」
+			PRINTFORMW 「擦れるの落ち着かない、やめて……」
+		ELSE
+			PRINTFORMW 「ん、手あったかい……。つづけて」
+			PRINTFORMW 「あ、そこ弱い、んっ……」
+		ENDIF
+	CASEELSE
+		RETURN 0
+ENDSELECT
+RETURN 1
+
+;=========================================================
+; Part 13: 嫌悪分岐（追加分）
+; 好感度 CFLAG:2 <= -100 のとき、各ディスパッチから通常口上より先に呼ばれる。
+;=========================================================
+@KOJO_HATED_REFUSAL_K2
+; ▼状況: 注文系コマンドの実行を拒んだ瞬間（拒絶が成立した時）。
+; ◆書き方: コマンドを拒んだ時の一言。SELECTCOM で分ける。CASEELSE は全コマンド共通の拒絶。
+SELECTCASE SELECTCOM
+CASE 6
+PRINTFORMW 「……顔、近づけないで……っ。……やだ」
+CASE 20, 21, 22, 23, 24, 25, 26, 27, 28, 29
+PRINTFORMW 「……ありえない。……やめて。……絶対にやだ」
+CASE 30, 31, 32, 191, 192
+PRINTFORMW 「……わたしが、するわけ……ないでしょ」
+CASE 2
+PRINTFORMW 「……っ……！　……やだ、やだ……！」
+CASE 11, 13, 19
+PRINTFORMW 「……そんなの、近づけないで……やだ……」
+CASEELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……やだ。……近づかないで」
+ELSEIF A == 1
+PRINTFORMW 「……無理。……絶対に、やだ」
+ELSE
+PRINTFORMW 「……っ……触らないで……！」
+ENDIF
+ENDSELECT
+RETURN 1
+
+
+@KOJO_HATED_ORGASM_K2
+; ▼状況: 嫌悪状態のまま絶頂させられた瞬間。
+IF V
+PRINTFORMW 「……っ、あ……！　……中が……やだぁ……！」
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……っ、あ……！　……やだ、やだ……！」
+ELSEIF A == 1
+PRINTFORMW 「あ……っ……！　……先輩の、せい……」
+ELSE
+PRINTFORMW 「……んっ……！　……もう、やだ……」
+ENDIF
+ENDIF
+RETURN 1
+
+@KOJO_HATED_SHOOT_K2
+; ▼状況: 射精の瞬間（相手の射精・自分の射精の両方）。
+IF TFLAG:10
+PRINTFORMW 「……っ……！　……出ちゃう、なんて……やだ……」
+ELSEIF TFLAG:703 == 1 || TFLAG:703 == 2
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……！　中は……やだ……本当に、やだ……！」
+ELSEIF A == 1
+PRINTFORMW 「（熱い……）……最悪……」
+ELSE
+PRINTFORMW 「……っ、汚い……っ！　……さっさと拭いて、早く……っ！」
+ENDIF
+ELSEIF TFLAG:703 == 4
+PRINTFORMW 「……んぐっ……！　……口に、なんて……ひどい」
+ELSE
+PRINTFORMW 「……っ……！　……かけないで……やだ……」
+ENDIF
+RETURN 1
+
+@KOJO_HATED_MILK_K2
+; ▼状況: 噴乳した瞬間。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……っ……！　胸から……出てる……」
+ELSEIF A == 1
+PRINTFORMW 「……見ないで……！　……やだ……」
+ELSE
+PRINTFORMW 「……っ、こんなの……っ！　……見んな、あっち行け……っ！」
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_LEAVE_K2
+; ▼状況: パートナーを外された（交代させられた）時。
+PRINTFORMW 「……そう。……よかった。……もう、関わらないで」
+RETURN 1
+
+@KOJO_HATED_APPOINT_K2
+; ▼状況: パートナーに選ばれた（指名された）時。
+PRINTFORMW 「……わたしが、パートナー……？　……何で……。……期待、しないで」
+RETURN 1
+
+@KOJO_HATED_MORNING_K2
+; ▼状況: 朝、パートナーとしての挨拶の場面。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……おはよう、ございます。……用がないなら、もう行っていい？」
+ELSEIF A == 1
+PRINTFORMW 「……顔、見たくなかった……。……おはよう、ございます」
+ELSE
+PRINTFORMW 「……朝から視界に入ってくんな。……ログアウトして」
+ENDIF
+RETURN 1
+
+@KOJO_HATED_REST_K2
+; ▼状況: 休憩（お休み）を告げられた時。
+PRINTFORMW 「……休んでいい、の……？　……そうする。……一人に、して」
+RETURN 1
+
+@KOJO_HATED_TAIKI_K2
+; ▼状況: 待機中のつぶやき。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「（一人が、一番まし……）……このまま、静かでいい」
+ELSEIF A == 1
+PRINTFORMW 「……誰か、来ませんように……」
+ELSE
+PRINTFORMW 「……近づくな。……アンタの接近感知したら即ブロック」
+ENDIF
+RETURN 1
+
+@KOJO_HATED_EVENTCOM_K2
+; ▼状況: コマンド終了直後の一言。
+SELECTCASE SELECTCOM
+CASEELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……もう、いいでしょ。……これ以上は、やだ」
+ELSEIF A == 1
+PRINTFORMW 「（早く、終わって……）……もう、関わらないで」
+ELSE
+PRINTFORMW 「……これ以上の接触、完全拒否。……離れて」
+ENDIF
+ENDSELECT
+RETURN 1
+
+@KOJO_HATED_COUNTER_K2
+; ▼状況: カウンター行動の瞬間。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……っ！　来ないで……！」
+ELSEIF A == 1
+PRINTFORMW 「（手が、出ちゃった……）……近づかないで」
+ELSE
+PRINTFORMW 「……っ！　触んな。……即時除染したいんだけど」
+ENDIF
+RETURN 1
+
+@KOJO_HATED_FAINT_K2, ARG
+; ▼状況: 気絶の前後（発覚・療養・復帰を含む）。
+SELECTCASE ARG
+CASE 1
+PRINTFORMW 「……わたしが、寝てる間に……？　……最低。……本当に、最低……」
+CASE 2
+PRINTFORMW 「……中、に……？　……うそ……やだ……」
+CASE 3
+PRINTFORMW 「……覚えが、ないのに……。……何したの、先輩……」
+CASE 4
+PRINTFORMW 「……赤ちゃん……だけは、守らなきゃ……」
+CASEELSE
+PRINTFORMW 「……意識、が……」
+ENDSELECT
+RETURN 1
+
+@KOJO_HATED_NINSIN_K2
+; ▼状況: 妊娠まわりの各場面。
+IF TFLAG:13 == 20
+PRINTFORMW 「……妊娠……？　……先輩の、子……。……やだ……どうしよう……」
+ELSEIF TFLAG:13 == 94
+PRINTFORMW 「……また、なの……？　……もう、やだ……」
+ELSEIF TFLAG:13 == 98
+PRINTFORMW 「……あの子が、妊娠……。……わたしには、関係ない」
+ELSEIF TFLAG:13 == 25
+PRINTFORMW 「……流れ、ちゃった……？　……わたしの、赤ちゃん……」
+ELSEIF TFLAG:13 == 21
+PRINTFORMW 「……産まれた……。……わたしの、子……」
+ELSEIF TFLAG:13 == 23
+PRINTFORMW 「……この子は、わたしが守る。……先輩には、触らせない」
+ELSEIF TFLAG:13 == 22
+PRINTFORMW 「……飲んで、る……。……見ないで……」
+ELSE
+RETURN 0
+ENDIF
+RETURN 1
+
+@KOJO_HATED_SELF_K2
+; ▼状況: SELF系イベント（ふたなり発生等）の最中。
+RETURN 0
+;---------------------------------------------------------
+; Part 13追加: 嫌悪時の脱衣（服を脱がされた時）
+; CFLAG:1299==0 が人生初回。表示後に呼び出し側で 1 になる。
+;---------------------------------------------------------
+@KOJO_HATED_UNDRESS_K2
+; ▼状況: 嫌悪状態で服を脱がされた時。
+; ◆書き方: 服を脱がされた時の一言。初回と2回目以降で分ける。
+IF CFLAG:1299 == 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……っ……！　……やだ……やだ……！　……見ないで……！」
+ELSEIF A == 1
+PRINTFORMW 「……こわい……。……先輩、こわいよ……」
+ELSE
+PRINTFORMW 「…………っ！　……服剥ぐとか、……マジで最低……っ！」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……また……。……やだ……見ないで……」
+ELSEIF A == 1
+PRINTFORMW 「……何度目でも、慣れるわけ……ない……」
+ELSE
+PRINTFORMW 「……何回脱がされても、……殺意しか湧かないから」
+ENDIF
+ENDIF
+RETURN 1
+
+;---------------------------------------------------------
+; Part 13追加: 合意なしの脱衣（[850]で合意値に届かず脱がせた時）
+; 通常の脱衣口上より先に呼ばれる。CFLAG:1299==0 が人生初回。
+;---------------------------------------------------------
+@KOJO_NOCONSENT_UNDRESS_K2
+; ▼状況: 通常状態で、合意を得ずに服を脱がされた時。
+; ◆書き方: 合意を得ずに服を脱がされた時の一言。初回と2回目以降で分ける。
+IF CFLAG:1299 == 0
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……っ……！　……まって……先輩、まって……！」
+ELSEIF A == 1
+PRINTFORMW 「……やだ……そんな、いきなり……」
+ELSE
+PRINTFORMW 「…………っ！　……無理やり脱がすな……っ！　……消えろ……っ！」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……うぅ……。……あんまり、じっと見ないで……」
+ELSEIF A == 1
+PRINTFORMW 「……うぅ……。……手で、隠すくらい、許して……」
+ELSE
+PRINTFORMW 「……力づくで脱がすとか……、サイテー……っ」
+ENDIF
+ENDIF
+RETURN 1
+
+;---------------------------------------------------------
+; Part 13追加2: コマンド実行失敗（条件不足で実行できなかった時）
+;---------------------------------------------------------
+@KOJO_HATED_CMDFAIL_K2
+; ▼状況: コマンドが条件不足で実行できなかった時。
+; ◆書き方: 条件不足でコマンドが実行できなかった時に言う一言。冷たい拒絶で。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……っ……！　……やだ……！　……やめて……！」
+ELSEIF A == 1
+PRINTFORMW 「……できない……。……先輩の言うこと、聞けない……」
+ELSE
+PRINTFORMW 「……アンタの指図なんて聞くわけないじゃん。……消えて」
+ENDIF
+RETURN 1
+
+;=========================================================
+; 記憶消去薬使用時口上 @KOJO_MEMORY_ERASE_K2
+; ITEM:98 使用時に呼ばれる口上。
+; 呼び出し時点では消去前の素質（恋慕・親愛・相愛・恋人・淫乱・服従・隷属・反発刻印等）が保持されている。
+; 口上を出力した場合は RETURN 1、未執筆や地文のみの場合は RETURN 0 を返す。
+;=========================================================
+@KOJO_MEMORY_ERASE_K2
+; 執筆済み（雛形の RETURN 0 は解除）
+; 【執筆テンプレート】
+; 実際に口上を執筆する際は上記の RETURN 0 を削除またはコメントアウトしてください。
+;
+;--- 親愛・相愛 ---
+IF TALENT:TARGET:88 || TALENT:TARGET:89
+	PRINTFORMW 「……あなたは、誰ですか……？　……わたし、なんだか泣きそうです。……理由は、分からないんですけど……」
+	RETURN 1
+;--- 恋慕・恋人 ---
+ELSEIF TALENT:TARGET:85 || TALENT:TARGET:153
+	PRINTFORMW 「……せん、ぱい……？　……今、そう呼びそうになりました。……なんででしょう。……この気持ち、怖いです……」
+	RETURN 1
+;--- 服従・隷属 ---
+ELSEIF TALENT:TARGET:74 || TALENT:TARGET:75
+	PRINTFORMW 「……あの、ご主人様、ですよね……？　……わたし、何を言ってるんでしょう……。……でも、従わなきゃいけない気だけは、するんです……」
+	RETURN 1
+;--- 淫乱 ---
+ELSEIF TALENT:TARGET:76
+	PRINTFORMW 「……体が、変なんです……。……熱くて、疼いて……。……あなたが誰かも知らないのに……どうにか、してください……」
+	RETURN 1
+;--- 反発刻印Lv3 ---
+ELSEIF MARK:TARGET:3 >= 3
+	PRINTFORMW 「……近づかないで……！　……あんたのことは、何も思い出せない。……なのに、わたしの体が、勝手に怖がってる……」
+	RETURN 1
+;--- その他・通常 ---
+ELSE
+	PRINTFORMW 「……わたし、北川ゆき、ですよね……？　……それ以外が、全部抜け落ちてる……。……どうせ、思い出す価値もない記憶だったんでしょうけど……」
+	RETURN 1
+ENDIF

@@ -1,0 +1,116 @@
+===== @ENCOUNTER_SCENE (537) =====
+@ENCOUNTER_SCENE
+A = TFLAG:85
+DRAWLINE
+
+;部活・所属を表示
+IF CSTR:A:25 != ""
+	PRINTFORML %NAME:A%（%CSTR:A:25%）と出会った。
+ELSE
+	PRINTFORML %NAME:A%と出会った。
+ENDIF
+PRINTL
+
+;キャラクター固有遭遇セリフ
+IF CFLAG:A:2 <= -100
+	TRYCALLFORM KOJO_HATED_START_K{NO:A}
+	SIF RESULT == 0
+		TRYCALLFORM CHAR_FIRST_DIALOG_{NO:A}
+ELSE
+	TRYCALLFORM CHAR_FIRST_DIALOG_{NO:A}
+ENDIF
+
+;好感度UP
+CFLAG:A:2 += 3
+PRINTL
+PRINTFORML %CALLNAME:A%の好感度 +3（現在：{CFLAG:A:2}）
+PRINTL
+
+;衰弱療養中チェック
+IF BASE:A:0 <= 0	; 【A:[体力]<=0】
+	PRINTFORML （しかし%NAME:A%は体力が尽きて衰弱しており、保健室で療養中（お休み）のようだ……）
+	PRINTFORMW （体力が正の値に回復するまでパートナーにすることはできません）
+	RETURN 1
+ENDIF
+
+;パートナー選択
+IF TARGET == A
+	PRINTFORMW %CALLNAME:A%はもう今のパートナーだ。
+	RETURN 1
+ENDIF
+
+;衰弱療養（休み）のキャラは誘えない
+IF BASE:A:0 <= 0	; 【A:[体力]<=0】
+	PRINTFORMW %CALLNAME:A%は体力が尽き({BASE:A:0})衰弱療養（休み）のため、パートナーに誘えません。
+	RETURN 1
+ENDIF
+
+IF TARGET < 0
+	PRINTFORML %NAME:A%をパートナーにしますか？
+ELSE
+	PRINTFORML 今のパートナーは%NAME:TARGET%。%NAME:A%に変えますか？
+ENDIF
+PRINTFORML [0] はい　[1] いいえ
+
+$INPUT_LOOP_ENC
+INPUT
+IF RESULT == 0
+	TARGET = A
+	;パートナー交代時に衰弱療養・気絶関連の残留フラグを確実にクリア
+	TFLAG:898 = 0
+	TFLAG:899 = 0
+	TFLAG:301 = 0
+	TFLAG:51 = 0
+	TFLAG:999 = 0
+	PRINTFORMW %NAME:A%がパートナーになった。
+	TRYCALLFORM CHAR_FIRST_PARTNER_{NO:A}
+	RETURN 1
+ELSEIF RESULT == 1
+	PRINTFORMW そのまま別れた。
+	RETURN 1
+ELSE
+	GOTO INPUT_LOOP_ENC
+ENDIF
+
+RETURN 1
+
+
+;---------------------------------------------------------
+; 校内巡り - 教室メニュー
+;---------------------------------------------------------
+@OUTING_CLASS_MENU
+DRAWLINE
+PRINTFORML 【教室 - どのクラスへ？】
+PRINTL
+PRINTFORML [0] 1年1組(A組)
+PRINTFORML [1] 1年2組(B組)
+PRINTFORML [2] 1年3組(C組)
+PRINTFORML [3] 2年1組(A組)
+PRINTFORML [4] 2年2組(B組)
+PRINTFORML [5] 2年3組(C組)
+PRINTFORML [6] 3年1組(A組)
+PRINTFORML [7] 3年2組(B組)
+PRINTFORML [8] 3年3組(C組)
+PRINTFORML [9] 戻る
+PRINTL
+$OD_CLS_LOOP
+INPUT
+IF RESULT >= 0 && RESULT <= 8
+	TFLAG:86 = 0
+	TFLAG:84 = RESULT
+	CALL LOCATION_ENCOUNTER
+	RETURN RESULT
+ELSEIF RESULT == 9
+	RETURN 0
+ELSE
+	GOTO OD_CLS_LOOP
+ENDIF
+RETURN 0
+;---------------------------------------------------------
+; 校内お出かけ - 出会いシーン（一緒に過ごすモード）
+; TFLAG:85 = 出会いキャラインデックス
+;---------------------------------------------------------
+@OUTING_SCENE
+A = TFLAG:85
+DRAWLINE
+IF CSTR:A:25 != ""

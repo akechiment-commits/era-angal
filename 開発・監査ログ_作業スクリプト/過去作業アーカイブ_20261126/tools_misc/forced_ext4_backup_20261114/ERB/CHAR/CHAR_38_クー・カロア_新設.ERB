@@ -1,0 +1,7761 @@
+;============================================================
+; 【重要】このゲームの登場人物は全員20歳以上の成人であり、
+;         自らの判断で責任を持って行動できる大人の女性です。
+;============================================================
+;---------------------------------------------------------
+; 君咲学院 新設場面口上ファイル（独立ファイル）
+; [クー・カロア]　NO:38
+; KOUJO_TEMPLATE_新設場面編.ERB から生成。既存の CHAR ファイルとは独立しており、
+; 台詞はすべて執筆待ち（空台詞）。SELF_KOJO_ADD は EVENT_K の @SELF_KOJO から
+; 対象IDのときだけ振り分けて呼ばれる。
+;---------------------------------------------------------
+
+
+;---------------------------------------------------------
+; 【共通の作法】執筆前に必ず読むこと
+; ・視点（誰が誰に何をするか）は、コマンド名の印象で決めない。
+;   必ず TRAIN_MESSAGE の地の文と、既存口上（_COMファイル）の ▼【視点】注釈で確認する。
+;   名前と視点が逆になるコマンドが複数ある（例: COM4 フェラする＝キャラ受けの逆フェラ）。
+; ・台詞は「その瞬間に本人が実際に言う言葉」だけを書く。
+;   場面の前提（初回かどうか等）を台詞の中で説明しない。違いは反応の温度や言い方で出す。
+; ・コマンド名や場面の名前を台詞で言い直さない（「一緒に勉強だなんて」「掃除当番ですか」のような
+;   名前の反復・説明は絶対に禁止）。道具や薬の名前も台詞に出さず、その瞬間の言い方で書く。
+; ・分岐の関係性と台詞を一致させる。恋人分岐でない所に、恋人としての台詞
+;   （愛の告白、夫婦・お嫁さん扱い等）を書かない。
+; ・反応の強さは敏感/鈍感の素質では決めない（鈍感は敏感へ育つため）。キャラと場面から作る。
+; ・（…）の心の声は多用しない。頻度はキャラの性格から決める（目安: 多くても台詞の1割）。
+;   声に出せない場面（気絶寸前・口枷・壊れかけ等）以外は、発話として書く。
+; ・台詞の中にゲームの仕組みの言葉（刻印・パラメータ・素質・経験値・モード名・調教 等）を入れない。
+; ・使える記号は CP932 の範囲だけ（― は U+2015、♪ は可。ハート記号等、CP932に無い記号は不可）。
+; ・関数を書き上げたら先頭の RETURN 0 を外す。未執筆の間は RETURN 0 のままにし、
+;   通常口上へのフォールバックを維持する。
+;---------------------------------------------------------
+
+;=========================================================
+; 第1部 カジノ生贄（裏カジノ）
+; 【実装済みディスパッチ】呼び出し口は裏カジノ本体（CASINO_UNDERGROUND）に組み込み済み。
+;  ・破産宣告: CASINO_UNDERGROUND @UNDERGROUND_BANKRUPTCY_EVENT の
+;    パートナー反応地の文（淫乱/恋慕/通常の3分岐）の直後に
+;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 0
+;  ・各ステージ: @UNDERGROUND_STAGE_PENALTY の各 CASE 冒頭に
+;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, ARG
+;  ・廃棄処分: @UNDERGROUND_DISPOSAL_STAGE_EVENT の壇上連行地の文の直後に
+;      TRYCALLFORM KOJO_CASINO_SACRIFICE_K{NO:TARGET}, 6
+;  ・精算: @UNDERGROUND_SETTLEMENT の帰還描写の直後に、今回の訪問で生贄が執行されて
+;      いれば 7、無事なら 8 で呼ぶ（振り分けは本体側。ステージ執行の有無で判定）
+; ARG: 0=破産宣告・担保差し出し 1-4=ステージ1-4 5=Phase5儀式（初回）/Phase5+リピート（壊れた後）
+;      6=廃棄処分・生贄執行 7=精算・帰還（生贄にされた後） 8=精算・帰還（無事だった場合）
+; 関係性の目安（本体の判定に合わせる）:
+;  相愛/親愛 = TALENT:89/88。完璧な愛（本体の IS_PERFECT_LOVE）は 相愛/親愛 かつ
+;   好感度 CFLAG:2>=8000 かつ 親密 ABL:0>=5 かつ（欲望 ABL:1>=5 または 奉仕精神 ABL:6>=5）。
+;   Phase4/5 ではこの判定で結末が変わる（想いが消えない／人格崩壊を免れる）。
+;  淫乱系 = TALENT:76/70/79/80 または ABL:1>=4 または ABL:8>=3（CAN_LUST相当）
+; ■カジノ生贄の全体像（執筆前に読むこと）
+;  流れ: 裏カジノで借金（CFLAG:MASTER:785）が返済不能になると破産宣告イベントが発生し、
+;   パートナーが担保として差し出される。身代わりステージが1回執行されるごとに担保進行度
+;   Level（TFLAG:110）が1上がり、それがそのまま ARG の段階になる。ステージ後には救済チップ
+;   （20+15×Level 枚）が渡され、再勝負か退出かを選ぶ。借金を残して退出しようとした場合は、
+;   精算時にも強制的に破産イベントが発生する。
+;  CFLAG:786 = そのキャラが身代わりにされた累計回数。最大体力・最大気力の両方が下限（300）
+;   まで削れると「壊れきった（WAS_BROKEN）」扱いになり、担保価値なしとされる。
+;  口上の表示位置: 各ステージとも、そのステージの地の文（Phase見出しと描写）の直前。
+;   台詞が先に出て、続く地の文で何をされるかが描かれる前提で書くこと。
+;=========================================================
+@KOJO_CASINO_SACRIFICE_K38, ARG
+; ◆書き方（共通）: 段階が進むほど台詞は短く、断片的に。支配人や観客への反応と、主人公への反応を使い分ける。
+SELECTCASE ARG
+
+CASE 0
+;--- 破産宣告・担保として差し出される瞬間 ---
+; ▼ 状況: 借金が返済不能となり、支配人からパートナーを担保として預かると宣告された直後。
+;   本人の意思ではなく契約で連行される場面。ここが本人の最後の能動的な反応になる。
+;   直前に本体の汎用反応（淫乱=状況に昂る／恋慕=涙で首を振る／通常=怒りと恐怖に後ずさる）が
+;   表示された直後に呼ばれる。この後、主人公が「差し出す」を選んでも「土下座して乞う」を
+;   選んでも、結局は黒服に取り押さえられてステージへ連行される（選択で結末は変わらない）。
+; ◆書き方: 本人が能動的に喋れる最後の場面。差し出されることへの反応そのものを書く。
+; 相愛/親愛=身を差し出してでも借金を何とかしたい覚悟、それでも滲む恐怖。恋慕=裏切られた衝撃と縋るような否定。
+; 淫乱系=状況への倒錯した昂り（恐怖が混ざる）。通常=怒り・恐怖・拒絶。宛先は主人公でも支配人でもよい。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「担保ッテ、私ノコト？　君ノ借金ガ軽クナルナラ……デモ、怖イヨ。隣ニイテネ」
+ELSEIF A == 1
+PRINTFORMW 「私、頑丈ダカラ大丈夫……ト言イタイケド、今ハ少シ怖イヨ。帰ッタラ、君ト一緒ニイヨウネ」
+ELSE
+PRINTFORMW 「同ジ転校生仲間ダモン、君ヲ助ケタイヨ……。ダカラ、目ヲ逸ラサナイデ」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、私ヲ担保ニスルノ？　ドウシテ……？　私、君ヲ信ジテタヨ」
+ELSEIF A == 1
+PRINTFORMW 「冗談ヨネ？　君、コッチヲ見テ。私ヲ置イテ行カナイッテ言ッテ」
+ELSE
+PRINTFORMW 「イヤ……私、君ト仲良クナレタノニ。コレデ終ワリナノ？」
+ENDIF
+ELSEIF TALENT:76	; 【本体判定: [淫乱]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「コノ先、ドウナルノ？　怖イノニ、胸ガドキドキスル……私、変カナ？」
+ELSEIF A == 1
+PRINTFORMW 「アノ舞台、見テミタイ……エ？　私ガ上ガルノ？　ソレハ聞イテナイヨ～」
+ELSE
+PRINTFORMW 「怖イヨ、デモ好奇心ハ止マラナイ……。君、私ガドウナルカ見テテネ？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「待ッテ、担保ッテ何？　人ヲ借金ノ代ワリニスルノ？」
+ELSEIF A == 1
+PRINTFORMW 「私ハ了承シテナイヨ！　君、私ノコトヲ勝手ニ決メナイデ！」
+ELSE
+PRINTFORMW 「離シテ！　ココカラ出ルヨ、誰カ助ケテ！」
+ENDIF
+ENDIF
+
+CASE 1
+;--- 生贄ステージ 第1段階 ---
+; ▼ 状況: 【Phase 1 羞恥の衣装剥奪ランウェイ】ランウェイに引きずり出され、大勢の客の前で
+;   着ていた衣服を少しずつ剥がされていく見世物の段階（切り裂かれる／回転台の上で品定め
+;   される、といった演出違いがある）。最後は下着姿にまでされ、無数のフラッシュと歓声を
+;   浴びる。体力・気力の消耗は中程度で、まだ抵抗する気力は残っている段階。
+; ◆書き方: 見世物として壇上に上げられた直後。屈辱と緊張が中心で、まだ気力は残っている。観客の視線への反応を入れると場面が立つ。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ミンナノ視線ガ集マッテルヨ……君ガ見エル。ソノママ、ココニイテネ」
+ELSEIF A == 1
+PRINTFORMW 「私、裸ハ気ニシナイヨ。デモ、コノ人タチノ目ハ……私ヲ大事ニ見テナイネ」
+ELSE
+PRINTFORMW 「皆ノ声ガ大キスギルヨ……君、私ノ声ガ聞コエル？　私ハココニイルヨ」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、助ケテ……。私、君ニコウイウ姿ヲ見ラレルノ、イヤヨ」
+ELSEIF A == 1
+PRINTFORMW 「君ノ顔ガ見エルノニ、ドウシテ何モ言エナイノ？　私、君ヲ信ジテタヨ」
+ELSE
+PRINTFORMW 「私ヲ見ナイデ……ウウン、行カナイデ。ドウシタライイノ？」
+ENDIF
+ELSEIF TALENT:76 || ((TALENT:70 || TALENT:79 || TALENT:80 || ABL:1 >= 4 || ABL:8 >= 3) && ABL:7 >= 3)	; 【本体判定: [淫乱] / CAN_LUSTかつ露出癖Lv>=3】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ワ～オ……皆ノ目ガ集マルタビ、頬ガ熱イヨ。私、コレヲ喜ンデルノカナ？」
+ELSEIF A == 1
+PRINTFORMW 「見ラレルノ、少シドキドキスル……。コノ場所ハ、知ッテル人ガ多スギルヨ」
+ELSE
+PRINTFORMW 「笑ワナイデ……私ノ反応、皆ガ見テイルヨ。コンナノ、初メテヨ～♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「見ナイデ！　私ハ誰ノ見世物デモナイヨ！」
+ELSEIF A == 1
+PRINTFORMW 「写真ヲ撮ラナイデ！　私ヲ、物ミタイニ並ベナイデ！」
+ELSE
+PRINTFORMW 「笑ワナイデ……私ヲ見テ、ドコガ面白イノ？」
+ENDIF
+ENDIF
+
+CASE 2
+;--- 生贄ステージ 第2段階 ---
+; ▼ 状況: 【Phase 2 屈辱の緊縛拘束・愛撫見せものショー】身動きを封じられた姿を至近距離で
+;   観察され、弄ばれる見世物の段階（固定の仕方や小道具の演出違いが3種ある）。羞恥に
+;   加えて苦痛や疲労が積み重なり、苦痛依存Lv1を得ることがある。消耗が大きく、終わりに
+;   気絶する描写が出ることもある。
+; ◆書き方: 消耗が始まり、羞恥より疲労と痛みが前に出る段階。台詞は短めに、息の乱れを混ぜる。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「手首ガ痛イヨ……君、聞コエテル？　返事シテ」
+ELSEIF A == 1
+PRINTFORMW 「コンナニ近クデ見ラレルノ、苦シイヨ……君ダケハ目ヲ逸ラサナイデ」
+ELSE
+PRINTFORMW 「触ラレルタビ、体ガ動ク……私ノ気持チト違ウノニ、ドウシテ？」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、見テイルダケナノ？　私ガ困ッテルノ、ワカラナイ？」
+ELSEIF A == 1
+PRINTFORMW 「ヤメテ！　私ハイヤヨ……君、助ケテ！」
+ELSE
+PRINTFORMW 「息ガ苦シイヨ……コレ以上ハ、モウ無理ヨ」
+ENDIF
+ELSEIF TALENT:76 || TALENT:79 || ((TALENT:70 || TALENT:80 || ABL:1 >= 4 || ABL:8 >= 3) && ABL:8 >= 2)	; 【本体判定: [淫乱]/[マゾ] / CAN_LUSTかつマゾっ気Lv>=2】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「痛イノニ、体ガ跳ネチャウ……ナンデカナ？　不思議ネ」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ……変ナ感覚ヨ。イヤナノニ、少シ気持チイイ……？」
+ELSE
+PRINTFORMW 「モット触ッテ……ト言イソウニナル。コレハ、私ノ気持チ？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ハズシテ！　痛イヨ、ココカラ出シテ！」
+ELSEIF A == 1
+PRINTFORMW 「アタタ……縛ラレルノ、コンナニ痛イノ？　助ケテヨ！」
+ELSE
+PRINTFORMW 「誰カ止メテ！　私、イイッテ言ッテナイヨ。触ラナイデ！」
+ENDIF
+ENDIF
+
+CASE 3
+;--- 生贄ステージ 第3段階 ---
+; ▼ 状況: 【Phase 3 公開秘所開帳・強制自慰オークション】（※各Phase演出テキストの直前に呼ばれる）
+;   大勢の客の前で、自らを晒す行為を強要される競売形式の見世物の段階。
+;   （演出は3種: マイク突きつけ＆秘所開帳・自慰強要／透明ガラス板上での下からの覗き込み＆M字開帳／
+;   競売台の椅子に固定され入札額に応じて電動器具の出力が引き上げられる）。既成事実Lv1を得る。
+;   体力・気力の消耗が極めて激しく、体力が尽きた場合は演出の最後に気絶描写が出る。
+; ◆書き方: 演出直前に呼ばれるため、前の段階からの極度の消耗を引きずりつつ、過酷な競売見世物を強要される直前の
+;   絶望・恐怖・懇願を書く。言葉は途切れがちに。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ声ヲ聞イテタラ、手ガ止マリソウ……。ソバニイテ、私ヲ忘レナイデ」
+ELSEIF A == 1
+PRINTFORMW 「皆ノ前デ、自分ノコトヲ見セテッテ……？　君、私ノ声ヲ聞イテテ」
+ELSE
+PRINTFORMW 「私ガ誰ナノカ、君ノ声デ教エテ……」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ヤメテ、コレヲ見セナイデ！　君、私ヲ止メテ……」
+ELSEIF A == 1
+PRINTFORMW 「私ガ自分ノ手デ、コンナコト……？　ヤダ、君ニ見ラレタクナイ」
+ELSE
+PRINTFORMW 「コッチヲ見ナイデ……デモ、行カナイデ。私、混乱シテルヨ」
+ENDIF
+ELSEIF TALENT:76	; 【本体判定: [淫乱]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「値段ガ上ガルタビ、皆ノ声ガ大キクナル……私、何デ熱クナッテルノ？」
+ELSEIF A == 1
+PRINTFORMW 「ワ～オ……私ノ反応ニ値段ガ付イテルノ？　恥ズカシイノニ、少シ嬉シイヨ」
+ELSE
+PRINTFORMW 「手ガ止マラナイ……私ノ体、コンナニ動クノ？　ドキドキスルヨ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ヤメテ！　私ヲ見世物ニシナイデ！」
+ELSEIF A == 1
+PRINTFORMW 「私ノ声ヲ聞イテ！　コレハ、私ノ望ミジャナイヨ！」
+ELSE
+PRINTFORMW 「恥ズカシイ……痛イ？　何モ考エラレナイヨ、誰カ助ケテ……」
+ENDIF
+ENDIF
+
+CASE 4
+;--- 生贄ステージ 第4段階 ---
+; ▼ 状況: 【Phase 4 完全敗北・VIP乱交フィナーレ】VIP客たちに引き渡され、複数人による
+;   徹底的な辱めを受ける最終段階（場所や趣向の演出違いがある）。初めてを奪われること
+;   や妊娠することもある。最大体力・最大気力に損壊（肉体・精神）が入り、深い気絶に
+;   落ちる。完璧な愛が立つ場合は「主人公への想いだけは消えていない」結末に、立たない
+;   場合は心に決定的な亀裂が入る。借金は全額帳消しになる（既に壊れきったパートナーの
+;   場合を除く）。
+; ◆書き方: 限界間近で衰弱の瀬戸際。うわ言・断片でよい。意識を保とうとする一言が核。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、ソコニイル？　声ガ聞コエナイ……私、目ヲ開ケテイラレナイヨ」
+ELSEIF A == 1
+PRINTFORMW 「私ノコト、忘レナイデ……。君咲学院デ、皆ノ仲間ニナレタノニ……」
+ELSE
+PRINTFORMW 「私ノ故郷……オ父サン、オ母サン……帰リタイ……」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、ドウシテ……？　私、君ニ受ケ入レテホシカッタノニ……」
+ELSEIF A == 1
+PRINTFORMW 「私ヲ見ナイデ……君ノ顔、見タイ……ドッチナノ……？」
+ELSE
+PRINTFORMW 「ココカラ出シテ……私、モウ……」
+ENDIF
+ELSEIF TALENT:76	; 【本体判定: [淫乱]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ……声ガ出ルヨ……私ノ体ガ勝手ニ……」
+ELSEIF A == 1
+PRINTFORMW 「痛イノニ、体ガ熱イ……私、何ヲ感ジテイルノ……？」
+ELSE
+PRINTFORMW 「モット……ッテ、言イソウ……。コンナノ、私ジャナイ……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ヤメテ……！　私ノ声、聞コエナイノ……？」
+ELSEIF A == 1
+PRINTFORMW 「痛イヨ……息ガ……誰カ……」
+ELSE
+PRINTFORMW 「君……私、帰リタイ……」
+ENDIF
+ENDIF
+
+CASE 5
+;--- 生贄ステージ 第5段階以降（リピート深化） ---
+; ▼ 状況: 2つの場面が同じ CASE で呼ばれる。(a) 初めて Level 5 に達した時＝【Phase 5 終末の
+;   肉人形・絶対生贄の儀式】。最深部での拷問と終わりのない辱めの果てに、人格が崩壊する
+;   段階。関係性の素質（恋慕/親愛/相愛/恋人/合意）を失い、崩壊系の素質と依存系Lv3を
+;   得て、確実に妊娠する。最大体力・気力に深刻な損壊が入る。ただし完璧な愛が立つと、
+;   魂の芯だけは崩壊を免れる。(b) 既に壊れた後のリピート＝【Phase 5+ 無制限廃棄処分
+;   調教（完全肉塊化）】。壊れた彼女を扱う様々な見世物が繰り返される段階（舞台や趣向
+;   の違いが6種ある）。執行回数に応じた深度（REPEAT_TIER）で報酬と破壊が増す。
+; ◆書き方: (a) の儀式では、呼ばれる時点ではまだ壊れていない。本人の最後の抵抗・絶望・
+;   主人公への想いを書く場面。(b) のリピートでは反応は呻き・断片のみ。同じ台詞枠で
+;   両方を賄うため、(b) でも破綻しない温度に留めるか、崩壊系素質の有無や CFLAG:786
+;   （身代わり累計回数）で自前分岐して書き分けてよい。
+	IF CFLAG:786 > 5	; 既に壊れた後のリピート（台詞は残った反応だけ）
+		IF TALENT:89 || TALENT:88
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「……君……ココニ……イテ……」
+			ELSEIF A == 1
+				PRINTFORMW 「……仲間……ナノ……？」
+			ELSE
+				PRINTFORMW 「……アリガ……ト……」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「……ア……」
+			ELSEIF A == 1
+				PRINTFORMW 「……ヤ……」
+			ELSE
+				PRINTFORMW 「……カエ……」
+			ENDIF
+		ENDIF
+	ELSE
+		IF TALENT:89 || TALENT:88	; 初回Level5：まだ壊れていない最後の抵抗
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「私……皆ノ仲間ニ、ナレタノカナ……」
+			ELSEIF A == 1
+				PRINTFORMW 「君、私ノコト……忘レナイデ……」
+			ELSE
+				PRINTFORMW 「同ジ服ヲ着テ、同ジモノヲ食ベレバ……私ハ、皆ノ仲間……」
+			ENDIF
+		ELSEIF TALENT:76 || TALENT:70 || TALENT:79 || TALENT:80 || ABL:1 >= 4 || ABL:8 >= 3	; 【CAN_LUST】
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「マタ始マルノ……？　私ノ体ガ、先ニ覚エチャッタヨ……」
+			ELSEIF A == 1
+				PRINTFORMW 「気持チイイノ？　コレガ？　私、ドウシタライイノ……」
+			ELSE
+				PRINTFORMW 「アハ……止メテ……止メナイデ……私、ワカラナイ……」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「私……帰リタイ……」
+			ELSEIF A == 1
+				PRINTFORMW 「皆ノトコロニ……帰リタイ……」
+			ELSE
+				PRINTFORMW 「君、助ケテ……私、ワカラナイ……」
+			ENDIF
+		ENDIF
+	ENDIF
+CASE 6
+;--- 廃棄処分・生贄執行（壊れきったパートナー） ---
+; ▼ 状況: WAS_BROKEN 状態での追加執行。意識は朦朧としており、台詞は呻き・断片のみ。
+;   能動的な台詞は書かず、反応の断片に留めるのが本体の描写と合う。
+;   具体的には: 主人公が自ら「さらに破壊する」と選んだ時（または借金を残した精算時に、
+;   利息代わりとして強制執行される時）に発生する。支配人の合図で黒服が、抵抗する力も
+;   ない彼女を抱え上げて壇上へ連行する地の文の直後に呼ばれる。その後は Phase 5+ と
+;   同じ見世物が行われる。救済チップも借金の帳消しもない。
+; ◆書き方: 意識朦朧。本人の能動的な台詞は書かず、呻きや、呼びかけへの微かな反応の断片のみに留める。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛だった場合の残滓】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……君……」
+ELSEIF A == 1
+PRINTFORMW 「……オ母サン……」
+ELSE
+PRINTFORMW 「……ナカマ……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……ウ……」
+ELSEIF A == 1
+PRINTFORMW 「……ヒ……」
+ELSE
+PRINTFORMW 「……ン……」
+ENDIF
+ENDIF
+
+CASE 7
+;--- 精算・帰還（ARG=7: 今回の訪問で生贄にされた場合） ---
+; ▼ 状況: 今回の訪問で身代わりステージが執行された後の精算・帰還（@UNDERGROUND_SETTLEMENT
+;   の最後に ARG=7 で呼ばれる）。ボロボロになった彼女を主人公が抱き起こして帰る場面。
+;   無事に退出する場合の台詞は ARG=8 側に書く。
+; ◆書き方: 終わった直後の安堵と疲労。抱き起こされる場面。関係性が深いほど主人公への依存と甘えが出る。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「終ワッタノ……？　君、私ヲ連レテ帰ッテ……」
+ELSEIF A == 1
+PRINTFORMW 「歩ケナイヨ……君、手ヲ貸シテ。私、ガンバッタヨ……」
+ELSE
+PRINTFORMW 「私、帰ッタラ君ト一緒ニ『秘密ノ勉強会』シタイヨ……」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、ドウシテ私ヲ助ケテクレナカッタノ……？　私、信ジテタヨ」
+ELSEIF A == 1
+PRINTFORMW 「今ハ理由ヲ聞キタクナイ……君ノ声、遠クニ感ジルヨ」
+ELSE
+PRINTFORMW 「私、ヒトリデハ帰レナイ……君、手ヲ貸シテ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、帰ルヨ……手ヲ貸シテ。アァ、ソバニイテネ」
+ELSEIF A == 1
+PRINTFORMW 「君、私ヲ担保ニシタコト、忘レナイデ……」
+ELSE
+PRINTFORMW 「皆ニ受ケ入レテモラッタコト、思イ出セナイヨ……今ハヒトリニシテ」
+ENDIF
+ENDIF
+
+CASE 8
+;--- 精算・帰還（ARG=8: 今回の訪問で無事だった場合） ---
+; ▼ 状況: 身代わりが執行されず、無事に裏カジノを退出する場面。ただし彼女は同伴者として、
+;   主人公が桁違いの金額を裏レートで賭ける様子を間近で目撃している。普通のカジノでは
+;   ない場所の空気、行き交う大金、支配人や黒服たちの存在を目の当たりにした後の帰り道。
+; ◆書き方: 生贄の事後（ARG=7）とは切り替えつつ、他愛ない日常の温度にはしないこと。
+;   賭けの金額への驚きや呆れ、この場所への不安や緊張の残り香、無事に帰れることへの
+;   安堵、主人公を心配する気持ちを軸に書く。借金が残っている場合は精算時に強制執行
+;   されるため、この場面は借金の心配がない（または返済が済んだ）退出になる。
+; ※未執筆の間は下の RETURN 0 で無言にする。執筆する時は RETURN 0 を外すこと。
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「外ノ空気、気持チイイネ……アノ場所、息ガ詰マリソウダッタヨ」
+ELSEIF A == 1
+PRINTFORMW 「君、アレダケ大キナオ金ヲ賭ケテ、怖クナカッタノ？　私ハズットドキドキシテタヨ」
+ELSE
+PRINTFORMW 「無事ニ帰レテ良カッタ……次ニ行クナラ、私モ相談サセテネ」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「支配人サン、最後マデ私タチヲ見テタネ……背中ガゾワゾワスルヨ」
+ELSEIF A == 1
+PRINTFORMW 「勝ッタカラッテ、アアイウ賭ケ方シナイデ。君、無茶シスギヨ」
+ELSE
+PRINTFORMW 「怖カッタッテ言ッタラ笑ウ？　……君モ怖カッタデショ。無事デ良カッタ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「無事ニ帰レテ良カッタヨ……デモ、アノ金額ヲ普通ニ賭ケルノ、私ハビックリヨ」
+ELSEIF A == 1
+PRINTFORMW 「黒服サンノ視線ガ離レタト思ッタラ、今度ハ支配人サン……アノ場所、最後マデ緊張スルネ」
+ELSE
+PRINTFORMW 「私、アアイウ賭ケ場ハ初メテヨ。次ハ行カナイ……ト言イタイケド、君ヲヒトリデ行カセタクナイヨ」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 1
+
+;=========================================================
+; 第3部 SELF_KOJO イベント分岐【追補】
+
+
+
+;=========================================================
+@SELF_KOJO_ADD_K38
+; 各キャラの独立ファイル CHAR_05_名前_新設.ERB 内の @SELF_KOJO_ADD_K{n} に
+; 実装方式（2026-10-29変更）: 既存の SELF_KOJO_K には組み込まない。
+; 各キャラの独立ファイル CHAR_NN_名前_新設.ERB 内の @SELF_KOJO_ADD_K{n} に
+; この分岐一式を置き、EVENT_K の @SELF_KOJO が対象IDを振り分けて呼ぶ。
+; ◆書き方（共通）: 目覚め・出来事への本人の本格的な反応はこの本編側に書く。前口上を書いた場合は、その続きとして自然に繋がる内容に。
+
+;--- 朝イベント: 朝キス (TFLAG:13 == 19) ---
+; ▼ 眠っている主人公を起こす彼女の台詞（彼女は起きている側。主人公が目覚める側）。
+; ◆書き方: 目覚めた直後の本人の台詞。深い関係側は甘えと幸福、恋慕のみ側は照れと勇気が軸。前口上と内容を重複させない。
+; ▼発生条件: [恋慕]必須（EVENT_MORNING）。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ
+
+IF TFLAG:13 == 19
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、朝ヨ……起キテ。私ノチュッ、目覚マシニナッタ？」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　朝ノ挨拶ヨ。君ガ笑ッテクレタラ、私モ一日元気ネ♪」
+ELSE
+PRINTFORMW 「同ジ転校生仲間ダモン、朝イチバンニ君ノ顔見タカッタヨ～」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、オハヨウ……今ノキス、モウ一度シテモイイ？」
+ELSEIF A == 1
+PRINTFORMW 「君ノ隣デ目覚メル朝、故郷ノ朝ヨリ好キヨ～♪」
+ELSE
+PRINTFORMW 「私、君ニ会エテ嬉シイ。今日モ一緒ニイテネ～♪」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～、朝カラ君ニ触レルノ、気持チイイネ。目ガ覚メタヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ガ寝テイル顔、カワイカッタヨ。モウ少シ続ケテモイイ？」
+ELSE
+PRINTFORMW 「君、起キタノ？　私、止メル理由ガナクナッチャッタネ♪」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、オハヨウ……私、チュッテスルノ、少シ緊張シタヨ」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　アッ、起キタ？　見ラレタラ恥ズカシイネ……デモ、嬉シイヨ♪」
+ELSE
+PRINTFORMW 「君ノ顔見タラ、勇気ガ出タノ。今ノ、イヤジャナカッタ？」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝フェラ（起床直後） (TFLAG:13 == 3) ---
+; ▼ 眠っている主人公にフェラで起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 目覚めた直後の台詞。寝ぼけた抗議か、受け入れる甘えかは関係性で書き分ける。
+; ▼発生条件: [恋慕]か[淫乱]が必須。分岐は 相愛・親愛／恋人・恋慕／淫乱 の3分岐（通常は到達しない）
+IF TFLAG:13 == 3
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～……君、起キタノ？　私、何シテタカ分カッタ？」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ノ寝顔ガ静カダッタカラ、起コシ方ヲ考エテタヨ～」
+ELSE
+PRINTFORMW 「ワ～オ、目ガ合ッチャッタ！　私、コレ、上手ニデキテタ？☆」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、急ニ起キルカラビックリヨ……顔、真ッ赤ネ」
+ELSEIF A == 1
+PRINTFORMW 「私、君ヲ起コシタカッタノ。今ノ声、聞コエタ？」
+ELSE
+PRINTFORMW 「ンッ……君、起キタナラ、少シダケ優シクシテヨ～」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ反応、思ッタヨリ大キイネ。私モドキドキシタヨ」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　私、好奇心デ始メタノニ、君ノ顔見タラ熱クナッタヨ～」
+ELSE
+PRINTFORMW 「君、目ヲ閉ジナイデ……私ノ顔モ見テヨ～」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝フェラ（継続） (TFLAG:13 == 87) ---
+; ▼ 眠っている主人公にクンニで起こす彼女の台詞（彼女は起きている側）。ID3のフェラとは行為が違う。
+; ◆書き方: クンニで起こされる最中の彼女の台詞。ID3（フェラ）とは行為が逆側なので混同しない。
+; ▼発生条件: [恋慕]か[淫乱]が必須。分岐は 相愛・親愛／恋人・恋慕／淫乱 の3分岐（通常は到達しない）
+; 【記録用・到達不能】男性主人公では行為／条件が成立しないため、空欄を維持する。
+IF TFLAG:13 == 87
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝パイズリ (TFLAG:13 == 8) ---
+; ▼ 眠っている主人公にパイズリで起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 目覚めて胸に顔を埋められている状況への反応。甘えさせる側の余裕か照れか。
+; ▼発生条件: [恋慕]必須（EVENT_MORNING）。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ
+IF TFLAG:13 == 8
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、朝ヨ……私ノ胸デ目ガ覚メタノ？　ワ～オ！♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　私ノ胸、普通サイズヨ。デモ君ガ喜ブナラ、私モ嬉シイネ♪」
+ELSE
+PRINTFORMW 「アハ……君、寝ボケテイタノ？　私ノコト、分カッタ？」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　君、起キタ？　私、君ガ喜ブ顔見タクテ頑張ッタヨ」
+ELSEIF A == 1
+PRINTFORMW 「ン～……君ノ息ガ近イネ。朝カラコンナニ見ツメナイデヨ～」
+ELSE
+PRINTFORMW 「私、君ノ手ガ胸ニ触レルタビ、目ガ覚メテキタヨ」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ワ～オ、思ッタヨリ敏感ネ……君、ソコヲ離サナイデ☆」
+ELSEIF A == 1
+PRINTFORMW 「ン～？　私、君ノ反応ヲ覚エタイヨ。今ノ顔、モウ一度見セテ♪」
+ELSE
+PRINTFORMW 「アハ～ハ☆　君、朝ノ続キ……私カラ誘ッタノ、忘レナイデネ」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、マダ眠イ？　私、胸ガドキドキシテ起キチャッタヨ」
+ELSEIF A == 1
+PRINTFORMW 「朝カラ君ニ見ラレルト、ドウシテイイカ分カラナイヨ……」
+ELSE
+PRINTFORMW 「私、君ガ起キル前ニ終ワラセヨウト思ッタノニ……恥ズカシイネ～」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝セックス (TFLAG:13 == 9) ---
+; ▼ 眠っている主人公に騎乗位で起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 挿入の感触で目覚めた直後。夢の続きのような反応から現実の認識へ。
+; ▼発生条件: [恋慕]か[淫乱]＋[合意]が必須。分岐は 相愛・親愛／恋人・恋慕／淫乱 の3分岐（通常は到達しない）
+IF TFLAG:13 == 9
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君……目ガ覚メタ？　私、君ノ顔ヲ見タラ安心シタヨ～♪」
+ELSEIF A == 1
+PRINTFORMW 「朝ノ光ガ入ッテキタネ……君、私ノ手ヲ握ッテテ」
+ELSE
+PRINTFORMW 「私タチ、同ジ夢ヲ見テタノカナ？　君ノ声ガ近イヨ」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　君、朝カラ私ノコト見スギヨ……恥ズカシイケド、嬉シイネ～♪」
+ELSEIF A == 1
+PRINTFORMW 「私、君ト目ガ合ウタビ胸ガドキドキスルヨ。モウ少シコッチニ来テ」
+ELSE
+PRINTFORMW 「アハ……君、私ノコト大事ニシテネ。私モ君ヲ大事ニスルヨ～♪」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～……君ノ温カサ、目ガ覚メテモ残ッテルネ～♪」
+ELSEIF A == 1
+PRINTFORMW 「君、私ノ声聞コエタ？　今ノ気持チ、隠セナイヨ」
+ELSE
+PRINTFORMW 「私、朝カラ君ニ甘エチャッタ……今日モ一緒ニイヨウネ～♪」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝セックス（派生） (TFLAG:13 == 103) ---
+; ▼ 女性同士の貝合わせで起こす彼女の台詞（彼女は起きている側）。ID9の騎乗位とは体位が違う。
+; ◆書き方: 貝合わせ（秘所同士を擦り合わせる）の最中の台詞。女性同士の体位である点がID9（騎乗位）と違う。
+; ▼発生条件: [恋慕]か[淫乱]＋[合意]が必須。分岐は 相愛・親愛／恋人・恋慕／淫乱 の3分岐（通常は到達しない）
+; 【記録用・到達不能】男性主人公では行為／条件が成立しないため、空欄を維持する。
+IF TFLAG:13 == 103
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・嫁 (TFLAG:13 == 10) ---
+; ▼ 朝の新妻プレイで主人公を迎える彼女の台詞（彼女は起きている側）。
+; ◆書き方: 妻としての朝。日常の幸福と、少しの色気を両立させる。
+; ▼発生条件: [相愛]＋[合意]＋エプロン所持が必須（EVENT_NEWDAY_YOME）。分岐は 恋人／淫乱／相愛のみ
+IF TFLAG:13 == 10
+IF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、オハヨウ。朝ゴハン、故郷ノ味モ混ゼテ作ルヨ～♪」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノ隣ニイル朝ガ好キ。今日モ家族ミタイニ過ゴソウネ♪」
+ELSE
+PRINTFORMW 「アハ～ハ☆　朝ノ支度ヨリ、君ニチュッテスル方ガ先ネ」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、今日ノ私ノ格好、似合ッテル？　エヘヘ、感想聞キタイヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　私、君ノタメニ覚エタ日本語、朝ゴハンノ時ニ使ッテミルネ」
+ELSE
+PRINTFORMW 「君ガ『オハヨウ』ッテ言ウダケデ、私ノ朝ハ特別ヨ☆」
+ENDIF
+ELSE	; 【相愛のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　ン～、君ト朝ヲ迎エルノ、少シ照レルネ……デモ、嬉シイヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「私、君ニ『オカエリ』モ『イッテラッシャイ』モ言イタイヨ～」
+ELSE
+PRINTFORMW 「今日モ君ノソバニイテイイ？　私ノ席、ココニシテネ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・嫁（派生） (TFLAG:13 == 86) ---
+; ▼ 裸エプロンで朝食を作っていた彼女を後ろから襲う展開の台詞。ID10の通常の新妻プレイとは状況が違う。
+; ◆書き方: 裸エプロンで朝食を作っていたところを後ろから襲われる展開。ID10（通常の新妻プレイ迎え）と状況が違う。
+; ▼発生条件: [相愛]＋[合意]＋エプロン所持が必須（EVENT_NEWDAY_YOME）。分岐は 恋人／淫乱／相愛のみ
+IF TFLAG:13 == 86
+IF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、私ノ寝顔見テタノ？　アハ……朝カラ恥ズカシイネ」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノ声デ目ガ覚メタヨ。ソレガ一番ノ目覚マシネ～」
+ELSE
+PRINTFORMW 「君、布団ヲ直シテクレタノ？　アリガトウ、優シイネ♪」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「オハヨウ、君。今朝ハ私カラ先ニ起キタヨ……褒メテクレル？」
+ELSEIF A == 1
+PRINTFORMW 「君ノ隣ニイルト、目覚マシガ鳴ッテモ起キタクナイネ～」
+ELSE
+PRINTFORMW 「エヘヘ♪　君ノ髪、寝グセヨ。私ト同ジネ」
+ENDIF
+ELSE	; 【相愛のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、朝ノ光ガ眩シイヨ……私ノ手、握ッテテ」
+ELSEIF A == 1
+PRINTFORMW 「アハ～、私タチ、同ジ毛布ノ中デ眠ッテタノネ。温カイヨ☆」
+ELSE
+PRINTFORMW 「君、今日モ私ト一緒ニ朝ゴハン食ベヨウ。席、空ケテネ♪」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・女性側主導1 (TFLAG:13 == 88) ---
+; ▼ 女性主人公を彼女が主導で起こす場面の台詞（彼女は起きている側）。
+; ◆書き方: 彼女が主導で起こしに来る場面。積極的な甘えと誘い。
+; ▼発生条件: [恋慕]か[淫乱]が必須。分岐は 相愛・親愛／恋人・恋慕／淫乱 の3分岐（通常は到達しない）
+; 【記録用・到達不能】男性主人公では行為／条件が成立しないため、空欄を維持する。
+IF TFLAG:13 == 88
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・女性側主導2 (TFLAG:13 == 89) ---
+; ※ID88とは別ブロック: 跨った彼女が胸を使った展開（胸のサイズで描写分岐）
+; ▼ 女性主人公を彼女が主導で起こす場面の台詞（胸を使った展開。彼女は起きている側）。
+; ◆書き方: 跨った彼女が胸を使ってくる展開。胸のサイズで地の文が変わるため、サイズに触れる台詞は避けるか両対応で。
+; ▼発生条件: [恋慕]か[淫乱]が必須。分岐は 相愛・親愛／恋人・恋慕／淫乱 の3分岐（通常は到達しない）
+; 【記録用・到達不能】男性主人公では行為／条件が成立しないため、空欄を維持する。
+IF TFLAG:13 == 89
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・添い寝 (TFLAG:13 == 83) ---
+; ▼ 隣で寝ていた彼女が起こされる場面。ここだけ彼女が寝起き側（主人公が先に目覚めている）。
+; ◆書き方: 一緒に目覚める穏やかな場面。二度寝の誘いや、離れたくなさ。
+; ▼発生条件: [恋慕]必須（EVENT_MORNING）。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ
+IF TFLAG:13 == 83
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、先ニ起キタノ？　私、マダ夢ノ中ミタイヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ノ腕、枕ヨリ気持チイイネ。モウ少シ寝ヨウ？☆」
+ELSE
+PRINTFORMW 「朝ゴハンハ後デイイヨ。今ハ君ノ隣ニイタイノ」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ寝息ヲ聞イテタラ、安心シテ私モ眠ッチャッタネ～♪」
+ELSEIF A == 1
+PRINTFORMW 「起キル時間？　私、君ガ起キルマデココニイルヨ」
+ELSE
+PRINTFORMW 「君ト同ジ夢ヲ見タカッタナ……今日モ一緒ニイヨウネ♪」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～……君ノ体温、気持チイイヨ。目ガ覚メテモ離レタクナイ♪」
+ELSEIF A == 1
+PRINTFORMW 「君、私ノコト見テタノ？　寝ボケタ顔、見ラレチャッタネ」
+ELSE
+PRINTFORMW 「アハ～ハ☆　朝カラ君ニ包マレテルノ、ナンカ不思議ヨ……モウ一度目ヲ閉ジルネ♪」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、先ニ目ガ覚メタノ？　私、隣ニイテモイイ？」
+ELSEIF A == 1
+PRINTFORMW 「アッ……君ノ顔ガ近イヨ。私、起キタバカリナノニドキドキスル」
+ELSE
+PRINTFORMW 「エヘヘ、君ノ手ヲ握ッタママ寝テタネ……離サナイデヨ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・寝顔 (TFLAG:13 == 84) ---
+; ▼ 主人公の寝顔を間近で見ていた彼女と目が合った直後の台詞（彼女は起きている側）。
+; ◆書き方: 寝顔を見ていた/見られていた場面。静かな愛おしさと照れ。
+; ▼発生条件: [恋慕]必須（EVENT_MORNING）。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ
+IF TFLAG:13 == 84
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、イツカラ見テタノ？　私、寝顔見ラレルノ初メテヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ノ寝顔、見テイタノバレタネ。ヒミツヨ～？」
+ELSE
+PRINTFORMW 「ワ～オ、君モ目ガ覚メテタノ？　私タチ、同時ネ☆」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　君ノ寝顔、安心シタ顔ダッタヨ。私、ソバニイテ良カッタ♪」
+ELSEIF A == 1
+PRINTFORMW 「見ツメテタノハ、君ガ大事ダカラ……笑ワナイデネ～♪」
+ELSE
+PRINTFORMW 「君、起キタ？　私、君ノ寝顔ヲ見テタヨ」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「寝顔ッテ、起キテル時ト少シ違ウネ。君ノコト、モット知リタイヨ～」
+ELSEIF A == 1
+PRINTFORMW 「君、目ヲ開ケタネ……私、見ツメスギテ怒ラレルカト思ッタヨ」
+ELSE
+PRINTFORMW 「エヘヘ♪　君ノ寝顔、写真ニ撮ラナイヨ。私ノ記憶ニ残スネ～」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、私ノ目ヲ見テ……寝顔ヲ見テタノ、怒ッテナイ？」
+ELSEIF A == 1
+PRINTFORMW 「目ガ合ッチャッタ……私、君ガ起キルノ待ッテタヨ」
+ELSE
+PRINTFORMW 「アッ……見テイタノハ君ノ顔ダケヨ。ホントヨ～？」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・音 (TFLAG:13 == 85) ---
+; ▼ 物音（騒音）で主人公を起こしてしまった彼女の台詞（彼女は起きている側）。
+; ◆書き方: 物音の正体が分かった後の反応。安堵か、犯人への抗議か。
+IF TFLAG:13 == 85
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ゴメンネ、私ノ寝返リデ起コシチャッタ？　君ガ無事デ良カッタヨ～」
+ELSEIF A == 1
+PRINTFORMW 「ン～？　今ノ音、窓ガ鳴ッタノネ。君、驚イタ？♪」
+ELSE
+PRINTFORMW 「ワ～オ、私ノオ腹ノ音ダッタノ？　君、聞カナカッタコトニシテ～♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　音ノ正体、私ダッタヨ。君ガ起キテクレテ良カッタ」
+ELSEIF A == 1
+PRINTFORMW 「ゴメン、君。私、静カニスルネ……アッ、笑ッタラマタ音ガ出ルヨ～♪」
+ELSE
+PRINTFORMW 「君、何ノ音カ分カッタ？　私、気ニナッテ眠レナクナッチャッタ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・手 (TFLAG:13 == 90) ---
+; ▼ 眠っている主人公の手を弄んで起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 手を握り合う朝。穏やかな幸福感が軸。
+; ▼発生条件: [恋慕]か[淫乱]か[相愛]が必須。分岐は 相愛・親愛／恋人・恋慕／淫乱 の3分岐（通常は到達しない）
+IF TFLAG:13 == 90
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ手、私ノ手ヨリ大キイネ……包マレルト安心スルヨ～♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　目ガ覚メタ時、君ノ手ガココニアッタノ。アリガトウネ」
+ELSE
+PRINTFORMW 「アハ～ハ☆　君、私ノ手ヲ握リ返シテクレタ？　嬉シイヨ」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ指、温カイネ。私、寝テイル間モ握ッテイタヨ☆」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ノ手ヲ離シタクナクテ、起コシチャッタネ」
+ELSE
+PRINTFORMW 「君、指ヲ絡メテイイ？　朝ノ挨拶、故郷ト違ウネ♪」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ手ヲ触ッテイタラ、君ガ目ヲ覚マシタヨ。運命カナ？」
+ELSEIF A == 1
+PRINTFORMW 「私ノ手、逃ゲナイヨ。君ガ握ッテテクレルナラネ」
+ELSE
+PRINTFORMW 「エヘヘ……君ノ手ノ形、覚エチャッタ。何度デモ見ツケラレルヨ～☆」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・耳 (TFLAG:13 == 91) ---
+; ▼ 眠っている主人公の耳元に吐息・舌先で起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 耳元で囁かれた後の反応。くすぐったさと、囁きの内容への照れ。
+IF TFLAG:13 == 91
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、耳元デ息ヲ吹キカケナイデ……クスグッタイヨ」
+ELSEIF A == 1
+PRINTFORMW 「アッ、君ノ声ガ近スギルヨ。私、耳マデ熱クナッタネ」
+ELSE
+PRINTFORMW 「ン～、君ノ囁キ、聞キ返シタクナルヨ……モウ一度言ッテ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、何テ言ッタノ？　近クデ聞カセテ……今度ハ私カラネ～」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ、君ノ声ガ耳ニ残ッテル。朝カラズルイヨ～」
+ELSE
+PRINTFORMW 「アハ……クスグッタイノニ、君ノ声ガ離レルノハ寂シイネ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・ノリ (TFLAG:13 == 92) ---
+; ▼ 眠っている主人公の腰に跨って起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 跨って起こしてくる彼女への反応ではなく、彼女自身の台詞。主導の甘えと色気。
+IF TFLAG:13 == 92
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、目ガ覚メタ？　私、ココニ座ッテ君ヲ待ッテタヨ」
+ELSEIF A == 1
+PRINTFORMW 「ワ～オ、君ノ顔ガ近イネ。私ノ重サ、大丈夫カナ？☆」
+ELSE
+PRINTFORMW 「アハ～ハ☆　朝カラ私ガ君ヲ起コス番ヨ！」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、寝タフリ？　私、コノママ君ノ顔ヲ見テイタイヨ」
+ELSEIF A == 1
+PRINTFORMW 「目ガ合ッタネ……君、私ノコト降ロサナイデヨ」
+ELSE
+PRINTFORMW 「私カラ君ニ近ヅイタノ。ドキドキシテモ逃ゲナイヨ♪」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・首筋 (TFLAG:13 == 93) ---
+; ▼ 眠っている主人公の首筋・うなじに唇を這わせて起こす彼女の台詞（彼女は起きている側）。
+; ◆書き方: 首筋への愛撫に目覚めた反応。敏感さと甘さ。
+IF TFLAG:13 == 93
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、首ノトコロ、クスグッタイヨ……ソコハ弱イノカナ」
+ELSEIF A == 1
+PRINTFORMW 「アッ、君ノ息ガ当タッタ……私、目ガ覚メチャッタヨ～」
+ELSE
+PRINTFORMW 「ンッ……朝カラ君ノ顔ガ近イネ。ユックリシテヨ～」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、ソコニキススルノ？　私、チョット待ッテ……心ノ準備ガ」
+ELSEIF A == 1
+PRINTFORMW 「首筋ガ熱イヨ……君、私ノ反応ヲ見テ笑ッタ？♪」
+ELSE
+PRINTFORMW 「君ノキス、温カイネ。私、モウ目ヲ閉ジテイラレナイヨ～♪」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・すり (TFLAG:13 == 105) ---
+; ▼ 半ば目覚めた彼女が、密着したまま肌を擦りつけてくる場面の台詞。
+; ◆書き方: 擦り寄ってくる彼女の台詞。無防備な甘えの表明。
+; ▼発生条件: [淫乱]か[相愛]か（[恋慕]＋能力条件）が必須。分岐は 相愛・親愛／恋人・恋慕／淫乱 の3分岐（通常は到達しない）
+IF TFLAG:13 == 105
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、私ノコト抱イテタノ？　体ガ離レタクナイヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ノ腕ニスリ寄ッテタ？　寝ボケテタノカナ」
+ELSE
+PRINTFORMW 「私、君ノ温カサ探シテタヨ。朝マデ隣ニイテネ～☆」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、起キタ？　私、モウ少シダケ近クニイタイヨ」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ……私カラ近ヅイタノ、君ニバレチャッタネ」
+ELSE
+PRINTFORMW 「君ノ腕、私ノ居場所ミタイ。コノママデイイ？」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～……君ノ匂イ、安心スルヨ。故郷ノ毛布ト同ジネ～♪」
+ELSEIF A == 1
+PRINTFORMW 「君、私ガ動クタビニ笑ワナイデ。恥ズカシイヨ♪」
+ELSE
+PRINTFORMW 「目ガ覚メテモ、君ニ触レテイタクナル……コレ、恋カナ？」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝・足腰 (TFLAG:13 == 106) ---
+; ▼ 目覚める前から下半身を押しつけていた彼女と目が合った後の台詞（彼女は起きている側）。
+; ◆書き方: 足腰を絡めた密着のまま交わす朝の会話。離れたくなさと色気。
+; ▼発生条件: [サド]か[淫乱]か[相愛]系が必須。分岐は 相愛・親愛／淫乱／サド等
+IF TFLAG:13 == 106
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、足ガ絡マッテルヨ……私、寝テイル間ニ離レナカッタノネ～」
+ELSEIF A == 1
+PRINTFORMW 「ン～？　私ノ足、君ノ腰ニ引ッカカッテタ？」
+ELSE
+PRINTFORMW 「アハ、君モ温カイネ。朝カラ動ケナクナッチャッタヨ～☆」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、私ノ腰ニ手ヲ置イテタノ？　イヤジャナイヨ」
+ELSEIF A == 1
+PRINTFORMW 「アッ……近イネ。私ノ方カラ離レル気ハナイケド」
+ELSE
+PRINTFORMW 「君ト足ヲ絡メテイルト、起キル理由ガナクナルヨ♪」
+ENDIF
+ELSE	; 【サド等（相愛・淫乱以外）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ反応、体ニ伝ワルヨ……私、マダ寝ボケテイルノカナ」
+ELSEIF A == 1
+PRINTFORMW 「ンッ……ココ、君ガ動クタビニ熱クナルネ～」
+ELSE
+PRINTFORMW 「君、モウ少シ強ク抱イテ。私、逃ゲナイカラ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 朝イベント: 朝乱交 (TFLAG:13 == 107) ---
+; ▼ EVENT_NEWDAY_INRAN_GROUP: [淫乱]所持者3人以上で発生する集団の朝襲撃。再番号パッチで新設したフックで、
+; ▼ 地の文に名前が出る代表キャラ（最大4名）が順に TARGET になって呼ばれる。参加者は全員[淫乱]所持者
+; ◆書き方: 襲う側の本口上。他の参加者への言及は避ける（誰が代表になるか不定）。昂りと主導感を。
+; ▼分岐: 相愛・親愛／恋人・恋慕／淫乱のみ（参加者は全員[淫乱]所持が前提）
+IF TFLAG:13 == 107
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、皆ガ起キル前ニ私ノ顔ヲ見テ。今ハ君ト話シタイヨ」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　朝カラ賑ヤカネ！　私、皆ノコト気ニナッチャウヨ」
+ELSE
+PRINTFORMW 「君、私ノ手ヲ握ッテテ。皆ノ声ガ近クテドキドキスルヨ～」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、私ヲ見テ……今ハ君ニ触レテイタイノ」
+ELSEIF A == 1
+PRINTFORMW 「皆ガ起キル前ニ、君ト一緒ニ窓ノ外ヲ見ヨウヨ」
+ELSE
+PRINTFORMW 「私、君ノ声ガ聞キタイ。近クニ来テ、他ノ音ニ負ケナイデネ」
+ENDIF
+ELSE	; 【淫乱のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ワ～オ、皆モ目ガ覚メテキタネ。君、私ノコト忘レナイデヨ～☆」
+ELSEIF A == 1
+PRINTFORMW 「アハ……誰カニ見ラレル前ニ、君ノ腕ノ中ニ隠レタイヨ～」
+ELSE
+PRINTFORMW 「君、私ノ隣ニイテ。皆ト一緒デモ、君トノ距離ハ特別ヨ♪」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 成長イベント: 体力の成長 (TFLAG:13 == 28) ---
+; ▼ EVENT_GROWTH: 体力の最大値が上昇した直後の反応。
+; ◆書き方: 体力の最大値が上がった直後（よく運動した結果の成長）。体が軽くなった・丈夫になった手応えへの喜び。
+IF TFLAG:13 == 28
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ワ～オ、体ガ軽イヨ！　私、らくろすノ練習モット頑張レルネ～☆」
+ELSEIF A == 1
+PRINTFORMW 「君、私ノ走ル速サ、前ヨリ上ガッタカナ？　次ハ競争シヨウヨ～」
+ELSE
+PRINTFORMW 「頑丈ニナッタ気ガスルヨ。君ガ見テテクレルカラ、嬉シイネ☆」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　私、元気イッパイネ！　今日ハ遠回リシテ帰ロウヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　体ガ強クナッタヨ。故郷デ遊ンデタ頃ヲ思イ出スネ」
+ELSE
+PRINTFORMW 「君、私ガ走ルノ見テテ。ドコマデデモ行ケル気ガスルヨ～」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 成長イベント: 気力の成長 (TFLAG:13 == 29) ---
+; ▼ EVENT_GROWTH: 気力の最大値が上昇した直後の反応。
+; ◆書き方: 気力の最大値が上がった直後。ID28（体力）とは伸びた能力が違う。精神的な充実・粘りへの手応え。
+IF TFLAG:13 == 29
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、前ヨリ諦メナイヨ。君ガ信ジテクレタカラネ☆」
+ELSEIF A == 1
+PRINTFORMW 「疲レテモ、モウ一歩進メル気ガスルヨ。君ト一緒ナラネ」
+ELSE
+PRINTFORMW 「君ノ言葉、私ノ胸ニ残ッテル。苦シイ時ニ思イ出スヨ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ、今日ハ心ガ軽イネ。私、何デモ覚エラレソウヨ☆」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　君、私ノ話ヲ最後マデ聞イテクレタネ。アリガトウ」
+ELSE
+PRINTFORMW 「私、モウ少シ頑張ッテミルヨ。君ノ笑顔ガ見タイカラ♪」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- エンゲージリングを渡した時 (TFLAG:13 == 7) ---
+; ※通常のプレゼントへの反応は _COM の COM302 口上（全キャラ実装済）が担当。ここは別物
+; ▼ COM302 で TFLAG:17 == 6（エンゲージリング。「最強のプレゼント」）を渡し、強制大成功になった時だけ呼ばれる。
+; ▼ 直後の地の文: 左手の薬指に指輪をはめる → [一線越えない]解除・[相愛]付与・エンディングコマンド解放。SELF_MAEKOJO 側にも同じ ID7 で前口上が呼ばれる
+; ◆書き方: 注意。本格的なプロポーズ口上は @CHAR_ENGAGE_RING_{n} として全キャラ実装済み（アイテム使用ルート BOUGHT==85 専用の長文の山場口上）。
+; ◆書き方: 【2026-10-29 配線済み】COM302 経路からも CHAR_ENGAGE_RING が呼ばれるようになった（カット分岐・通常分岐の両方）。
+; ◆書き方: そのため ID7 は本命口上の前後に添える短い反応の補助枠という位置づけ。長口上は既存に任せ、ここは一言の驚き・喜びに留めること
+; ▼分岐: 相愛・親愛／淫乱／通常（この場面自体は指輪の大成功時のみ発生）
+IF TFLAG:13 == 7
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君……私ノ指ニ、コレヲ？　ドウシヨウ、言葉ガ出ナイヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君、私ニコレヲ預ケルノ？　私、大切ニスルネ～」
+ELSE
+PRINTFORMW 「ワ～オ、キラキラヨ……君、私ノ答エハ決マッテルヨ☆」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、私ヲ選ンデクレタノ？　アリガトウ……私モ君ガ大切ヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「指輪ガ光ッテルヨ。君ノ顔ヲ見ルト、モット眩シイネ～」
+ELSE
+PRINTFORMW 「私、君ノ気持チ受ケ取ッタヨ……コレ、落トサナイヨ」
+ENDIF
+ELSE	; 【通常】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「コレガ一番ノ贈リ物ナノ？　君、私ニ大事ナモノ預ケタネ☆」
+ELSEIF A == 1
+PRINTFORMW 「君、冗談ジャナイヨネ……私、ドキドキシテ立ッテイラレナイ」
+ELSE
+PRINTFORMW 「私、コノ指輪ヲ見ルタビ、君ノ顔ヲ思イ出スヨ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 助手可能になった瞬間 (TFLAG:13 == 31) ---
+; ※既存の SESSION_END（調教セッション終了時の口上・全キャラ実装済）とは全く別物
+; ▼ EVENTTURNEND で、従順・欲望等の条件を満たして「%NAME%が助手可能になりました」と表示される一回きりの場面（CFLAG:1 が 2 になる時だけ）
+; ◆書き方: 主人公の助手を務められるほど信頼・従順が深まった瞬間。本人の自覚と、任されることへの喜びや覚悟を書く
+IF TFLAG:13 == 31
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ手伝イガデキルノ？　私、覚エタコト全部使ウヨ～♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　私、君ノ役ニ立テルネ！　任セテ、最後マデ頑張ルヨ♪」
+ELSE
+PRINTFORMW 「君ガ私ヲ信ジテクレタノ、嬉シイヨ。困ッタ時ハ呼ンデネ～♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　君ノ助手ネ！　難シイ日本語ダケ、少シ教エテヨ～」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノ近クデ動ケルヨ。頼マレタコト、忘レナイヨ♪」
+ELSE
+PRINTFORMW 「一緒ニ頑張ロウネ、君。私、役目ヲ覚エテミセルヨ～♪」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- おねしょ (TFLAG:13 == 49) ---
+; ▼ EVENT_MORASI: 朝、発覚直後。恥ずかしさが中心。
+; ◆書き方: 朝の発覚直後。恥ずかしさと弁解が軸。恋慕があるほど甘えた言い訳になる。
+IF TFLAG:13 == 49
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アッ……シーツガ……君、見ナイデ！　私、今スグ片付ケルヨ～」
+ELSEIF A == 1
+PRINTFORMW 「ワ～オ、私、子供ミタイネ……笑ワナイデヨ～☆」
+ELSE
+PRINTFORMW 「ゴメンネ、君。寝テイル間ニ失敗シチャッタ……恥ズカシイヨ～」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　君、気ヅイタ？　私ノ故郷デハコレ、寝坊ヨリ大事件ネ♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ……恥ズカシイケド、君ニ見ツカッタラ仕方ナイネ」
+ELSE
+PRINTFORMW 「私、モウ大丈夫ヨ！　君、誰ニモ言ワナイデネ♪」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 炬燵で睡眠 (TFLAG:13 == 100) ---
+; ▼ KOTATSU_SLEEP_CHECK: 炬燵で眠ってしまった/起こされた場面。
+; ◆書き方: 炬燵で寝落ちした/起こされた場面。眠気と照れ。
+IF TFLAG:13 == 100
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～……君、私ヲ起コシタノ？　ココ、温カクテ動ケナイヨ☆」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　眠ッテタネ。君ノ声ガ夢ニ混ザッテタヨ～」
+ELSE
+PRINTFORMW 「私、コタツニ食ベラレタミタイ……君、引ッ張ッテヨ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、先ニ眠ッチャッタ？　私、起コスツモリダッタノニ」
+ELSEIF A == 1
+PRINTFORMW 「温カイネ……君ト並ンデイルト、目ガ閉ジチャウヨ♪」
+ELSE
+PRINTFORMW 「アッ、寝テタ？　君ガ隣ニイルト安心シテシマウネ～♪」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 素質変化・目覚め系（共通の書き方） ---
+; ▼ EVENTCHECK_M / EVENTCHECK_TALENT_CHANGE / AFTER_TALENT_CHECK が設定する
+;   素質の取得・変化通知用の ID 群。変化した素質ごとに ID が違うため、
+;   対象キャラで起こりうる ID だけを下の形式で並べる。
+;   ID対応: 18,33,34,35,39,78,80,81,82=EVENTCHECK_M / 40-47,51-58=J_MODE・TALENT_CHANGE
+;           66,67=TALENT_CHANGE / 26,27,37,38,68,69,90,91=AFTER_TALENT_CHECK
+;           36=欲望上昇(YOKUBO_UP_CHECK) / 77=反抗的から素直への変化(JUJUN_UP_CHECK)
+; ◆書き方: 素質を得た・変化した直後の自覚の台詞。36=欲望の上昇（体の疼き）、77=反抗的から素直への変化が代表。変化の内容に直結した一言にする。
+; ※主な個別ID: 33/35=[恋慕]取得系、34=[淫乱]取得系、39=[謎の魅力]、66=[Ｍ敏感]取得、67=[蕩唇]取得、78=[人気]
+IF TFLAG:13 == 36
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、胸ノ奥ガソワソワスルヨ……君ノコト考エテタカラ？」
+ELSEIF A == 1
+PRINTFORMW 「体ガ落チ着カナイネ。君、私ト少シ一緒ニイテヨ」
+ELSE
+PRINTFORMW 「ン～……何カヲ欲シイ気持チ、前ヨリ強イヨ」
+ENDIF
+RETURN 0
+ENDIF
+
+IF TFLAG:13 == 77
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ言葉、今ハスット胸ニ入ッテクルネ」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ニ言ワレタコト、素直ニ聞イテミタクナッタヨ～」
+ELSE
+PRINTFORMW 「私、前ミタイニ意地ヲ張ラナクテイイノカナ？」
+ENDIF
+RETURN 0
+ENDIF
+
+; （他の素質変化 ID も同形式で追加する）
+
+;--- 昼食後の運動（LUNCH_EXERCISE_1側） (TFLAG:13 == 1) ---
+; ▼ 状況: 食後の運動で、主人公が彼女を押し倒す展開（LUNCH_EXERCISE_1 側）になった時の本口上。
+; ◆書き方: 昼食後の運動（選択肢1側）の本口上。再番号で単独化済み。運動後の彼女の反応を書く。
+IF TFLAG:13 == 1
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、マダ帰ラナイデ……私、君ト離レタラ寂シイヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アハ……息ガ上ガッタネ。君、私ノ手ヲ握ッテテ」
+ELSE
+PRINTFORMW 「君ノ声ガ近イヨ。私、少シドキドキシテイルネ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～？　君ト目ガ合ウタビ、体ノ熱ガ上ガルヨ……不思議ネ～☆」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノ隣ニイタカッタノ。帰ル前ニ、少シ話ソウヨ」
+ELSE
+PRINTFORMW 「エヘヘ……今日ノ運動、君ト一緒ダカラ忘レナイヨ～☆」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 昼食後の運動（LUNCH_EXERCISE_0側） (TFLAG:13 == 2) ---
+; ▼ 状況: 食後の運動で、主人公が衝動を抑えて今日はやめておく場面（LUNCH_EXERCISE_0 側）。
+;  別れ際の一言が中心。彼女側から押し倒される分岐は ID216 側に書く。
+; ◆書き方: 昼食後の運動（選択肢0側）の本口上。ID1とは選択肢が違う系統。
+IF TFLAG:13 == 2
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、モウ帰ッタノ？　私、部屋ニ一人ダト急ニ静カネ」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノコト考エテタラ落チ着カナクナッチャッタヨ……」
+ELSE
+PRINTFORMW 「アハ……君ニ見ラレテナイノニ、顔ガ熱イヨ☆」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ声、マダ耳ニ残ッテル……私、変カナ？」
+ELSEIF A == 1
+PRINTFORMW 「私、君ガ帰ッタ後ニ何度モ深呼吸シタヨ～」
+ELSE
+PRINTFORMW 「次ハ君ガ帰ル前ニ挨拶スルネ。私、急ニ寂シクナッタヨ～」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 事後チェック（S系） (TFLAG:13 == 211) ---
+; ▼ AFTER_S_CHECK: セルフコマンドの事後チェック（S系）。再番号で新設
+; ◆書き方: セルフコマンド後の余韻の一言。
+; ▼発生条件: [恋慕]か欲望Lv10以上で発生。分岐は 相愛・親愛／恋人・恋慕／淫乱／高欲望（恋慕なし）
+IF TFLAG:13 == 211
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ガ帰ッタ後、体ガ落チ着カナクテ……私、君ノコト考エテタヨ」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ノ声ヲ思イ出シタラ、胸ガ熱クナッチャッタネ～」
+ELSE
+PRINTFORMW 「君ニハ見ラレテナイノニ、私ノ顔、真ッ赤カモ……」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　君ノコト、コンナニ好キナンダネ……一人ニナッテモ考エチャウヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「君ガイナイト寂シイノニ、体ハ君ヲ覚エテル……変ナ気持チネ～♪」
+ELSE
+PRINTFORMW 「私、君ニ会イタイ……今スグジャナクテモ、明日会エタラ嬉シイヨ☆」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　ン～……コンナニ気持チガ続クノ、不思議ネ。君、次モ付キ合ッテヨ～♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～……体ガ熱イママ冷メナイヨ。君、私ヲモット夢中ニシテ☆」
+ELSE
+PRINTFORMW 「私、今ノ自分ノ顔ヲ見タラ驚クカモ……デモ嫌ジャナイヨ～」
+ENDIF
+ELSE	; 【高欲望（恋慕なし）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ガ帰ッテカラモ、私ノ中ノ熱ガ消エナイヨ……ドウシタライイノ？」
+ELSEIF A == 1
+PRINTFORMW 「ン～？　私、何カヲ忘レタクテ一人ニナッタノニ……君ノコトバカリ考エルネ♪」
+ELSE
+PRINTFORMW 「ン～……君ガイナイノニ、体ガ君ヲ探シテルヨ」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 事後チェック（L系） (TFLAG:13 == 212) ---
+; ▼ AFTER_L_CHECK: セルフコマンドの事後チェック（L系）。再番号で新設
+; ◆書き方: セルフコマンド後の余韻の一言。
+IF TFLAG:13 == 212
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「君ガ帰ッタ後モ、アノ子ノ笑イ声ガ耳ニ残ッテルヨ……不思議ネ～☆」
+ELSEIF A == 1
+PRINTFORMW 「私、サッキノコトヲ誰カニ話シタイ……デモ君ニハマダ言エナイヨ～」
+ELSE
+PRINTFORMW 「アハ～ハ☆　体ガ熱イママネ。君ガイタラ、ドンナ顔ヲスルカナ？」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「君ガ帰ッテカラ、アノ子ト少シ話シタヨ。私、マダドキドキシテル」
+ELSEIF A == 1
+PRINTFORMW 「アノ子ノ手、優シカッタネ……君ニ教エタラ驚クカナ？」
+ELSE
+PRINTFORMW 「私、今日ノコトヲチャント覚エテオクヨ。君ガイナイ時ノ秘密ネ♪」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 昼食後の運動（主人公が挿入する側） (TFLAG:13 == 215) ---
+; ▼ LUNCH_EXERCISE_1: TFLAG:15 & 1 の分岐。再番号で新設
+; ◆書き方: TFLAG:15 & 1（主人公が挿入する側）の本口上。
+IF TFLAG:13 == 215
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「君、今ノ近サ、急ニ胸ガドキドキシタヨ……離レナイデ」
+ELSEIF A == 1
+PRINTFORMW 「アッ……君、ユックリネ。私、気持チガ追イツカナイヨ」
+ELSE
+PRINTFORMW 「君ノ顔ガ近イ……私、君ノコト見テイタイヨ」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「ンッ……君、私ノ声聞イテ。今ハ優シクシテネ」
+ELSEIF A == 1
+PRINTFORMW 「私、君ニ任セテミタイ……デモ、急ガナイデヨ」
+ELSE
+PRINTFORMW 「アハ……君ノ腕ノ中、温カイネ。モウ少シココニイヨウヨ～☆」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 昼食後の運動（押し倒し） (TFLAG:13 == 216) ---
+; ▼ LUNCH_EXERCISE_0: 素質に応じた確率で彼女が主人公を押し倒す分岐。再番号で新設
+; ◆書き方: 彼女が主導で押し倒してくる場面。積極的な彼女の台詞を。
+IF TFLAG:13 == 216
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「君、帰ルノ？　マダ一緒ニイタイヨ……ダカラ、ココニイテ♪」
+ELSEIF A == 1
+PRINTFORMW 「私、君ヲ引キ止メチャッタ。驚イタ？　今ハ帰シタクナイノ」
+ELSE
+PRINTFORMW 「アハ……君ノ反応、面白イネ。私カラ近ヅクノ、嫌ジャナイヨネ？☆」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「君、私ノコト見テ。今度ハ私ガ君ニ近ヅキタカッタヨ～」
+ELSEIF A == 1
+PRINTFORMW 「ン～、君ノコト帰シタクナイ……私、今ハワガママ言ウネ」
+ELSE
+PRINTFORMW 「私ノ手、離サナイデ。君ト一緒ニイラレル時間、終ワラセタクナイ♪」
+ENDIF
+ENDIF
+ENDIF
+;--- 行事後のイチャイチャ (TFLAG:13 == 4) ---
+; ◆書き方: 学校行事後（SCHOOL_EVENT_AFTER_ICHA）と試験合格後（EXAM_PASS_AFTER_ICHA）のイチャイチャ専用（再番号で単独化済み）。行事の高揚感の余韻と甘えを書く。
+; ▼発生条件: [合意]か[親愛][相愛][恋慕]系が必須（両セッター共通）。分岐は 相愛・親愛／恋人・恋慕／合意のみ
+IF TFLAG:13 == 4
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　皆ト頑張ッタ後ッテ、君ト並ンデ歩クダケデモ嬉シイネ」
+ELSEIF A == 1
+PRINTFORMW 「君、今日ノコト覚エテル？　私、君ノ隣デ笑エタノガ一番ヨカッタヨ♪」
+ELSE
+PRINTFORMW 「私、マダ胸ガドキドキシテル……君、少シダケ手ヲ貸シテネ～」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ト一緒ニ過ゴセテ幸セヨ。帰ル前ニ、モウ一度ダケ近クニ来テ」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ♪　今日ノ私、君ニ褒メテホシイコトガタクサンアルヨ」
+ELSE
+PRINTFORMW 「私、君ト目ガ合ウタビニ嬉シクナルネ。今モソウヨ♪」
+ENDIF
+ELSE	; 【合意のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ワ～オ、行事ガ終ワッテモ楽シイ気分ガ続イテルヨ☆」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　君、私ノ隣ニイテクレテアリガトウ。私、皆ノ中ニイラレタヨ」
+ELSE
+PRINTFORMW 「今日ノ思イ出、私ノ日本語デ日記ニ書クネ。君ノコトモ少シダケ♪」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 調教後セックス（挿入あり） (TFLAG:13 == 213) ---
+; ▼ 発生条件: [恋慕]必須（AFTER_V_CHECK のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ▼ AFTER_V_CHECK: 調教後の事後セックス（挿入あり）。再番号で新設
+; ◆書き方: 調教の締めくくりの事後セックス本編の台詞。
+IF TFLAG:13 == 213
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、マダココニイテ……私、君ノ温カサヲ感ジテイタイヨ☆」
+ELSEIF A == 1
+PRINTFORMW 「アハ……息ガ合ワナクナッチャッタ。君、ユックリ抱イテネ～」
+ELSE
+PRINTFORMW 「私、君ノ胸ノ音ヲ聞イテルト安心スルヨ……モウ少シダケ☆」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～？　君ニ大事ニサレルト、体ノ奥マデ君ヲ覚エテシマウネ☆」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノ顔ガ見タイ……恥ズカシクテモ、ソバニイテホシイヨ～」
+ELSE
+PRINTFORMW 「アハ～ハ☆　君、私ノ手ヲ握ッテ。今ハ君ノ温カサガ欲シイノ♪」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ンッ……マダ熱イヨ。君、私ヲ置イテイカナイデネ～♪」
+ELSEIF A == 1
+PRINTFORMW 「私、サッキノ声ヲ君ニ聞カレタノ？　モウ、顔ヲ見ラレナイヨ～」
+ELSE
+PRINTFORMW 「君ノ腕ノ中、落チ着クネ……私、モットコウシテイタイヨ」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ……君ニ触レラレタトコロ、マダジンジンシテルヨ」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノコト考エルトスグ熱クナル……困ッタネ～」
+ELSE
+PRINTFORMW 「君、少シダケ待ッテ。息ヲ整エタラ、マタ近クニ来テネ」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 調教後セックス（挿入なし） (TFLAG:13 == 214) ---
+; ▼ 発生条件: [恋慕]必須（AFTER_V_CHECK のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ▼ AFTER_V_CHECK: 調教後の事後セックス（挿入なし・独自仕様）。再番号で新設
+; ◆書き方: 挿入を伴わない事後の触れ合いの台詞。
+IF TFLAG:13 == 214
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ手、マダ離サナイデ……私、余韻ガ消エチャウヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ト一緒ダト、時間ガ早ク過ギルネ～☆」
+ELSE
+PRINTFORMW 「私、君ノ声ヲモウ少シ聞イテイタイヨ……今ハ帰ラナイデ」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ニ見ツメラレルト、サッキノコトヲ思イ出シテ顔ガ熱イヨ～☆」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ……私、君ニ甘エスギカナ？　モウ少シダケネ」
+ELSE
+PRINTFORMW 「君、私ノ髪ヲ撫デテ。ユックリ息ヲ戻シタイヨ」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　ン～……君ノ近クニイタイ。体ノ中マデ温カイママネ」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　君、私ノ声ヲ聞イテタ？　恥ズカシイケド、嬉シイヨ♪」
+ELSE
+PRINTFORMW 「私、君ノ手ヲ頬ニ当テタイ……優シクシテネ～」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ト離レルノ、惜シイヨ……モウ少シダケココニイヨウ」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノ顔ヲ見テイタイ。目ヲソラサナイデネ」
+ELSE
+PRINTFORMW 「アハ……君ノ温度ガ残ッテル。今日ハ忘レナイヨ～☆」
+ENDIF
+ENDIF
+ENDIF
+;--- 夜這い (TFLAG:13 == 5) ---
+; ▼ 発生条件: [恋慕]＋[合意]必須（SELF_CHECK→SELF_CHECK2 のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ◆書き方: 夜這いをかける/受ける密やかな一言。静かな色気が軸。
+IF TFLAG:13 == 5
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、寝タフリ？　私、部屋ニ来ルマデ少シ緊張シタヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ノ寝顔ヲ見タラ、帰レナクナッチャッタネ」
+ELSE
+PRINTFORMW 「君、起キテルナラ私ヲ見テ……今夜ハ私カラ来タヨ～」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、君ニ会イタクナッテ来チャッタ……驚イタ？☆」
+ELSEIF A == 1
+PRINTFORMW 「君ガ眠ッテルト思ッタノニ、目ガ合ウトドキドキスルヨ」
+ELSE
+PRINTFORMW 「私、帰レナイカモ……君ノソバニイタイヨ」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～……君ニ近ヅクノ、怖イクライドキドキスルネ」
+ELSEIF A == 1
+PRINTFORMW 「君、私ヲ見テテ。自分カラ来タノニ、今サラ恥ズカシイヨ」
+ELSE
+PRINTFORMW 「アハ……君ノ顔ガ近イ。私、モウ引キ返セナイネ」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、来テクレテアリガトウ……私、ズット君ノコト考エテタヨ☆」
+ELSEIF A == 1
+PRINTFORMW 「目ガ覚メタ？　私、君ニ会イタクテ来タノ……嫌ジャナイ？」
+ELSE
+PRINTFORMW 「君ノソバニイタカッタノ。今夜ダケ、私ノワガママ聞イテネ」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 夜這い（派生） (TFLAG:13 == 104) ---
+; ▼ 発生条件: [恋慕]＋[合意]必須（SELF_CHECK→SELF_CHECK2 のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ◆書き方: 挿入を伴わない夜這い（ID5は挿入ありの通常夜這い）。触れ合い中心の密やかな一言。
+IF TFLAG:13 == 104
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、急ニ起キタカラビックリシタヨ……デモ、私ヲ見テテネ」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ノ顔ガ近イト、私ノ心臓マデ聞コエソウヨ」
+ELSE
+PRINTFORMW 「私、自分カラ来タノニ、君ニ見ラレルト声ガ小サクナルネ」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ニ会イタクテ来タヨ。今ハソノコトダケ考エタイ」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ……君、寝ボケテル？　私ノコト、分カル？」
+ELSE
+PRINTFORMW 「君ノ手ガ温カイネ。私、ココニ来テヨカッタヨ～♪」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、君ノ反応ヲ見タカッタノ……コンナニドキドキスルトハ思ワナカッタ」
+ELSEIF A == 1
+PRINTFORMW 「君、私ヲ抱イテ。急ガナイデ、私ノ顔ヲ見テイテヨ」
+ELSE
+PRINTFORMW 「アハ……君ノ声ヲ聞クト、勇気ガ戻ッテクルネ～」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、私ノ気持チヲ笑ワナイデネ……今ハ近クニイタイヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　私、来テシマッタ……君ガ優シイ顔ヲスルカラ、帰レナクナルヨ」
+ELSE
+PRINTFORMW 「君ト夜ヲ過ゴセルノ、嬉シイネ。朝マデソバニイテ☆」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- C感覚の敏感化 (TFLAG:13 == 217) ---
+; ▼ EVENTCHECK_M: C感覚が鈍感→敏感に変化した時。再番号で新設（旧80）
+; ◆書き方: 体の感覚が鋭くなった自覚への驚き・戸惑い。
+IF TFLAG:13 == 217
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「君ノ指ガ触レルト、前ヨリハッキリ体ニ響クヨ……不思議ネ♪」
+ELSEIF A == 1
+PRINTFORMW 「私、君ニ触レラレタ所ヲ意識シチャウ……見ナイデヨ」
+ELSE
+PRINTFORMW 「君ノ手ガ近ヅクダケデ、体ガ先ニ反応スルヨウニナッタネ」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「アッ、ソコニ触レナイデ……今マデヨリクスグッタイヨ」
+ELSEIF A == 1
+PRINTFORMW 「ン～、ナンダカ小サナ刺激マデ気ニナッチャウネ～」
+ELSE
+PRINTFORMW 「君、ソコハユックリネ。私、マダ慣レテナイヨ～」
+ENDIF
+ENDIF
+ENDIF
+
+;--- V感覚の敏感化 (TFLAG:13 == 218) ---
+; ▼ EVENTCHECK_M: V感覚が鈍感→敏感に変化した時。再番号で新設（旧81）
+; ◆書き方: 体の感覚が鋭くなった自覚への驚き・戸惑い。
+IF TFLAG:13 == 218
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「君ノ動キ、奥マデ響クヨウニナッタヨ……私、ビックリネ」
+ELSEIF A == 1
+PRINTFORMW 「君、少シ待ッテ。オ腹ノ奥ガジントスルヨ」
+ELSE
+PRINTFORMW 「ンッ……今マデト違ウ感ジ。私、君ノ顔ヲ見テイタイヨ」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「奥ガキュットナル……君、急ニ動カナイデネ～」
+ELSEIF A == 1
+PRINTFORMW 「アハ……ソコニ触レラレルト、息ガ止マリソウヨ～」
+ELSE
+PRINTFORMW 「ン～？　君、ユックリ続ケテ。私ノ体ガ君ヲ覚エソウネ♪」
+ENDIF
+ENDIF
+ENDIF
+
+;--- A感覚の敏感化 (TFLAG:13 == 82) ---
+; ▼ EVENTCHECK_M: A感覚が鈍感から敏感に変化した時。
+; ◆書き方: 体の感覚が鋭くなった自覚への驚き・戸惑い。
+IF TFLAG:13 == 82
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「君、ソコハクスグッタイヨ……前ヨリ気ニナルネ～」
+ELSEIF A == 1
+PRINTFORMW 「オ尻ノ奥マデ熱ガ伝ワル……私、コンナ感ジ初メテヨ～」
+ELSE
+PRINTFORMW 「アッ……ソコヲ押サナイデ、力ガ入ッチャウヨ～」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「私、後ロノ方マデ君ヲ意識スルヨウニナッタネ～」
+ELSEIF A == 1
+PRINTFORMW 「ンッ……オ尻ノ奥ガジントスルヨ。君、見ナイデ」
+ELSE
+PRINTFORMW 「君、ユックリネ。ソコハマダ少シ怖イヨ」
+ENDIF
+ENDIF
+ENDIF
+
+;--- B感覚の敏感化 (TFLAG:13 == 220) ---
+; ▼ EVENTCHECK_M: B感覚が鈍感→敏感に変化した時。再番号で新設（旧84）
+; ◆書き方: 胸の感覚が鋭くなった自覚への驚き・戸惑い。
+IF TFLAG:13 == 220
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「君ノ指ガ胸ニ触レルト、前ヨリゾクットスルヨ」
+ELSEIF A == 1
+PRINTFORMW 「アッ……乳首ニ息ガカカッタダケデ、体ガ跳ネタネ」
+ELSE
+PRINTFORMW 「ン～、ソコヲ触ラレルト声ガ出ソウ……君、ユックリ」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「私、胸ニ触レラレルノ、コンナニ気ニナルンダネ」
+ELSEIF A == 1
+PRINTFORMW 「君、少シ優シクシテ……ソコガ熱クテ落チ着カナイヨ～」
+ELSE
+PRINTFORMW 「アハ……君ノ手、離レタ後マデ感ジガ残ルネ～」
+ENDIF
+ENDIF
+ENDIF
+
+;--- [自慰しやすい]取得 (TFLAG:13 == 224) ---
+; ▼ EVENTCHECK_M: 素質[自慰しやすい]を得た時。再番号で新設（旧85）
+; 【記録用・到達不能】TALENT:60 はクーの初期素質にも取得経路にもなく、この条件は成立しない。空欄を維持する。
+; ◆書き方: 自慰の衝動が強くなった自覚。羞恥と率直さの間で。
+IF TFLAG:13 == 224
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「」
+ELSEIF A == 1
+PRINTFORMW 「」
+ELSE
+PRINTFORMW 「」
+ENDIF
+ENDIF
+ENDIF
+
+;--- [両刀]取得 (TFLAG:13 == 225) ---
+; ▼ EVENTCHECK_M: 素質[両刀]を得た時。再番号で新設（旧86）
+; ◆書き方: 女性への欲望に目覚めた自覚。
+IF TFLAG:13 == 225
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「ワ～オ！　私、女ノ子ニモドキドキスルコトガアルンダネ……不思議ヨ☆」
+ELSEIF A == 1
+PRINTFORMW 「アノ子ノ笑顔、前ヨリマブシク見エタヨ。私、ドウシタノカナ♪」
+ELSE
+PRINTFORMW 「君、女ノ子ヲキレイダト思ウノハ変ジャナイヨネ？」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「私、アノ子ノコトヲ考エルト胸ガフワットスルヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ニモ話シテイイ？　女ノ子ニ惹カレル気持チ、少シ分カッタヨ」
+ELSE
+PRINTFORMW 「私ノ気持チ、ヒトツジャナイミタイ。君ハドウ思ウ？」
+ENDIF
+ENDIF
+ENDIF
+
+;--- [サド]取得 (TFLAG:13 == 222) ---
+; ▼ AFTER_TALENT_CHECK: [サド]に目覚めた時。再番号で新設（旧90）
+; ◆書き方: 主人公を嬲る快感に目覚めた自覚。嗜虐心の芽生えを。
+IF TFLAG:13 == 222
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「君ガ困ッタ顔ヲスルト、少シダケカラカイタクナルヨ……私、変カナ」
+ELSEIF A == 1
+PRINTFORMW 「私、人ヲ困ラセルノハ好キジャナイノニ、君ノ反応ハ見タクナルネ☆」
+ELSE
+PRINTFORMW 「アハ……君ヲ驚カセタラ、私マデ胸ガ高鳴ッタヨ～」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「君、ソンナ顔スルンダネ。モウ少シダケ見テイタイヨ」
+ELSEIF A == 1
+PRINTFORMW 「私、優シクスルダケジャナクテ、君ヲ焦ラスノモ気ニナルネ～」
+ELSE
+PRINTFORMW 「君ガ私ヲ見上ゲルト、今度ハ私ガ守ッテアゲタクナルヨ」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 主人公の[マゾ]取得（彼女の反応） (TFLAG:13 == 223) ---
+; ▼ AFTER_TALENT_CHECK: 主人公が[マゾ]に目覚めた時、彼女が喋る。再番号で新設（旧91）
+; ◆書き方: コード内コメント指定「全力で罵倒してやってくれ」。主人公への罵倒・嗜虐的な一言を。
+IF TFLAG:13 == 223
+A = RAND:3
+IF TALENT:153 || TALENT:85
+IF A == 0
+PRINTFORMW 「君、ソンナニ叱ラレタイノ？　変ナ人ネ……私ガ言ウコト聞クト思ッタ？」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　君、私ニ困ラサレルノガ好キナノ？　チョット意外ヨ」
+ELSE
+PRINTFORMW 「君、ソンナ顔シテモ優シクシナイヨ。……少シダケネ」
+ENDIF
+ELSE
+IF A == 0
+PRINTFORMW 「ワ～オ、君ハ本当ニ不思議ナ人ヨ。私ニカラカワレタイノ？☆」
+ELSEIF A == 1
+PRINTFORMW 「君、私ニ怒ラレタイナラ、チャント目ヲ見テ聞キナサイヨ」
+ELSE
+PRINTFORMW 「ン～？　君ガ嬉シソウニスルカラ、私マデ調子ニ乗ッチャウネ～♪」
+ENDIF
+ENDIF
+ENDIF
+;--- キス夜這い (TFLAG:13 == 76) ---
+; ▼ 発生条件: [恋慕]＋[合意]必須（SELF_CHECK→SELF_CHECK2 のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ◆書き方: キスで始まる夜這い。甘く短く。
+IF TFLAG:13 == 76
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、寝テルノ？　私、キスシテモ起キナインダネ……」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ノ寝顔、近クデ見タラ帰レナクナッチャッタヨ～」
+ELSE
+PRINTFORMW 「私、君ニ会イタクテ来タノ。今ダケ、ソットシテイテネ」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ唇、温カイヨ……起キタラ怒ルカナ？」
+ELSEIF A == 1
+PRINTFORMW 「私、自分カラ来タノニ、君ガ起キナイト少シ寂シイネ」
+ELSE
+PRINTFORMW 「君、夢ノ中デモ私ノコト思イ出シテクレル？」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～……何度キスシテモ、君ハ起キナイネ。私ダケドキドキシテルヨ～」
+ELSEIF A == 1
+PRINTFORMW 「君ノ寝息ガ聞コエル……私、モウ少シダケ近クニイルネ～」
+ELSE
+PRINTFORMW 「アハ……君ニ触レタラ、私ノ方ガ眠レナクナッチャッタヨ～」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ガ起キル前ニ帰ルヨ……デモ、モウ一度ダケ顔ヲ見セテネ～」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノ寝顔ニ弱イミタイ。帰ルノ、アト少シ待ッテ」
+ELSE
+PRINTFORMW 「君、朝ニナッタラ今夜ノコト、私ニ聞イテクレル？」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 添い寝 (TFLAG:13 == 80) ---
+; ▼ 発生条件: [恋慕]＋[合意]必須（SELF_CHECK→SELF_CHECK2 のゲート）。無関係では絶対に発生しない。分岐は 相愛・親愛／恋人／淫乱／恋慕のみ の4分岐
+; ◆書き方: 一緒に眠る前の静かな一言。安心感が軸。
+IF TFLAG:13 == 80
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、寝返リデ私ヲ抱キシメタヨ……起キテルノ？」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ノ腕ガ回ッテキタ。私、動ケナクナッチャッタネ」
+ELSE
+PRINTFORMW 「私、君ノ隣デ眠レルダケデ十分幸セヨ」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、寝ボケテル？　私ヲ引キ寄セタノ、覚エテナイヨネ～♪」
+ELSEIF A == 1
+PRINTFORMW 「君ノ胸ノ音、近クデ聞クト安心スルネ。オヤスミ☆」
+ELSE
+PRINTFORMW 「私モ眠ッテイイ？　君ノ隣、空ケテオイテネ～」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ腕、強イネ……私、ココカラ抜ケ出セナイヨ～」
+ELSEIF A == 1
+PRINTFORMW 「ン～……君ガ抱キ寄セルカラ、マタ眠クナッチャッタ」
+ELSE
+PRINTFORMW 「朝マデコノママデモイイ？　君ノソバハ温カイヨ～♪」
+ENDIF
+ELSE	; 【恋慕のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ寝顔、近イ……私、息ヲスルノモ緊張スルヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アッ、君ガ動イタ……私、起キテナイフリシテイイ？」
+ELSE
+PRINTFORMW 「君、私ガ隣ニイルノ気ヅイテル？　気ヅイテタラ嬉シイネ～☆」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+;--- 奉仕事後 (TFLAG:13 == 97) ---
+; ◆書き方: 奉仕を終えた後の反応。尽くした満足感と、相手の反応を伺う含み。
+; ▼発生条件: [合意]か[恋人]＋ウフフ中＋奉仕精神Lv5以上。分岐は 相愛・親愛／恋人／淫乱／合意のみ
+IF TFLAG:13 == 97
+IF TALENT:89 || TALENT:88	; 【相愛/親愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、アノ後モ私ニ甘エテイイヨ。私、君ノ役ニ立チタイノ」
+ELSEIF A == 1
+PRINTFORMW 「アハ……マダ足リナイ？　君ガ望ムナラ、私モウ少シ頑張ルヨ～☆」
+ELSE
+PRINTFORMW 「アハ～ハ☆　私、君ニ喜ンデモラエルト嬉シイネ。今モ近クニイテ♪」
+ENDIF
+ELSEIF TALENT:153	; 【恋人】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノタメナラ、モウ一度クライ平気ヨ……デモ、顔ヲ見セテネ☆」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ♪　君ガ満足スルマデ、私ガソバニイルヨ～」
+ELSE
+PRINTFORMW 「私、君ノコト大切ニシタイノ。無理ハシナイデネ」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、マダ私ノ声ガ聞キタイノ？　アハ、欲張リネ～」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノ反応ガ好キヨ……次ハドンナ顔ヲスルカナ♪」
+ELSE
+PRINTFORMW 「ン～、君ガ求メルナラ、私モモット近ヅキタクナルネ～」
+ENDIF
+ELSE	; 【合意のみ】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、サッキノデ終ワリダト思ッタ？　私、マダ君ニシテアゲタイヨ～」
+ELSEIF A == 1
+PRINTFORMW 「私カラモ君ニ触レタイノ。今度ハ目ヲ見テイテネ」
+ELSE
+PRINTFORMW 「アハ……君ガ喜ブナラ、モウ少シダケ私ニ任セテヨ～」
+ENDIF
+ENDIF
+RETURN 0
+ENDIF
+
+RETURN 0
+
+;=========================================================
+; 第4部 気絶・衰弱療養（新規ディスパッチ）
+; 設計前提: 気絶中は口上を出さないのが本体仕様（EVENT_K の遮断）。
+; 本テンプレは「意識のある前後」だけを対象にする。
+; 【組み込み案】
+;  ・気絶の瞬間: SYSTEM @EVENTCOMEND の初回気絶通知（TFLAG:898 分岐）の直前に
+;      TRYCALLFORM KOJO_FAINT_K{NO:TARGET}, 0
+;  ・目覚め発覚: AFTERTRA の好感度一括低下処理の3分岐地の文に対応させ
+;      TRYCALLFORM KOJO_FAINT_K{NO:TARGET}, 1 / 2 / 3
+;  ・気絶妊娠発覚: EVENT_N @PREGNANCY_FEEL_UNCONSCIOUS の冒頭に , 4
+;  ・療養入り: SYSTEM の衰弱療養通知の直後に , 5
+;  ・療養復帰: SYSTEM の復帰通知（体力が回復し復帰）の直後に , 6
+;  ・心身損壊: SYSTEM の最大体力/気力減少通知の直後に , 7
+;=========================================================
+@KOJO_FAINT_K38, ARG
+SIF CFLAG:2 <= -100
+	RETURN 0
+; ◆書き方（共通）: 意識のある前後だけが対象（気絶中の台詞は仕様上出ない）。目覚め側は「気づく過程」を丁寧に。
+SELECTCASE ARG
+
+CASE 0
+;--- 気絶の瞬間（限界を迎える直前） ---
+; ▼ 状況: 体力が尽き、意識を失う直前の一言。短く、途切れるように。
+; ◆書き方: 倒れる直前の一言。主人公の名を呼ぶ、謝る、何か言いかけて途切れる形が合う。短く。
+IF TALENT:85	; 【恋慕（主人公を呼ぶ）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君……少シ、休ムネ……ゴメン……」
+ELSEIF A == 1
+PRINTFORMW 「ン～……立ッテイルノ、難シイヨ……」
+ELSE
+PRINTFORMW 「私、チョット目ガ回ル……君……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君……私ノ知ラナイ間ニ……？　ウソヨ……」
+ELSEIF A == 1
+PRINTFORMW 「初メテハ、君ニ……私、イヤ……」
+ELSE
+PRINTFORMW 「触ラナイデ……目ガ覚メタラ、ドウシテ……」
+ENDIF
+ENDIF
+
+CASE 1
+;--- 目覚め・処女喪失の発覚 ---
+; ▼ 状況: 目覚めた後、意識のない間に純潔が奪われていたと気づいた場面（AFTERTRA の分岐1）。
+;   好感度が大きく下がる場面。恋慕があっても動揺が勝つ書き分けを。
+; ◆書き方: 純潔を失っていた現実への絶望が核。恋慕側は「あなたに捧げたかった」の無念。通常側は拒絶と怒り。
+; 好感度が大きく下がる場面なので、甘い台詞にはしない。
+IF TALENT:85	; 【恋慕（それでも揺れる）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私ノ中ニ、何カ残ッテル……コレ、誰ノ……？」
+ELSEIF A == 1
+PRINTFORMW 「君、コレ……私、覚エテナイヨ……怖イ……」
+ELSE
+PRINTFORMW 「オ腹ノ奥ガ変ヨ……私ニ何ヲシタノ？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アザガアル……私、寝テイタノ？　誰ガ触ッタノ……」
+ELSEIF A == 1
+PRINTFORMW 「君、ココ見テ……私、ナンデ痛イノ？」
+ELSE
+PRINTFORMW 「覚エテナイノニ、体ガイヤガッテルヨ……」
+ENDIF
+ENDIF
+
+CASE 2
+;--- 目覚め・中出しの発覚 ---
+; ▼ 状況: 胎内に残る精液の感触で、気絶中の行為に気づいた場面（AFTERTRA の分岐2）。
+; ◆書き方: 体内の違和感から気づく場面。不信と嫌悪が軸。妊娠への恐怖を混ぜてもよい。
+IF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ノ子……？　私、知ラナイウチニ……デモ、君ノ子ナノ？」
+ELSEIF A == 1
+PRINTFORMW 「私タチノ子ナノネ……私、マダ信ジラレナイヨ……」
+ELSE
+PRINTFORMW 「コワイヨ……デモ君ノ子ナラ、君ト一緒ニ考エタイ……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、君ニ何モ言エナカッタ……コンナコト、聞イテナイヨ」
+ELSEIF A == 1
+PRINTFORMW 「ドウシテ私ノ知ラナイ人ノ子ナノ……帰リタイ……」
+ELSE
+PRINTFORMW 「私ノ体ニ、知ラナイ誰カノ子……イヤ、イヤヨ……」
+ENDIF
+ENDIF
+
+CASE 3
+;--- 目覚め・痕跡の発覚 ---
+; ▼ 状況: 体の痕跡から、気を失っている間の行為に気づいた場面（AFTERTRA の分岐3）。
+; ◆書き方: 体の痕跡から察する場面。処女喪失・中出しの発覚より一段軽いが、不快感と不信は共通。
+IF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私ノ知ラナイ間ニ……君ノ子？　ドウ受ケ止メレバイイノ……」
+ELSEIF A == 1
+PRINTFORMW 「君ノ子ナノニ、私ノ心ガ追イツカナイヨ……少シ時間ヲ頂戴」
+ELSE
+PRINTFORMW 「君、私ノソバニイテ。怖イケド、ヒトリニナリタクナイヨ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、心配サセテゴメンネ……私、少シ眠ルヨ」
+ELSEIF A == 1
+PRINTFORMW 「大丈夫ヨ！　……ウウン、今ハ強ガレナイネ」
+ELSE
+PRINTFORMW 「私、元気ニナルヨ。君、先ニ行カナイデネ」
+ENDIF
+ENDIF
+
+CASE 4
+;--- 気絶が絡む妊娠発覚 ---
+; ▼ 状況: 気絶中の性交で妊娠したと知らされた場面。CFLAG:104 で種提供者を分ける（NINSINと同様）。
+; ◆書き方: 気絶中の子を宿した告知。種提供者と恋慕で意味が全く変わる。主人公の子+恋慕=困惑の中の受容。他者の子=絶望。
+IF CFLAG:TARGET:104 == 1 && TALENT:85	; 【主人公の子・恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　体ハ前ヨリ弱ッタカナ？　デモ、帰ッテキタヨ」
+ELSEIF A == 1
+PRINTFORMW 「君、待ッテテクレタノ？　アリガトウ……私、嬉シイヨ」
+ELSE
+PRINTFORMW 「休ンデイル間、君ノ声ヲ思イ出シテタヨ。モウ大丈夫ネ」
+ENDIF
+ELSEIF CFLAG:TARGET:104 == 1	; 【主人公の子・恋慕なし】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君……聞コエテル？　私、君ト一緒ニ起キタカッタ……」
+ELSEIF A == 1
+PRINTFORMW 「体ガ重イヨ……ゴメンネ、モウ少シダケ……」
+ELSE
+PRINTFORMW 「アハ……朝ハ弱イネ。君、先ニ行カナイデヨ～」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「……初メテハ、君ニ渡シタカッタ……何モ覚エテイナイノニ……」
+ELSEIF A == 1
+PRINTFORMW 「私、ダレニモ触ラレタクナイ……君モ、今ハ近ヅカナイデ」
+ELSE
+PRINTFORMW 「体ガ私ノモノジャナイミタイ……君、私ヲ一人ニシテ……」
+ENDIF
+ENDIF
+
+CASE 5
+;--- 衰弱療養入り ---
+; ▼ 状況: 体力が尽きて衰弱療養（お休み）に入る別れ際の一言。
+; ◆書き方: 別れ際の一言。無理をした謝罪か、心配をかけまいとする虚勢のどちらかが軸。
+IF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「変ナ感覚ガ残ッテル……君、私ノ顔ヲ見テ。ドウシタライイノ？」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノ声デ目ガ覚メタヨ……デモ、今ハ怖イヨ……」
+ELSE
+PRINTFORMW 「アザ、ココニモアル……私、何モ知ラナイノニ……」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、私ヲ見テ……コレ、君ノ子ナノ？　私、ドウシヨウ……」
+ELSEIF A == 1
+PRINTFORMW 「私ノ知ラナイ間ニ、命ガ宿ッタノ……？　怖イヨ……」
+ELSE
+PRINTFORMW 「君ノ子デモ、私ハ聞イテナイ……今ハ受ケ入レラレナイヨ」
+ENDIF
+ENDIF
+
+CASE 6
+;--- 療養から復帰 ---
+; ▼ 状況: 体力が回復して復帰した直後の挨拶。久しぶりの能動的な台詞になる。
+; ◆書き方: 久しぶりに能動的に喋る場面。回復の報告と、待っていてくれた相手への感謝・甘え。
+; ◆過負荷で最大能力が下がっていた場合は、「前より体が弱った」自覚をここに混ぜるのが唯一の置き場所（発生時は気絶中で台詞不可）。
+IF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「帰リタイ……故郷ノ海ニ帰リタイヨ……」
+ELSEIF A == 1
+PRINTFORMW 「私、君ヲ信ジテタノニ……今ハ近ヅカナイデ」
+ELSE
+PRINTFORMW 「私ノ体ニ何ガ起キタノ……私、ドウ受ケ止メタライイノ？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、モウ一度元気ニナルヨ……君、笑ッテ迎エテネ」
+ELSEIF A == 1
+PRINTFORMW 「待ッテテクレテ、アリガトウ。君ノ顔ヲ見タラ安心シタヨ」
+ELSE
+PRINTFORMW 「ヤッホ～、復帰ヨ！　私、少シ細クナッタ？　デモ頑張ルネ」
+ENDIF
+ENDIF
+
+CASEELSE
+;--- （台詞を置けない）心身損壊ペナルティ発生時 ---
+; ▼ 過負荷ペナルティ（体力-1000以下で最大体力・最大気力が減少）は、発生時点で対象が
+; ▼ 深く気絶している最中であり、本作の設計原則（気絶中は口上なし）により台詞は出せない。
+; ▼ 「体が弱った」自覚の台詞を置くなら、発生時ではなく療養復帰（ARG=6）の場面に
+; ▼ バリエーションとして含めるのが唯一の置き場所。ここには分岐を作らないこと
+
+ENDSELECT
+RETURN 0
+;=========================================================
+; 第5部 部活動（KOJO_CLUB）
+; 呼び出し: CLUB_ACTIVITY @DO_ACTIVITY が種別ごとに TRYCALLFORM する（全6箇所）。
+; キーは TFLAG:82 のみ（0=運動 1=表現 2=知識 3=自習 4=生活）。
+; 『専門』かどうかは呼び出し側の内部変数のため口上側では分からない。
+; 自分の部活（CSTR:25）と種別が合うかで書き分ける場合は自前で判定すること。
+; ACTIVITY_RANDOM_EVENT には呼び出しがない（地の文のみ）。
+;=========================================================
+@KOJO_CLUB_K38
+;--- 運動系 (TFLAG:82 == 0) ---
+; ◆書き方: 一緒に汗を流した直後。爽快感と、運動の得意・不得意なりの素が出る。活動の感想＋一緒だったことへの反応の二層で書くと厚くなる。
+; ◆書き方（共通）: 活動そのものの感想に、主人公と一緒だったことへの反応を重ねると厚くなる。専門（自分の部活）かどうかは CSTR:25 と種別の対応で自前判定する。
+IF TFLAG:82 == 0
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　らくろすノ後ハ体ガ軽イヨ！　君ト走ルト、負ケタクナイ気持チガ出ルネ～」
+ELSEIF A == 1
+PRINTFORMW 「私、今日モぼーるヲ追イカケテ汗ダクヨ。君モ気持チヨク動ケタ？」
+ELSE
+PRINTFORMW 「君、ぱす上手ネ！　次ハ私ガモット速イ球ヲ投ゲルヨ♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　運動ノ後ノ風、故郷ノ海風ミタイヨ。君ト休ム時間モ好キネ♪」
+ELSEIF A == 1
+PRINTFORMW 「私、君ト一緒ニ走ッタラ、練習ガアットイウ間ダッタヨ～」
+ELSE
+PRINTFORMW 「フフ、私ノ足ニツイテ来タネ。君、明日ハ筋肉痛カナ～？」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 表現系 (TFLAG:82 == 1) ---
+; ◆書き方: 歌・演奏・演技など表現活動の後。芸術肌の感想と、一緒に磨いた充実感。
+IF TFLAG:82 == 1
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　歌ノ節回シ、耳ニ残ルネ～。日本ノ音楽、言葉ノリズムモ面白イヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～、人前デ声ヲ出スト少シ緊張スルネ。君ガ聞イテテ安心ヨ♪」
+ELSE
+PRINTFORMW 「君、今ノ私ノ声、変ジャナカッタ？　故郷ノ歌ト違ウカラ難シイヨ～♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　一緒ニ何カ表現スルノ、楽シイネ。君ノ考エタコト、私ニモ教エテヨ」
+ELSEIF A == 1
+PRINTFORMW 「ワ～オ、拍手ガ聞コエルミタイヨ！　君ノ顔ガ真剣ダカラ、私モ頑張レタネ♪」
+ELSE
+PRINTFORMW 「ン～？　コレ、覚エタヨ。次ハ君ノ前デ、モット上手ニヤッテミセルヨ♪」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 知識系 (TFLAG:82 == 2) ---
+; ◆書き方: 勉強・研究の後。知的な満足感。教える側/教わる側の含みも。
+IF TFLAG:82 == 2
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　私、知ッテイル言葉ガ増エルノ大好キヨ。今日ノ話、忘レナイネ♪」
+ELSEIF A == 1
+PRINTFORMW 「君ノ説明、スゴク分カリヤスカッタヨ。私ノ頭ニスルスル入ッタネ～」
+ELSE
+PRINTFORMW 「ン～？　コノ違イ、面白イヨ。日本語ハ一文字デ意味ガ変ワルノネ～♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、試験ナラ自信アルヨ！　君ト話ス時間ハ試験ヨリ楽シイケドネ～♪」
+ELSEIF A == 1
+PRINTFORMW 「君、ソコ気ガツイタノ？　私、ソノ考エ方ハ思イツカナカッタヨ～」
+ELSE
+PRINTFORMW 「ン～？　覚エタコトハ忘レナイヨ。君ガ教エテクレタ話モ、大事ニ覚エルネ～♪」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 一緒に自習 (TFLAG:82 == 3) ---
+; ◆書き方: 静かに並んで勉強した後。穏やかで短い一言が合う。
+IF TFLAG:82 == 3
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「静カニ机ニ向カッテイルト、君ノ鉛筆ノ音ガ聞コエルヨ～」
+ELSEIF A == 1
+PRINTFORMW 「私、集中シテタネ！　君ガ隣ニイルト、分カラナイ所モ聞キヤスイヨ」
+ELSE
+PRINTFORMW 「アハ～ハ☆　一問解ケタヨ。君モ進ンダ？　休憩ニ甘イモノ食ベヨウネ♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ……勉強シテタハズナノニ、ノートノ端ニ絵ガ増エタヨ」
+ELSEIF A == 1
+PRINTFORMW 「君ト一緒ニ考エル時間、故郷デノ宿題ト違ッテ楽シイネ☆」
+ELSE
+PRINTFORMW 「アハ～ハ☆　今日ノ分ハ覚エタヨ。明日、君ニ問題出シテミヨウカナ～♪」
+ENDIF
+ENDIF
+ENDIF
+
+;--- 生活系 (TFLAG:82 == 4) ---
+; ◆書き方: 家事を一緒に手伝った後。家庭的な温かさと、日常の幸福感。
+IF TFLAG:82 == 4
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「台所ノ匂イ、オ腹ガ鳴リソウヨ。君、味見シテミル？♪」
+ELSEIF A == 1
+PRINTFORMW 「私、手伝イガ上手ニナッタヨ！　次ハ甘イオヤツニ挑戦ネ～♪」
+ELSE
+PRINTFORMW 「君ガ片付ケテクレタカラ、早ク終ワッタヨ。アリガトウ♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　コレ、故郷ノ料理ト少シ似テルネ。君モ食ベタラ気ニ入ルヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　一緒ニ作ル時間ハ、食ベルトキマデ続クネ。私、二度オイシイ気分ヨ～♪」
+ELSE
+PRINTFORMW 「ワ～オ、最後マデピカピカヨ！　私タチ、イイコンビネ～☆」
+ENDIF
+ENDIF
+ENDIF
+
+RETURN 1
+
+;=========================================================
+; 第6部 パートナーターン / リバースモード
+; 署名: (ARG, ARG:1)  ARG=実行コマンド（SELECTCOM / 前コマンド PREVCOM）
+;       ARG:1=反応情報（ACTIVEPHASE=REACTION: COM500-508 の反応種別 0-8 に対応、
+;       PASSIVEPHASE=呼び出し側の段階情報）。
+; 地の文版 TRAIN_MESSAGE_～ と口上版 KOJO_MESSAGE_～ の2系統がある。
+; コマンド番号は通常調教（_COM）と同じ体系。細分する場合は CASE を増やす。
+; 【パートナーターン（PASSIVEMODE）】通常調教の合間に挟まる彼女の追加ターン。
+;  彼女の「誘い」が表示され → プレイヤーがリアクションを選ぶ → 彼女が応えて実行する。
+; 【リバースモード（REVMODE）】調教そのものの主客が入れ替わるモード。毎ターン彼女が
+;  先に行動し、プレイヤーはリアクションを選ぶだけになる。カウンターも有効になる。
+;  どちらのモードでも、彼女の行動は通常コマンド番号に変換されて実行される。
+;=========================================================
+@KOJO_MESSAGE_PASSIVEMODE_ACTIVEPHASE_K38, ARG, ARG:1
+;--- パートナーターン・ACTIVEPHASE（ARG=SELECTCOM / ARG:1=反応種別） ---
+; ▼ ARG:1（プレイヤーのリアクション種別）: 0=キス 1=クンニ 2=フェラする 3=胸愛撫
+;   4=消極的にやる 5=積極的にやる 6=快感に耐える 7=快感を受け入れる 8=おねだり。
+;   ARG は彼女が実行するコマンド番号（通常口上 _COM と同じ番号体系）。
+; ◆書き方: パートナーターンで彼女が攻める側の台詞。通常口上と主客が逆になる点に注意。宣言・誘い・主導の楽しさが軸。
+
+SELECTCASE ARG
+CASE 0
+; 愛撫
+IF ARG:1 <= 4	; 反応種別 0-4 側（0=キス 1=クンニ 2=フェラする 3=胸愛撫 4=消極的にやる）。ELSE 側は 5=積極的にやる 6=快感に耐える 7=快感を受け入れる 8=おねだり
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、コッチヲ向イテ。私ノ手ガドコニ行クカ、見テテヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　君ノ顔ガ赤クナルノ、私ニモ見エテルヨ～」
+ELSE
+PRINTFORMW 「ン～、私ノ指、君ノ弱イトコロ見ツケタカナ？」
+ENDIF
+ELSE	; 反応: 積極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、力ヲ抜イテ。私ノ方カラ近ヅクカラネ～」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ、君ガ息ヲ呑ンダヨ。モウ少シ続ケテイイ？」
+ELSE
+PRINTFORMW 「アハ～ハ☆　私、君ノ反応ヲ見ルノ楽シイネ。次ハドコガイイ？♪」
+ENDIF
+ENDIF
+CASEELSE
+; その他コマンド全般
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～？　君ガコッチヲ見テクレルノ、嬉シイヨ。私ノ顔、覚エテネ☆」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ガ隣ニイルト、私モ遠慮シナクナルヨ」
+ELSE
+PRINTFORMW 「私ノ手ヲ取ッテ。君ノ気持チ、ココデ教エテヨ♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　君、笑ワナイデネ……私、君ニ喜ンデホシクテ頑張ッテルヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「コノ距離、君ト私ダケノ秘密ミタイネ」
+ELSE
+PRINTFORMW 「君ノ声、モット聞カセテ。私、君ノ反応ガ好キヨ～☆」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+
+@KOJO_MESSAGE_PASSIVEMODE_PASSIVEPHASE_K38, ARG, ARG:1
+;--- パートナーターン・PASSIVEPHASE（ARG=PREVCOM / ARG:1=彼女の誘い内容） ---
+; ▼ ARG:1 は彼女の「誘い」の内容番号（本体 @PASSIVE_NAME）: 0=何もしない 1=臍を舐める
+;   2=背中を舐める 3=首筋を舐める 4=耳を舐める 5=乳首を舐める 6=前から抱きつく
+;   7=後ろから抱きつく 8=バードキス 9=ソフトキス 10=ディープキス 11=目元を舐める
+;   12=頭を撫でる 13=膝枕をしてもらう 14=膝枕される 15=愛を囁く 16=擽る 17=寄り添う
+;   18=指フェラ 19=指フェラさせられる 20=髪に顔を埋める 21=微笑む 22=談笑する 23=視姦
+;   24=尻を撫でる 25=太ももを撫でる 29=デート 30=押し倒される 31=玉揉み 32=竿扱き
+;   33=玉含み 34=フェラチオ 35=秘裂なぞり 36=陰核擦り 37=秘裂舐め 38=秘裂舌挿入
+;   39=パイズリ 40=性器擦り合い 41=顔面騎乗クンニ 42=顔面騎乗アナル 43=手で愛撫させる
+;   44=胸を揉ませる 45=胸を舌で愛撫させる 46=ぱふぱふ 47=騎乗位（26-28 は欠番）。
+;   ※旧注釈の「ARG:1=反応種別」は誤り。反応種別は ACTIVEPHASE 側の ARG:1 のこと。
+;   ARG（PREVCOM）は、直前にプレイヤーが実行したコマンド番号。
+; ◆書き方: パートナーターンで彼女が受ける側の台詞。主人公の行為への反応。ARG:1 は受け方の書き分けに使う。
+
+SELECTCASE ARG
+CASE 0
+; 愛撫
+IF ARG:1 <= 4	; 誘いID 0～4（何もしない／臍・背中・首筋・耳への軽い触れ合い）
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　アッ、君……急ニ近クテビックリヨ。デモ、私ガ誘ッタノ、覚エテル？♪」
+ELSEIF A == 1
+PRINTFORMW 「ンッ……君ノ手、思ッタヨリ熱イネ。私、少シ力ガ入ッタヨ☆」
+ELSE
+PRINTFORMW 「アハ……ココニ来ルノ？　君、私ノ顔ヲ見ナガラ続ケルノネ」
+ENDIF
+ELSE	; 反応: 積極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、待ッテ……心ノ準備ガ追イツカナイヨ。手ハ離サナイデネ」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　ン～、君ノ触レ方、優シイネ……私、コレ好キカモ」
+ELSE
+PRINTFORMW 「君、ソコ……フフ、私ガ言ウ前ニ見ツケチャッタネ～」
+ENDIF
+ENDIF
+CASEELSE
+; その他コマンド全般
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ニ触ラレルト、私ノ声ガ変ニナルヨ……聞カナイデ、イヤ、聞イテテ」
+ELSEIF A == 1
+PRINTFORMW 「アハ～……君ノ顔ガ近イネ。私、モウ少シ見テイタイヨ～」
+ELSE
+PRINTFORMW 「アハ～ハ☆　君ノ手、気持チイイ……私カラ近ヅイタノニ、ドキドキスルヨ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ンッ、君……ソコヲユックリネ。私、君ニ任セテミタイヨ」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ……君ノ指ヲ掴ンジャッタ。離サナイデモイイ？」
+ELSE
+PRINTFORMW 「君、私ノコト見テ。嬉シイノ、隠セナクナッテキタヨ～♪」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+
+@TRAIN_MESSAGE_PASSIVEMODE_ACTIVEPHASE_K38, ARG, ARG:1
+;--- パートナーターン・地の文（個別地の文。台詞ではなく描写文を書く） ---
+; ▼ キーは口上版 ACTIVEPHASE と同じ（ARG=彼女の実行コマンド / ARG:1=反応種別 0-8）。
+; ◆書き方: 台詞ではなく三人称の描写文。攻める彼女の仕草・表情を彼女らしく書く。
+
+SELECTCASE ARG
+CASE 0
+	A = RAND:3
+	IF A == 0
+			PRINTFORMW クーは君の反応を楽しむように、いたずらっぽく笑ってから、指先をそっと伸ばした。
+	ELSEIF A == 1
+		PRINTFORMW クーは相手の表情を確かめるたびに嬉しそうに頷き、今度は少し大胆に身を寄せている。
+	ELSE
+		PRINTFORMW クーは君の顔を覗き込み、何かを試すように手の動きをゆっくり変えていった。
+	ENDIF
+CASEELSE
+	A = RAND:3
+	IF A == 0
+			PRINTFORMW クーは笑い声をこぼしながら、相手の反応を待つように目を合わせている。
+	ELSEIF A == 1
+		PRINTFORMW クーは相手の手を取って自分の近くへ導き、満足そうに目を細めた。
+	ELSE
+		PRINTFORMW クーは君の声を聞き逃さないよう耳を傾け、楽しそうに次の動きを探している。
+	ENDIF
+ENDSELECT
+RETURN 0
+
+@TRAIN_MESSAGE_PASSIVEMODE_PASSIVEPHASE_K38, ARG, ARG:1
+;--- パートナーターン・地の文（受け側フェーズ） ---
+; ▼ ARG:1 は彼女の誘い内容番号（口上版 PASSIVEPHASE の注釈の一覧を参照）。
+; ◆書き方: 台詞ではなく三人称の描写文。受ける彼女の反応の描写。
+
+SELECTCASE ARG
+CASE 0
+	A = RAND:3
+	IF A == 0
+			PRINTFORMW クーは驚きに肩を跳ねさせながらも、君の顔を見て小さく頷いた。
+	ELSEIF A == 1
+		PRINTFORMW クーは相手の手を見つめ、触れられた場所を確かめるように息を整えている。
+	ELSE
+		PRINTFORMW クーは落ち着こうと笑ってみせたが、耳まで赤くなっていた。
+	ENDIF
+CASEELSE
+	A = RAND:3
+	IF A == 0
+			PRINTFORMW クーは君の手をそっと掴み、離れないでほしいと伝えるように身を寄せた。
+	ELSEIF A == 1
+		PRINTFORMW クーは目を閉じて一度深呼吸し、もう一度君の方へ顔を向けた。
+	ELSE
+		PRINTFORMW クーはこぼれた声を聞かれたことに気づき、恥ずかしそうに口元を押さえた。
+	ENDIF
+ENDSELECT
+RETURN 0
+
+@KOJO_MESSAGE_REVMODE_ACTIVEPHASE_K38, ARG, ARG:1
+;--- リバースモード・ACTIVEPHASE（ARG=SELECTCOM / ARG:1=反応種別） ---
+; ▼ ARG:1（プレイヤーのリアクション種別）: 0=キス 1=クンニ 2=フェラする 3=胸愛撫
+;   4=消極的にやる 5=積極的にやる 6=快感に耐える 7=快感を受け入れる 8=おねだり。
+;   ARG は彼女が実行するコマンド番号（通常口上 _COM と同じ番号体系）。
+; ◆書き方: リバースモードで彼女が攻める側の台詞。反応コマンドへの応答として、主導権を握る側の余裕や昂りを。
+
+SELECTCASE ARG
+CASE 0
+; 愛撫
+IF ARG:1 <= 4	; 反応種別 0-4 側（0=キス 1=クンニ 2=フェラする 3=胸愛撫 4=消極的にやる）。ELSE 側は 5=積極的にやる 6=快感に耐える 7=快感を受け入れる 8=おねだり
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私ノ番ネ、君。最初ハ優シク……君ノ顔ヲ見ナガラ決メルヨ」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　君、驚イタ？　今日ハ私カラ始メタカッタノ♪」
+ELSE
+PRINTFORMW 「君ノ反応、私ガ確カメルヨ。痛クシナイカラ、コッチヲ向イテ」
+ENDIF
+ELSE	; 反応: 積極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～、君ニ何ヲシタラ喜ブカナ？　私、君ノコト見テ考エルネ～」
+ELSEIF A == 1
+PRINTFORMW 「私ガ近ヅクヨ。君ハ逃ゲナイデ、私ノ目ヲ見テイテ」
+ELSE
+PRINTFORMW 「エヘヘ、君ノ息ガ変ワッタヨ。私ノ手、イイ場所ニ行ケタカナ？」
+ENDIF
+ENDIF
+CASEELSE
+; その他コマンド全般
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、私ニ任セテ。私ノ好奇心、君デ確カメテミタイヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「ワ～オ、君ノ表情ガコロコロ変ワルネ。次ハドンナ顔カナ？☆」
+ELSE
+PRINTFORMW 「私ガ君ヲ誘ッタノ。最後マデ私ノ声、聞イテネ～」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ……君ガ近クニイルト、私ノ方ガ夢中ニナルヨ～」
+ELSEIF A == 1
+PRINTFORMW 「君、イヤナコトハ言ッテネ。私、君ノ声ヲ聞キナガラ進メルヨ」
+ELSE
+PRINTFORMW 「エヘヘ♪　君ノ反応、私ノ宝物ニナリソウネ」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+
+@KOJO_MESSAGE_REVMODE_PASSIVEPHASE_K38, ARG, ARG:1
+;--- リバースモード・PASSIVEPHASE（ARG=PREVCOM / ARG:1=彼女の行動種別） ---
+; ▼ ARG:1 は彼女の行動種別（0-22）: 0=キス 1=手淫 2=フェラチオ 3=クンニする 4=パイズリ
+;   5=素股 6=貝あわせ 7=足扱き 8=正常位させる 9=後背位させる 10=対面座位させる
+;   11=背面座位させる 12=騎乗位する 13=顔面騎乗クンニ 14=指挿入れ強制 15=顔面騎乗アナル
+;   16=胸を揉ませる 17=フェラさせる 18=正常位する 19=後背位する 20=騎乗位させる
+;   21=自慰見せつけ 22=自慰強制。ARG（PREVCOM）は直前にプレイヤーが実行したコマンド番号。
+; ◆書き方: リバースモードで彼女が受ける側の台詞。通常と立場が入れ替わった状況への戸惑いや昂り。
+
+SELECTCASE ARG
+CASE 0
+; 愛撫
+IF ARG:1 <= 4	; 行動ID 0～4（キス／愛撫／口淫などの初期行動群）
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ンッ……君、私ノコト見テ。急ニ深クシナイデヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アッ、君ノ手ガ動クタビ、体ガビクッテナルヨ……」
+ELSE
+PRINTFORMW 「私、何ヲサレルノカ分カッテルノニ、始マルトドキドキスルネ」
+ENDIF
+ELSE	; 反応: 積極寄り
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、ユックリネ。私ノ呼吸ニ合ワセテ……ソウ、ソノママ」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ノ顔ガ近イヨ。私、恥ズカシイケド嬉シイネ～☆」
+ELSE
+PRINTFORMW 「ン～……私、君ニ任セルッテ決メタノ。優シクシテネ～」
+ENDIF
+ENDIF
+CASEELSE
+; その他コマンド全般
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　君ノ触レ方、覚エチャッタヨ。次モ同ジニシテネ♪」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ……声ガ出チャッタ。君、聞イテナイフリシテヨ」
+ELSE
+PRINTFORMW 「君、私ノ手ヲ握ッテ。少シ力ガ抜ケルヨ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ンッ……君ノ呼吸ガ近クニ聞コエルネ。私、ココニイルヨ～」
+ELSEIF A == 1
+PRINTFORMW 「アハ～……モウ少シ続ケテ。君ノ手、離レナイデ」
+ELSE
+PRINTFORMW 「君ニ触レラレルノ、好キヨ……今ハ私ノコトダケ見テ☆」
+ENDIF
+ENDIF
+ENDSELECT
+RETURN 0
+
+@TRAIN_MESSAGE_REVMODE_ACTIVEPHASE_K38, ARG, ARG:1
+;--- リバースモード・地の文（個別地の文。台詞ではなく描写文を書く） ---
+; ▼ キーは口上版 ACTIVEPHASE と同じ（ARG=彼女の実行コマンド / ARG:1=反応種別 0-8）。
+; ◆書き方: 台詞ではなく三人称の描写文。リバースモードで攻める彼女の描写。
+
+SELECTCASE ARG
+CASE 0
+	A = RAND:3
+	IF A == 0
+			PRINTFORMW クーは小さく息を吸い、君の反応を見ながら手を伸ばした。明るい笑みの奥に、確かな好奇心が浮かんでいる。
+	ELSEIF A == 1
+		PRINTFORMW クーは相手の視線を受け止め、ためらいなく一歩近づく。次の反応を待つ目はどこか楽しげだ。
+	ELSE
+		PRINTFORMW クーは君の表情を覗き込み、手の動きを調整するようにゆっくりと距離を詰めた。
+	ENDIF
+CASEELSE
+	A = RAND:3
+	IF A == 0
+			PRINTFORMW クーは「大丈夫？」と確かめるような目を向け、返事を待ってからそっと触れた。
+	ELSEIF A == 1
+		PRINTFORMW クーは嬉しそうに笑い、君の声を聞くたびに自信を深めていく。
+	ELSE
+		PRINTFORMW クーは君の手を誘うように取り、二人の距離を縮めた。
+	ENDIF
+ENDSELECT
+RETURN 0
+
+@TRAIN_MESSAGE_REVMODE_PASSIVEPHASE_K38, ARG, ARG:1
+;--- リバースモード・地の文（受け側フェーズ） ---
+; ▼ ARG:1 は彼女の行動種別 0-22（口上版 PASSIVEPHASE の注釈の一覧を参照）。
+; ◆書き方: 台詞ではなく三人称の描写文。リバースモードで受ける彼女の描写。
+
+SELECTCASE ARG
+CASE 0
+	A = RAND:3
+	IF A == 0
+			PRINTFORMW クーは君の動きに合わせて身じろぎし、息を飲み込んでから小さく頷いた。
+	ELSEIF A == 1
+		PRINTFORMW クーは急な刺激に肩を震わせ、君の顔を確かめるように見上げる。
+	ELSE
+		PRINTFORMW クーは声を抑えようと唇を結んだが、すぐに熱い息が漏れた。
+	ENDIF
+CASEELSE
+	A = RAND:3
+	IF A == 0
+			PRINTFORMW クーは君の手を掴み、動きをゆっくりにしてほしいと目で伝えている。
+	ELSEIF A == 1
+		PRINTFORMW クーは目を閉じ、君の呼吸を感じながら少しずつ力を抜いた。
+	ELSE
+		PRINTFORMW クーは恥ずかしそうに笑い、君の肩に額を寄せた。
+	ENDIF
+ENDSELECT
+RETURN 0
+
+;=========================================================
+; 第7部 その他の休眠ディスパッチ
+; 呼び出し口は実在するが全キャラ未実装のファミリー群。
+; 各関数の先頭コメントに呼び出し元とキーを記した。
+;=========================================================
+;---------------------------------------------------------
+; 待機中の一言: SYSTEM @KOJO_TAIKI_CHECK → EVENT_K @KOJO_TAIKI
+; キーなし。体力が尽きかけている時だけ弱った一言になる（療養中=体力0のキャラは
+; 呼び出し側で候補から外れる）。候補入りには関数冒頭の TFLAG:120 = 1 が必須。
+@KOJO_TAIKI_K38
+; ◆書き方: 待機中の何気ない一言。その子の日常の素が出る場所。疲労側は静かに、無理のない範囲で。
+TFLAG:120 = 1	; 【候補入り申告（SYSTEM の待機チェック用）: 執筆時も冒頭に残すこと】
+IF BASE:0 * 4 <= MAXBASE:0	; 【体力が尽きかけている時】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～……今日ハ少シ体ガ重イヨ。君ト話シテイレバ、気持チモ休マルカナ」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　私、元気ナフリハ上手ヨ……アッ、君ニハバレチャウネ。少シ休ムヨ～」
+ELSE
+PRINTFORMW 「ドウシヨウ、立ッテイルト眠クナルヨ……君、少シダケ隣ニイテネ～」
+ENDIF
+ELSE
+; 【通常時（体力が十分な時）】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　次ハ何ヲ覚エヨウカナ？　君ト話スト、日本語ノ練習ニナルヨ～」
+ELSEIF A == 1
+PRINTFORMW 「ン～？　オ腹ガ空イタヨ。今日ノオヤツ、どら焼きカナ～☆」
+ELSE
+PRINTFORMW 「私、らくろすナラ何時間デモ平気ヨ！　……君、今ノ話ハ内緒ネ、ホントハ少シ疲レタヨ♪」
+ENDIF
+ENDIF
+RETURN 1
+
+;---------------------------------------------------------
+; 押し倒し: COMMON の2箇所から TRYCCALLFORM（個別がなければ共通地の文）
+; 関数名に K は付かない: KOJO_PUSH_OVER_{NO}
+; TFLAG:48 == 1 は酔い（よっぱウフフ）側の分岐
+@KOJO_PUSH_OVER_38
+; ※【視点】押し倒すのはキャラ→主人公。主人公が押し倒され、キャラが主人公の服を脱がしていく場面（COMMON @PUSH_OVER の地の文どおり）。キャラが押し倒される側の台詞は誤り。
+; ◆書き方: 別れ際に押し倒す積極的な場面。恋慕の発露として書く。酔い（TFLAG:48）側は普段より大胆に。
+IF TFLAG:48 == 1	; 【[よっぱウフフ]】
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、帰ル前ニ少シダケ……私、今夜ハ君ト離レタクナイヨ」
+ELSEIF A == 1
+PRINTFORMW 「アハ……酔ッテイルカラ、今ノ私ハ少シ大胆ネ。君、逃ゲナイデヨ♪」
+ELSE
+PRINTFORMW 「君ノ顔、近クデ見タクナッチャッタ……コレデモ、私ノ気持チ伝ワル？」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ワ～オ、私ガコンナコトスルノ、意外カナ？　君ノ反応、見テミタカッタヨ☆」
+ELSEIF A == 1
+PRINTFORMW 「君、マダ帰ラナイデ……私、君ト一緒ニイタイヨ」
+ELSE
+PRINTFORMW 「アハ～ハ☆　帰ル前ニチュッ、ハ故郷ノ挨拶ヨ……今ノハ挨拶ダケジャナイケドネ♪」
+ENDIF
+ENDIF
+ELSE
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、少シ待ッテ。今日ノ私、君ニ言イタイコトガアルヨ……コッチヲ向イテ」
+ELSEIF A == 1
+PRINTFORMW 「私、君ト別レルノガ惜シイヨ。モウ少シ話シテイコウ？」
+ELSE
+PRINTFORMW 「君ノ手、借リテモイイ？　帰ル前ニ、私カラ近ヅキタクナッタノ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～？　私、急ニ君ノコト近クニ感ジタクナッタヨ。驚イタ？☆」
+ELSEIF A == 1
+PRINTFORMW 「アハ……君ヲ見送ルツモリダッタノニ、私ノ方ガ引キ止メテルネ」
+ELSE
+PRINTFORMW 「君、私ノ顔ヲ見テ。今ハ少シ、帰ッテホシクナイヨ」
+ENDIF
+ENDIF
+ENDIF
+RETURN 1
+
+
+
+
+;---------------------------------------------------------
+; コマンド処理の最後: EVENT_K @KOJO_EVENT_COM（口上OFFでも実行される）
+; SELECTCOM で分ける。実質 _COM 口上の補完用。
+@KOJO_EVENT_COM_38
+; ◆書き方: コマンド後の一言。本口上と重複しない余韻・補足だけを書く。
+SELECTCASE SELECTCOM
+CASE 0
+; ※コマンド0（愛撫）実行後の一言。他のコマンドは CASE を追加して分ける。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　君ノ手、思ッタヨリ温カイネ。私、少シ驚イチャッタヨ～♪」
+ELSEIF A == 1
+PRINTFORMW 「ン～？　君ノ手、優シイネ。モウ少シダケ、ココニイテヨ☆」
+ELSE
+PRINTFORMW 「アハ……君ニ触ラレルト、私モ君ノ手ヲ握リ返シタクナルヨ～」
+ENDIF
+CASEELSE
+; 必要なコマンドだけ CASE を追加する
+ENDSELECT
+RETURN 1
+
+;---------------------------------------------------------
+; コミュニケーション地の文の差し替え: EVENT_K @KOJO_TRAIN_MESSAGE
+; 個別がない場合は TFLAG:99 = 0 で共通地の文にフォールバックする設計。
+@KOJO_TRAIN_MESSAGE_K38
+TFLAG:99 = 0
+; ◆書き方: コミュニケーション場面の地の文差し替え。台詞ではなく、彼女らしい仕草・様子の描写文を書く。
+; ※冒頭の TFLAG:99 = 0 は未執筆時の保険（共通地の文を出す）。執筆時は、地の文を表示した分岐で
+;   TFLAG:99 = 1 にすること（共通地の文との二重表示を防ぐ作法）。
+
+SELECTCASE SELECTCOM
+CASE 300
+; ※会話（COM300）など、コミュニケーション系コマンドの地の文差し替え。
+	A = RAND:3
+	IF A == 0
+			PRINTFORMW クーは君の言葉を一度まねするように口の中で繰り返し、意味を確かめてから、楽しそうに頷いた。
+	ELSEIF A == 1
+		PRINTFORMW クーは話を聞きながら何度も頷き、わからない言葉だけを小さく問い返している。
+	ELSE
+		PRINTFORMW クーは君の説明を真剣に聞き終えると、覚えた日本語を確かめるように一度口にして笑った。
+	ENDIF
+TFLAG:99 = 1	; 個別地の文を出力した
+CASEELSE
+ENDSELECT
+RETURN 0
+
+;---------------------------------------------------------
+; カウンター（相手の割り込み行動）時: EVENT_K @COUNTER_KOJO
+@COUNTER_KOJO_K38
+; ▼状況: 彼女が主導権を握った調教で、主人公が彼女の与える快感に耐えきれず耐力0になった時、
+;  逆調教イベントとして呼ばれる（発動条件: 彼女のサドっ気Lv5以上、かつ主人公を射精させた
+;  回数1000回以上、または主人公を力尽きさせた回数100回以上）。この直後、主人公に【虜】が付く。
+; ◆書き方: 主人公を自分のモノにした瞬間の、主導する側の彼女の台詞。余裕と支配の昂りで書く。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、モウ力ガ入ラナイノ？　フフ、私ノ勝チネ。今ハ私ノ言ウコト、聞イテヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　君ガ私ノ手ノ中デ息ヲ切ラシテル……コノ景色、私ノ宝物ニスルヨ～♪」
+ELSE
+PRINTFORMW 「アハ～ハ☆　君、コッチヲ見テ。私ガ君ヲ夢中ニシタノ、忘レナイデネ♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、無理シナイデ……ト言イタイケド、私ノ前デ降参スル君、カワイイヨ」
+ELSEIF A == 1
+PRINTFORMW 「私ノ言ウコト、聞イテクレル？　君ノ返事、今ハ私ガ決メテイイノネ～」
+ELSE
+PRINTFORMW 「ン～、君ハ強イノニ、私ノ前デハ素直ネ。モット私ヲ見テヨ♪」
+ENDIF
+ENDIF
+RETURN 1
+
+;---------------------------------------------------------
+; 撮影ビデオを一緒に鑑賞: EVENT_K @LOOK_VIDEO（P:12=鑑賞する撮影回）
+@LOOK_VIDEO_KOJO_K38
+; ◆書き方: 自分の撮影映像を一緒に見る場面。羞恥が軸。関係性が深いほど開き直りや甘えが混ざる。
+; ▼具体: P:12 に、今回一緒に見る撮影回（第1～10回、FLAG:31～40 に対応）が入っている。
+;  回ごとに書き分けたい場合は P:12 で分岐できるが、通常は汎用の羞恥反応でよい。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ワ～オ……私、コンナ顔デ笑ッテイルノ？　君、見スギヨ～☆」
+ELSEIF A == 1
+PRINTFORMW 「君、ソコデ一時停止シナイデ！　私ノ変ナ顔、何度モ見ナイデヨ～」
+ELSE
+PRINTFORMW 「画面ノ中ノ私、君ノ隣ニ座ッテイルネ……ナンカ、今ト同ジミタイヨ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ガ撮ッタ私、思ッタヨリ元気ネ。アハ～ハ☆　少シ誇ラシイヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ……君ト一緒ニ見テイルト、恥ズカシイ場面モ笑エルネ～☆」
+ELSE
+PRINTFORMW 「君、ココデ私ノ手ヲ握ッテタノ？　映像ニ残ッテイルト、胸ガ温カイヨ☆」
+ENDIF
+ENDIF
+RETURN 1
+
+;---------------------------------------------------------
+; 実働の昼食口上は @KOJO_LUNCH_EXERCISE_K38（LUNCH_EXERCISE）に実装済み。
+; 【記録用・休眠枠】未接続の @KOJO_LUNCH は定義せず、共通処理へフォールバックさせる。
+; 実働の昼食口上は CHAR_LUNCH_{n} 系。将来の組み込みに備えた予備として置いてある。
+
+
+@KOJO_LUNCH_EXERCISE_K38
+; ◆書き方: 食後の運動での彼女らしい反応。部活口上と差別化し、食後ならではの軽い運動の空気で。
+; ▼具体: 食後の運動イベント（LUNCH_EXERCISE_0 / _1 の両方）から呼ばれる実働の口上。
+;  SELF_KOJO_ADD の ID 1/2/215/216 とは別系統（あちらは SELF 経由、こちらは運動イベント直通）。
+IF TALENT:153 || TALENT:85	; 【[恋人] / [恋慕]】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「オ腹イッパイノ後ニ走ルト、胃ガ驚クネ！　君、少シ歩イテカラ始メヨウヨ」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　食ベタ分ハ動イタヨ。君、帰リニ甘イ物ヲ見テモ止メナイデネ」
+ELSE
+PRINTFORMW 「ン～、風ガ気持チイイヨ。君ト軽ク体ヲ動カスト、午後モ頑張レソウネ～♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、食後ノ運動ハ得意ヨ！　君、次ハらくろすノぱす練習モ一緒ニシヨウ♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　君、私ノ歩幅ニ合ワセテクレタノ？　フフ、優シイネ。モウ少シ歩コウヨ」
+ELSE
+PRINTFORMW 「息ガ整ッテキタヨ。君ト並ンデ動クト、帰リ道マデ楽シクナルネ～」
+ENDIF
+ENDIF
+RETURN 1
+
+
+;---------------------------------------------------------
+; デート先の存在判定: EVENT_K @DATE_DATE（口上ではなく対応宣言に近い）
+; 対応するデート先がある場合に RESULT/RETURN で返す作法。詳細は COMF323 側の判定に合わせる。
+@DATE_DATE_K38
+; デート出発口上
+IF TALENT:85
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「今日ハ君ト過ゴス日ネ！　私、行ッテミタイ場所ヲ三ツモ調ベタヨ～♪」
+	ELSEIF A == 1
+		PRINTFORMW 「ワ～オ、君ト出カケルノ、楽シミヨ。日本ノ面白イ所、案内シテネ～♪」
+	ELSE
+		PRINTFORMW 「アハ～ハ☆　君、忘レ物ナイ？　私ハ大丈夫ヨ……オヤツモ持ッタシ、準備万端ネ♪」
+	ENDIF
+ELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「アハ～ハ☆　君ト出カケルノ、友達トノ冒険ミタイデワクワクスルヨ～」
+	ELSEIF A == 1
+		PRINTFORMW 「今日ハドコヘ行クノ？　君ノ選ンダ場所、私ニモ教エテネ～」
+	ELSE
+		PRINTFORMW 「私、出発スル前カラ楽シイヨ。君ト一緒ナラ、道ニ迷ッテモ平気ネ～♪」
+	ENDIF
+ENDIF
+RETURN 1
+
+;---------------------------------------------------------
+; コスチューム表示: EVENT_K @COSTUME_SHOW / @COSTUME_PLAY_SHOW
+; 戻り値で排他制御する設計（RESULT == 1 で『表示した』扱い）。
+@COSTUME_SHOW_K38
+; ◆書き方: 衣装を見せる場面の決め台詞と照れ。衣装の種類は地の文側にある前提で、着た本人の気持ちを。
+PRINTFORMW 「ワ～オ！　君、私ノコト見テ。コノ姿、似合ッテルカナ～？☆」
+RETURN 1
+
+@COSTUME_PLAY_SHOW_K38
+; ◆書き方: ウフフ時のコスプレ表示。衣装を着たままの色気と照れ。
+; ※表示したら RETURN 1 を返すこと（戻り値で共通表示と排他制御される）。
+PRINTFORMW 「エヘヘ♪　君ノ前ダカラ、少シ特別ニポーズ取ルヨ。写真ハ一枚ダケネ？☆」
+RETURN 1
+
+;---------------------------------------------------------
+; TEQUIP対応宣言: EVENT_K @KOJO_MESSAGE_COM 内から呼ばれる
+; 台詞ではなく『このキャラの口上は当該 TEQUIP 状態に対応する』ことを
+; RETURN 1 で宣言する関数。対応する装着状態だけ 1 を返す。
+@KOJO_TEQUIP_ABLE_K38
+RETURN 0
+IF TEQUIP:オムツ
+RETURN 1
+ENDIF
+IF TEQUIP:着衣ローター
+RETURN 1
+ENDIF
+RETURN 0
+
+@KOJO_MESSAGE_COM_MASTER_38
+; ◆書き方: 操作者が主人公のとき専用の言い回し。通常口上と重複する場合は無理に書かなくてよい。
+RETURN 0
+
+@KOJO_MESSAGE_COM_ASSI_38
+; ◆書き方: 操作者が助手のとき専用の言い回し。相手が主人公でない場合の距離感を出す。
+RETURN 0
+
+;---------------------------------------------------------
+; キャラ別ボイス上書き: EVENT_K の汎用 VOICE_A-D で足りるため任意。
+; 喘ぎ声パターンをキャラ専用にしたい場合のみ用意する。
+;@VOICE_K1_A
+; ◆書き方: 喘ぎ声の音韻パターン。キャラの声の癖（高い/低い、語尾の崩し方）を音で表現する。
+;RETURN 0
+
+;=========================================================
+; 第8部 校内定期戦（新規ディスパッチ）
+; 対戦はスコア比較の一発判定で、結果は 圧勝/勝利/惜敗/敗北 の4段階。
+; パーティ制（最大5人）のため、呼び出し側はメンバーを TARGET に
+; 切り替えながら人数分ループして呼ぶ設計を想定する。
+; 【組み込み案】
+;  ・試合前: RUN_DECK_BATTLE のスコア表示後・結果発表前に ARG=0
+;  ・結果: RUN_DECK_BATTLE / MONTHLY_DECK_RESULT / SEMESTER_DECK_RESULT の
+;    結果4分岐（圧勝/勝利/惜敗/敗北）の直後に ARG=1/2/3/4（全関数で共通）
+;  ・祝勝会: DECK_BATTLE_HAREM_AFTER のメンバー描写の直前に ARG=5
+;=========================================================
+@KOJO_DECK_BATTLE_K38, ARG
+; ◆書き方（共通）: パーティ全員に順番に表示される前提。一人称の意気込み・感想に絞り、他メンバーへの言及は避ける（誰が選ばれるか不定なため）。
+SELECTCASE ARG
+
+CASE 0
+;--- 試合前（意気込み） ---
+; ▼ 状況: パーティが発表され、対戦スコアが出る直前。メンバーとしての一言。
+; ◆書き方: パーティメンバーとしての意気込み。勝ちへの自信か緊張かはキャラの性格で。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、負ケナイヨ！　君ト一緒ニ考エタ作戦、最後マデ信ジルネ♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　勝ツ準備ハバッチリヨ。後ハ楽シムダケネ～」
+ELSE
+PRINTFORMW 「ワ～オ、ドキドキスルネ！　私ノ勘ト記憶力、両方使ウヨ～☆」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　君、私ノコト頼ッテネ。私モ君ノ判断ヲ信ジテルヨ」
+ELSEIF A == 1
+PRINTFORMW 「宿敵ト書イテ親友ト読ム……今日ハ君ト勝負ニ勝ツ日ネ～」
+ELSE
+PRINTFORMW 「ン～、試合前ハ少シ緊張スルヨ。デモ君ガイルカラ平気ネ☆」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、相手ノ動キヲ見ルノ得意ヨ。最後マデ走ルネ～」
+ELSEIF A == 1
+PRINTFORMW 「ワ～オ！　勝ッタラ甘イモノ食ベヨウ！　君、約束ヨ～♪」
+ELSE
+PRINTFORMW 「ヨシ、集中！　私ノ故郷ノ言葉デハ、コレヲ『ふぁいと』ト言ウヨ～☆」
+ENDIF
+ENDIF
+
+CASE 1
+;--- 圧勝 ---
+; ▼ 状況: 圧倒的勝利。単発戦・月次・学期末で共通。好感度が大きく上がる結果。
+; ◆書き方: 大勝の喜び。好感度が大きく上がる結果に相応しい高揚感。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ヤッタヨ、君！　アハ～ハ☆　大勝利ネ！」
+ELSEIF A == 1
+PRINTFORMW 「ワ～オ、コレダケ勝ツト気持チイイネ！　私タチ最高ヨ～♪」
+ELSE
+PRINTFORMW 「君ト組メテ良カッタ……今日ノ私、飛ビ跳ネタクナルヨ～♪」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私タチ、最高ノちーむネ。君ト組メテ良カッタヨ☆」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　私、今ノ結果覚エタヨ。次ノ試合デモ同ジヨウニ動ケルネ～♪」
+ELSE
+PRINTFORMW 「勝ッタヨ！　君、私ノ手ヲ叩イテ。勝利ノ挨拶ヨ～♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ヤッタネ、君！　私タチノ作戦、ピッタリ合ッタヨ～」
+ELSEIF A == 1
+PRINTFORMW 「ワ～オ、勝利ネ！　君ガ隣ニイルト、何デモデキソウヨ～☆」
+ELSE
+PRINTFORMW 「アハ～ハ☆　今日ノ勝チ、故郷ノ皆ニモ話シタイヨ」
+ENDIF
+ENDIF
+
+CASE 2
+;--- 勝利 ---
+; ▼ 状況: 通常の勝利。単発戦・月次・学期末で共通。
+; ◆書き方: 素直な喜びと、パーティを組んだ主人公への信頼。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私タチ勝ッタヨ！　君ノ作戦、当タッタネ」
+ELSEIF A == 1
+PRINTFORMW 「君、ヤッタネ。次モ一緒ニ出ヨウヨ♪」
+ELSE
+PRINTFORMW 「アハ～ハ☆　普通ノ勝チ？　私ニハ大キナ勝チヨ」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ☆　君ト力ヲ合ワセタ結果ネ。嬉シイヨ♪」
+ELSEIF A == 1
+PRINTFORMW 「ワ～オ、勝利ネ！　私、君ノ判断ヲ信ジテ良カッタヨ～☆」
+ELSE
+PRINTFORMW 「ン～？　勝ッタヨ、君。私、今ノ連携ヲ覚エテオクネ♪」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ～ハ、嬉シイネ。君トハ相性ガイイノカナ？☆」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　私、ちーむノ皆ガ好キヨ。君ト一緒ニ笑エルノガ嬉シイ♪」
+ELSE
+PRINTFORMW 「アハ～ハ☆　勝ッタ後ノ甘イモノ、約束ヨ！　君、忘レナイデネ」
+ENDIF
+ENDIF
+
+CASE 3
+;--- 惜敗 ---
+; ▼ 状況: あと少しで敗れた結果。単発戦・月次・学期末で共通。
+; ◆書き方: あと少しだった悔しさ。次への意欲に転化させる。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「惜シカッタネ……アト少シダッタヨ。次ハ勝ツネ～」
+ELSEIF A == 1
+PRINTFORMW 「悔シイ！　アノ一手、私ガモット早ク気ヅケバヨカッタヨ」
+ELSE
+PRINTFORMW 「君、次モ組ンデ。今度ハ最後ノ一歩マデ走ルヨ～」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私タチ、イイ勝負シタネ。君ト反省シテ次ニ生カソウ」
+ELSEIF A == 1
+PRINTFORMW 「君ノ判断ハ悪クナカッタヨ。私ガ見落トシタ所、探ソウ」
+ELSE
+PRINTFORMW 「アハ……負ケタケド、君ト最後マデ戦エタノハ嬉シイヨ☆」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ン～、悔シイヨ！　デモ次ノ作戦ヲ考エルノハ楽シミネ～」
+ELSEIF A == 1
+PRINTFORMW 「私、今ノ悔シサ忘レナイヨ。次ハモット強クナルネ☆」
+ELSE
+PRINTFORMW 「ワ～オ！　君、元気出シテ。私タチナラ次ニ勝テルヨ～♪」
+ENDIF
+ENDIF
+
+CASE 4
+;--- 敗北 ---
+; ▼ 状況: 敗北。単発戦・月次・学期末で共通。参加賞のみ。
+; ◆書き方: 落胆。主人公を責めるかどうかで関係性の深さが出る。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「負ケタヨ……私、最後マデ諦メナカッタノニ」
+ELSEIF A == 1
+PRINTFORMW 「君、私ノコト責メテイイヨ。私、次ハモット頑張ル」
+ELSE
+PRINTFORMW 「悔シイネ。私、相手ノ動キヲ読ミ違エタヨ～」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私タチ、最後マデ戦ッタヨ。次ハ一緒ニ勝トウネ～」
+ELSEIF A == 1
+PRINTFORMW 「君、落チ込マナイデ。今日ノ負ケ、次ノ知恵ニスルヨ～」
+ELSE
+PRINTFORMW 「私、君ノコト責メナイヨ。私タチ一緒ニ頑張ッタネ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アハ……残念ネ。今度ハ私ガモット役ニ立ツヨ」
+ELSEIF A == 1
+PRINTFORMW 「君ト一緒ニ勝チタカッタ……次ノ試合モ誘ッテネ～」
+ELSE
+PRINTFORMW 「アハ～ハ☆　負ケタ後ハ甘イモノネ。君、私ト食ベテ気持チ切リ替エヨ♪」
+ENDIF
+ENDIF
+
+CASEELSE
+;--- 祝勝会（ARG=5） ---
+; ▼ 状況: 勝利後の密室祝勝会。参加は親愛・淫乱系のメンバーが中心。
+;   本体の汎用描写の前に入る、本人の誘い・甘えの一言。
+; ◆書き方: 勝利の褒美として甘える場面。参加条件が親愛・淫乱系なので大胆でよい。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、勝ッタネ！　私、君ト一緒ニ喜ビタイヨ。コッチニ来テ♪」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ、今日ノゴホウビハ君ノ隣デ休ムコトネ」
+ELSE
+PRINTFORMW 「ワ～オ、勝利ノ後ッテ、コンナニ胸ガ熱クナルノ？　君、ココニイテ☆」
+ENDIF
+ELSEIF TALENT:76	; 【淫乱】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、君ニ褒メテホシイヨ……頑張ッタノ、見テタ？☆」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　勝ッタヨ！　君ノ笑顔、私ノ金メダルヨ♪」
+ELSE
+PRINTFORMW 「アハ～ハ☆　今夜ハ私カラ君ニ近ヅクネ。勝利ノオ祝イヨ♪」
+ENDIF
+ELSEIF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ト一緒ニ勝テタノガ一番嬉シイヨ。私、君ノ手ヲ離シタクナイ」
+ELSEIF A == 1
+PRINTFORMW 「私、君ニ抱キツキタイ……今ハ我慢シナクテイイ？」
+ELSE
+PRINTFORMW 「勝利ノ熱、マダ冷メナイヨ。君、私ト一緒ニイテネ～」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ワ～オ、コレハ特別ナ夜ネ……君、私ヲ見テテ♪」
+ELSEIF A == 1
+PRINTFORMW 「アハ～ハ☆　君ト分ケ合ウ勝利、甘イネ。私、モウ少シ近クニ行クヨ♪」
+ELSE
+PRINTFORMW 「私、君ガ大好キ……今日ハソノ気持チ、隠サナイヨ♪」
+ENDIF
+ENDIF
+
+ENDSELECT
+RETURN 1
+;=========================================================
+; 第9部 無自覚処女喪失の発覚
+; 呼び出し: SOURCE の処女喪失チェック（意識下の挿入時）。
+; 前提: CFLAG:1245 が立っている（気絶中などに無自覚で処女を失った）状態で、
+;       意識のある性交で「すでに処女でない」ことに本人が気づく場面。
+; フォールバック順: キャラ別 → 汎用関数 → TALENT分岐の汎用 prose。
+;       キャラ別を書けば、そのキャラは汎用 prose の代わりにこちらが出る。
+;=========================================================
+@CHAR_UNAWARE_VIRGIN_38
+;--- 発覚した本人の台詞 ---
+; ▼ 状況: 愛する相手に初めてを捧げるつもりだった等、文脈で書き分ける。
+; ◆書き方: 「初めてはあなたに捧げたかった」子の絶望が核（汎用 prose もこの方向）。恋慕なしは混乱と拒絶。
+; 泣き崩れる寸前の、短く震える台詞が合う。説明的な長台詞にはしない。
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君……私、知ラナイ間ニ何ガアッタノ？　何モ覚エテナイヨ」
+ELSEIF A == 1
+PRINTFORMW 「君ニ初メテヲ話シタカッタノニ……私、ドウシヨウ」
+ELSE
+PRINTFORMW 「体ガ先ニ知ッテルミタイデ怖イネ。君、近クニイテヨ」
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君ニ捧ゲタカッタノ……私、何モ選ベナカッタヨ」
+ELSEIF A == 1
+PRINTFORMW 「私、君ノコト信ジテタノニ……ドウシテコウナッタノ？」
+ELSE
+PRINTFORMW 「初メテハ君ト一緒ニ迎エタカッタ……私、悲シイヨ」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私、何モ分カラナイ……ドウシテ体ガ痛イノ？」
+ELSEIF A == 1
+PRINTFORMW 「君、私ニ何ヲシタノ？　今ハ近ヅカナイデネ」
+ELSE
+PRINTFORMW 「知ラナイコトガ体ニ残ッテル……私、誰カ呼ンデヨ」
+ENDIF
+ENDIF
+RETURN 0
+
+@TRAIN_MESSAGE_UNAWARE_VIRGIN_38
+;--- 発覚の地の文（台詞ではなく描写文） ---
+; ◆書き方: 本人の様子を三人称で。瞳の揺れ、体の震え、言葉を失う過程を描写する。
+RETURN 0
+IF TALENT:88 || TALENT:89	; 【親愛/相愛】
+A = RAND:3
+IF A == 0
+PRINTFORML 
+ELSEIF A == 1
+PRINTFORML 
+ELSE
+PRINTFORML 
+ENDIF
+ELSEIF TALENT:85	; 【恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORML 
+ELSEIF A == 1
+PRINTFORML 
+ELSE
+PRINTFORML 
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORML 
+ELSEIF A == 1
+PRINTFORML 
+ELSE
+PRINTFORML 
+ENDIF
+ENDIF
+RETURN 0
+
+;=========================================================
+; 第10部 調合（COM310）
+; 呼び出し: COMF310 の調合結果処理（TRYCCALLFORM COM310_K{NO:TARGET}）。
+; 成否フラグ: 失敗作ができたときのみ TFLAG:18 == -1。それ以外は成功。
+; 注意: キャラ別を実装すると、結果別（アイテム別）の汎用地の文
+;       COM310_{結果番号} は出なくなり、全結果をこの関数が引き受ける。
+;       調合開始時の地の文は対象外（TRAIN_MESSAGE_B 側）。
+;       結果の内訳が要る場合は TFLAG:17（符号: +=使用 / -=売却、絶対値=結果番号）で判定できる。
+;=========================================================
+@COM310_K38
+;--- 調合成功 ---
+; ◆書き方: 上手くできた喜び。調合知識のあるキャラは得意げに、ないキャラは驚きと達成感で書き分ける。
+; ◆書き方（共通）: 成功/失敗の二分岐のみ（ユーザー指定）。できた物の内訳には触れず、成否への感情に絞ると全結果に使い回せる。
+
+IF TFLAG:18 >= 0	; 【成功（失敗作でない）】
+IF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「デキタヨ、君！　私ノ計算、今日モピッタリネ。コレハ大成功ヨ～♪」
+ELSEIF A == 1
+PRINTFORMW 「ワ～オ、思ッタ以上ニ上手クイッタネ。君、私ノ手際ヲ見タ？☆」
+ELSE
+PRINTFORMW 「アハ～ハ☆　成功ヨ！　覚エタ手順ヲ忘レナイノ、私ノ得意ワザネ～」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「君、見テ……デキタヨ。私タチ、息ピッタリダッタネ」
+ELSEIF A == 1
+PRINTFORMW 「エヘヘ、君ガ隣ニイタカラ落チ着イテデキタヨ。嬉シイネ♪」
+ELSE
+PRINTFORMW 「アハ～ハ☆　私、成功シタヨ！　君ト一緒ニ考エタノガ良カッタネ♪」
+ENDIF
+ENDIF
+;--- 調合失敗（失敗作） ---
+; ◆書き方: 失敗作への落胆・謝罪・照れ隠し。危ない物ができた場合は慌てを混ぜる。
+ELSE	; TFLAG:18 == -1
+IF TALENT:153 || TALENT:85	; 【恋人/恋慕】
+A = RAND:3
+IF A == 0
+PRINTFORMW 「アレ？　思ッタヨリ色ガ変ワッタヨ……君、コレハ失敗カナ？」
+ELSEIF A == 1
+PRINTFORMW 「ン～……計算、ドコデ間違エタノ？　君、私ト一緒ニ確カメテクレル？」
+ELSE
+PRINTFORMW 「アハ……ゴメンネ、君。私、覚エタハズナノニ手順ヲ間違エチャッタヨ～☆」
+ENDIF
+ELSE
+A = RAND:3
+IF A == 0
+PRINTFORMW 「ワ～オ、コレハ予想外ヨ！　君、近ヅカナイデ……イヤ、私ガ片付ケルヨ！」
+ELSEIF A == 1
+PRINTFORMW 「君、ゴメンネ……私、君ニ見セラレル結果ニシタカッタノニ」
+ELSE
+PRINTFORMW 「ウ～ン、失敗ヨ。次ハ手順ヲ一ツズツ確認スルネ、君モ手伝ッテヨ」
+ENDIF
+ENDIF
+ENDIF
+RETURN 0
+;============================================================
+; 第11部 嫌悪分岐（好感度 CFLAG:2 <= -100）
+; 対象コマンドは実行条件で弾かれないもののみ。通常口上より優先される
+; 未記入のキャラでは最初の RETURN 0 で無効化され、通常口上にフォールバックする
+;============================================================
+
+@KOJO_HATED_COM_K38
+;嫌悪時コマンド口上（好感度 CFLAG:2 <= -100 のとき通常口上より優先）
+;============================================================
+; 嫌悪状態（好感度-100以下）の個別コマンド口上
+; ※ランダム分岐は最低3つ（A = RAND:3）用意してください
+; ※愛撫・接触系はIS_HATED_FEELING_PLEASUREによる快感/不本意な身体反応分岐を用意
+; ※フェラ・手淫（4, 191）はプレイヤーがふたなりターゲットの男根に奉仕する行為です
+;============================================================
+SELECTCASE SELECTCOM
+	CASE 0	;愛撫
+		; ※触られる側
+		IF IS_HATED_FEELING_PLEASURE(0)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ……体ハ勝手ニ反応スルノニ、君ニ触ラレルノハ怖イヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「私ノ体ガ動イテモ、ウレシイワケジャナイネ。手ヲ止メテ」
+			ELSE
+				PRINTFORMW 「ドウシヨウ、望ンデナイノニ声ガ出チャウヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「君ノ手ガ触レルタビ、体ガ固マルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「触ラナイデ。私、マダ驚イテルネ」
+			ELSE
+				PRINTFORMW 「君ノ手ガ近ヅクト、ドウシテイイカ分カラナクナルヨ」
+			ENDIF
+		ENDIF
+	CASE 301	;会話
+		; ※日常系。言葉への拒絶
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「君、今ハ話シカケナイデ。声ヲ聞クト落チ着カナイヨ」
+		ELSEIF A == 1
+			PRINTFORMW 「何ヲ言ワレテモ、スグニハ信ジラレナイネ」
+		ELSE
+			PRINTFORMW 「私、少シ一人ニシテホシイヨ」
+		ENDIF
+	CASE 303	;スキンシップ
+		; ※日常系。接触への拒絶
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「アッ、肩ニ触ラナイデ……私、今ハ近クニ来テホシクナイネ」
+		ELSEIF A == 1
+			PRINTFORMW 「君ノ手ヲドケテ。急ニ触ラレルト怖イヨ」
+		ELSE
+			PRINTFORMW 「私ハ笑ッテナイヨ。今ノコト、楽シクナイネ」
+		ENDIF
+	CASE 311	;甘い言葉
+		; ※日常系。甘い言葉への不信と拒絶
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「君ノ優シイ言葉、今ハドウシテモ信ジラレナイヨ」
+		ELSEIF A == 1
+			PRINTFORMW 「私ノ話ヲ聞イテ。今ハ何モ言ワナイデネ」
+		ELSE
+			PRINTFORMW 「君ニソウ言ワレルト、胸ガ痛クナルヨ」
+		ENDIF
+	CASE 1	;クンニ
+		; ※舐められる側
+		IF IS_HATED_FEELING_PLEASURE(1)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「体ハ反応シテモ、君ニ舐メラレルノハ望ンデナイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「ンッ……ヤメテ。私、ドウシタライイカ分カラナイネ」
+			ELSE
+				PRINTFORMW 「君、聞イテ。私、今ハ触ラレタクナイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ソコハ触ラナイデ……私、ビックリシテルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「胸ヲツカマナイデ。君ノ手ガ怖イネ」
+			ELSE
+				PRINTFORMW 「君、手ヲ離シテ。私ハマダ落チ着イテナイヨ」
+			ENDIF
+		ENDIF
+	CASE 5	;胸愛撫
+		; ※揉まれる側
+		IF IS_HATED_FEELING_PLEASURE(5)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「指ヲ抜イテ。君ノ動キガ怖イヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ……痛イ。ソコマデシナイデネ」
+			ELSE
+				PRINTFORMW 「ヤメテ、君。私、今ハ受ケ入レラレナイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「体ガ勝手ニ動イテモ、私ハ望ンデナイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「ンッ……君ノ顔ヲ見ルト、ドウシテモ怖クナルネ」
+			ELSE
+				PRINTFORMW 「私ノ声ヲ聞イテ。今ハヤメテホシイヨ」
+			ENDIF
+		ENDIF
+	CASE 8	;指挿入れ
+		; ※指を入れられる側
+		IF IS_HATED_FEELING_PLEASURE(8)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「君ノ手ガ動クタビ、気持チガ遠クナルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「体ガ震エテモ、ウレシイワケジャナイネ」
+			ELSE
+				PRINTFORMW 「黙ッテイルノハ、許シタカラジャナイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「見ナイデ……私ノ体ノコトデ笑ワナイデヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「私ニ触レテ、反応ヲ確カメナイデネ」
+			ELSE
+				PRINTFORMW 「モウ少シ離レテ。今ハ息ガ苦シイヨ」
+			ENDIF
+		ENDIF
+	CASE 4	;フェラする（プレイヤーがふたなりターゲットの男根に奉仕）
+		; ※【受け】プレイヤーがふたなりキャラの男根に奉仕する逆フェラ。キャラが奉仕する側で書くな
+		IF IS_HATED_FEELING_PLEASURE(4)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「私ハドウシタライイノ？　君、手ヲ止メテヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「イヤ……見ラレルノモ触ラレルノモ、今ハ怖イネ」
+			ELSE
+				PRINTFORMW 「君、何ヲシテルノ？　私ニ教エテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「私、ヤメテッテ言ッタヨ。聞イテネ」
+			ELSEIF A == 1
+				PRINTFORMW 「体ガ動クノハ私ノ気持チト違ウヨ」
+			ELSE
+				PRINTFORMW 「痛イノニ、体ガ跳ネル……私、混乱シテルネ」
+			ENDIF
+		ENDIF
+	CASE 191	;手淫する（プレイヤーがふたなりターゲットの男根に奉仕）
+		; ※【受け】プレイヤーがふたなりキャラの男根を手淫する。キャラが奉仕する側で書くな
+		IF IS_HATED_FEELING_PLEASURE(191)
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「私ニ押シツケナイデ。今ハ怖イヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「君、ソンナ顔デ見ナイデ……私、ドウシタライイノ」
+			ELSE
+				PRINTFORMW 「手ヲ離シテ。私、ココカラ出タイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「私ノ体ヲ勝手ニ決メナイデ。チャント話ヲ聞イテヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「イヤダヨ……今ハ何モサレタクナイネ」
+			ELSE
+				PRINTFORMW 「君、少シ離レテ。私、落チ着ク時間ガホシイヨ」
+			ENDIF
+		ENDIF
+	CASEELSE	;その他のコマンド全般
+		; ※反応コマンド（500-509）への咄嗟の反応
+		A = RAND:3
+		IF A == 0
+			PRINTFORMW 「君ノ前デ無理ニ笑エナイヨ。今ハソットシテオイテネ」
+		ELSEIF A == 1
+			PRINTFORMW 「私、何度モイヤダッテ言ウノ、悲シイヨ」
+		ELSE
+			PRINTFORMW 「近ヅカナイデ……私ノ声ガ聞コエテル？」
+		ENDIF
+ENDSELECT
+RETURN 1
+
+
+@KOJO_HATED_PARTNER_K38	;パートナーに選んだ時
+;嫌悪時：パートナーに選んだ時（好感度 CFLAG:2 <= -100 のとき通常口上より優先）
+; ◆書き方: 嫌悪している相手のパートナーに選ばれた時の一言。拒絶と諦めを。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「私ヲ選ンダノ？　君ト一緒ニイルノハ、今ハ怖イヨ」
+ELSEIF A == 1
+PRINTFORMW 「君ノ隣ニ立ツト体ガ固マルネ。話シカケナイデホシイヨ」
+ELSE
+PRINTFORMW 「今日ガ終ワルマデ、少シ距離ヲトッテイテネ」
+ENDIF
+RETURN 1
+
+@KOJO_HATED_START_K38	;開始時
+;嫌悪時：開始時（遭遇・一緒に過ごす開始）（好感度 CFLAG:2 <= -100 のとき通常口上より優先）
+; ◆書き方: 嫌悪状態で調教が始まる瞬間の一言。これから始まることへの恐怖と拒絶を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「始メナイデ……私、マダ怖イヨ」
+ELSEIF A == 1
+PRINTFORMW 「君、近ヅカナイデ。誰カココニ来テホシイネ」
+ELSE
+PRINTFORMW 「オ願イ、今ハヤメテ。私ノ話ヲ聞イテヨ」
+ENDIF
+RETURN 1
+
+@KOJO_HATED_END_K38	;終了時
+;嫌悪時：終了時（好感度 CFLAG:2 <= -100 のとき通常口上より優先）
+; ◆書き方: 嫌悪状態で調教が終わった直後の一言。解放感より先に、疲弊と憎悪を。
+A = RAND:3
+IF A == 0
+PRINTFORMW 「終ワッタノ……？　モウ触ラナイデネ」
+ELSEIF A == 1
+PRINTFORMW 「私、疲レタヨ。今ハ一人ニシテ」
+ELSE
+PRINTFORMW 「君ノ顔ヲ見ルト、サッキノコトヲ思イ出シテシマウネ」
+ENDIF
+RETURN 1
+
+;==================================================
+;Part12：助手実行時の口上（対象の反応。レズっ気2以下＝嫌そう／3以上＝乗り気）
+;助手が実行したコマンドで、対応する台詞がある場合に通常口上より優先される
+;==================================================
+; 【状況】助手（女性）が調教者役となり、対象キャラにコマンドを実行する場面の、対象側の口上。
+;   対応する台詞がある場合、通常口上（_COM）より優先して呼ばれる。
+; 【分岐】ABL:9（レズっ気）で分ける。<=2 は女同士への抵抗・羞恥が強い側、>=3 は乗り気・積極的な側。
+; 【呼び方】助手への呼びかけには AITE_YOBI の %LOCALS% を使う（この関数の冒頭で取得済み）。
+; 【視点の原則】助手がプレイヤーの位置に入る。通常口上（_COM）の ▼【視点】注釈で
+;   「プレイヤー」とある部分を「助手」に読み替えると、そのままこの場面の視点になる。
+;   名前と視点が逆になるコマンドには各 CASE に ※注を付けたので、必ず確認すること。
+; 【反応の原則】助手口上の台詞は、コマンドの解説でも「女同士」であることの解説でもなく、その瞬間の生きた反応（感覚・声・懇願・羞恥）で書くこと。道具や行為の名前を台詞で読み上げない。
+@KOJO_ASSI_COM_K38
+
+CALL AITE_YOBI, 0, ASSI
+LOCALS '= @"%RESULTS%"
+; ABL:9はレズっ気。分岐は同性への関心・受け止め方の差で、技巧や経験の高さではない。高分岐でも好奇心と初心を保つ。
+; ※台詞はコマンド名の反復・説明ではなく、その瞬間の反応だけを書くこと（【共通の作法】参照）。
+SELECTCASE SELECTCOM
+	CASE 0	;愛撫
+		; ※【コマンド】助手が対象の体を手で愛撫する
+		; ※助手に触られる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ヒャッ、急ニ触ラレルトクスグッタイヨ……少シズツニシテネ」
+			ELSEIF A == 1
+				PRINTFORMW 「ソコ、ソンナ風ニ撫デルノ？　私、マダビックリシテルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、優シク触レテ……私ノ体、力ガ入ッチャウネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ手、思ッタヨリ気持チイイヨ。モウ少シ続ケテネ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……ソコ、%LOCALS%ノ指ガ来ルト体ガ熱クナルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%ノ手ガ離レルト、ナンダカ物足リナイネ。私、変カナ？」
+			ENDIF
+		ENDIF
+	CASE 1	;クンニ
+		; ※【コマンド】助手が対象の女性器を舐める（対象は舐められる側）
+		; ※舐められる側（助手が舐める）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ……ソコハ何ヲサレテルカ分カラナクテ、少シ怖イヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「ン～、%LOCALS%、急ニ顔ヲ近ヅケナイデ……心ノ準備ガ」
+			ELSE
+				PRINTFORMW 「クスグッタイノニ体ガ動イチャウネ。私、ドウシタライイノ？」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ソコヲ離レナイデ……私、変ナ声ガ出テモ笑ワナイデネ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ舌、コンナニ熱インダネ。私、覚エチャイソウヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シユックリ……ソウ、ソコガ好キネ☆」
+			ENDIF
+		ENDIF
+	CASE 2	;アナル愛撫
+		; ※【コマンド】助手が対象のアナルを指で愛撫する
+		; ※アナルを触られる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「後ロハチョット怖イヨ……%LOCALS%、急ガナイデネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコヲ触ルノ？　私、マダ慣レテナイヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲ見テテ……大丈夫カ聞イテホシイネ～♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……ソコ、力ヲ抜クカラ優シクシテヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%ノ指ガ近ヅクト、オ尻マデ緊張スルネ……デモ嫌ジャナイヨ」
+			ELSE
+				PRINTFORMW 「アハ……思ッタヨリ熱ガ広ガルヨ。%LOCALS%、手ヲ離サナイデネ」
+			ENDIF
+		ENDIF
+	CASE 3	;自慰
+		; ※【コマンド】対象が助手の前で自慰する（見られる羞恥の場面）
+		; ※助手の前で自慰する。見られる羞恥が軸
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「見テルノ？　私、ソンナニジット見ラレルト手ガ止マルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、目ヲソラシテ……%LOCALS%ノ顔ヲ見タラ恥ズカシクナルネ」
+			ELSE
+				PRINTFORMW 「私、ドウイウ顔ヲスレバイイノ？　%LOCALS%、教エテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、見テテイイヨ……デモ笑ワナイデネ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ガ見テルト思ウト、イツモヨリ体ガ熱イヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔モ見テ。隠サナイカラ、ソバニイテネ」
+			ENDIF
+		ENDIF
+	CASE 4	;フェラする
+		; ※【コマンド】助手がふたなりキャラの男根を口で愛撫する
+		; ※【キャラ受け】助手にフェラされる側（通常フェラ31・逆フェラ38と混同注意）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「エッ、ソコヲ口ニスルノ？　私、ドウ反応スレバイイノ……」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、急ニ舌ヲ動カサナイデヨ。体ガビックリシテルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソンナニ見ツメナイデ……私、力ガ抜ケチャウヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……口ガ触レルタビ、体ノ奥マデ響クネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……ソコヲ含マレルト、声ヲ我慢デキナイヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モット近クニイテ……私ノ顔ヲ見テテネ～」
+			ENDIF
+		ENDIF
+	CASE 5	;胸愛撫
+		; ※【コマンド】助手が対象の胸を揉む
+		; ※胸を揉まれる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「胸ヲ触ラレルノ、マダ少シ恥ズカシイヨ……優シクシテネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、%LOCALS%ノ手ガ大キイ……私、ビックリシタヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソンナニ揉マナイデ……クスグッタイネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～……%LOCALS%ノ手、温カイヨ。モウ少シダケネ～☆」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ、ソコヲ押サレルト胸ガ熱クナルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ声ガ聞キタイノ？　ナラ、モット続ケテヨ～」
+			ENDIF
+		ENDIF
+	CASE 6	;キスする
+		; ※【コマンド】助手と対象がキスする
+		; ※助手とのキス（相互）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、顔ガ近イヨ……キスッテコンナニ緊張スルンダネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、唇ガ触レタ……私、目ヲ閉ジテテイイ？」
+			ELSE
+				PRINTFORMW 「%LOCALS%、急ニ離レナイデネ。今ノ感ジ、忘レタクナイヨ～♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　ン……%LOCALS%ノ唇、温カイネ。モウ一度シテモイイ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……深クナルト息ガ続カナイヨ。デモ、%LOCALS%トナラ大丈夫ネ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私カラモキスシタイ……目ヲ閉ジテヨ」
+			ENDIF
+		ENDIF
+	CASE 7	;何もしない
+		; ※【コマンド】何もしない。TARGETとASSIは行為をせず、待機する。
+		; ※【助手反応】待機中にターンが進む。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDIF
+	CASE 8	;指挿入れ
+		; ※【コマンド】助手が対象の膣に指を挿れる
+		; ※指を入れられる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　指ガ入ルノ？　%LOCALS%、ユックリニシテ……マダ驚イテルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコハ初メテノ感ジ……私、息ガ止マルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、急ニ奥マデ来ナイデ。私ノ顔ヲ見テヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ指、少シズツナラ気持チイイネ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……中ヲナゾラレルト、体ガ勝手ニ力ムヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ奥ヲ確カメテ……私、%LOCALS%ニ任セルネ～」
+			ENDIF
+		ENDIF
+	CASE 9	;アナル舐め
+		; ※【コマンド】助手が対象のアナルを舐める
+		; ※アナルを舐められる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ソコヲ舐メルノ？　%LOCALS%、変ワッタコトヲ知ッテルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、クスグッタイヨ……私、ドウシタライイノ？」
+			ELSE
+				PRINTFORMW 「%LOCALS%、急ニ強クシナイデ。少シズツ慣レタイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ舌ガ動クト、体ガ震エルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……ソコヲ舐メラレルト、逃ゲルドコロジャナイヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モット近クニイテ。私、%LOCALS%ノ顔ヲ見テイタイネ」
+			ENDIF
+		ENDIF
+	CASE 10	;ローター
+		; ※【コマンド】助手が対象にローターの振動を当てる
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ、ソコガ震エル……%LOCALS%、今ノハ何？　ビックリシタヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、少シ離シテ。体ガ小サク跳ネチャウネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私、マダ慣レテナイカラユックリシテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……ソノ細カイ震エ、体ノ奥マデ来ルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……モウソコカラ離サナイデ。%LOCALS%ノ手、気持チイイヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ反応ヲ見テルノ？　ナラ、モット続ケテネ」
+			ENDIF
+		ENDIF
+	CASE 11	;バイブ
+		; ※【コマンド】助手が対象の膣にバイブを挿れる
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ソコニ入レルノ？　%LOCALS%、チョット待ッテ……急ダヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、奥マデ来タ……私、息ヲ整エタイネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ユックリ動カシテ。私、マダ驚イテルヨ☆」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ガ動クト、オ腹ノ奥ガキュットナルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……モット深ク感ジルヨ。%LOCALS%、私ノ顔ヲ見テテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、止メナイデ……私、%LOCALS%ニ任セテミルネ」
+			ENDIF
+		ENDIF
+	CASE 12	;Ｅマッサージャ
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ソノ振動強イヨ……体ガビクットシタネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコニ当テナイデ……変ナ声ガ出チャウヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、少シ弱クシテ。私、ビックリシテルネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……強イ震エガ背中マデ走ッタヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……力ガ抜ケチャウネ。%LOCALS%、ソコヲ離サナイデ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ続ケテ……私ノ体ガ熱クナッテキタヨ」
+			ENDIF
+		ENDIF
+	CASE 13	;アナルバイブ
+		; ※【コマンド】助手が対象のアナルにバイブを挿れる
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「後ロニ入レルノ？　%LOCALS%、ユックリオ願イネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ……ソコハマダ怖イヨ。私ノ手ヲ握ッテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、急ガナイデ。少シズツナラ大丈夫ヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……奥ニ響クネ。%LOCALS%、動ク前ニ声ヲカケテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……ソコマデ感ジルンダネ。私、驚イタヨ～♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今ノ場所ヲ覚エテテ。次モ優シクシテネ♪」
+			ENDIF
+		ENDIF
+	CASE 14	;クリキャップ
+		; ※【コマンド】対象のクリトリスに吸引キャップを付ける
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ソコニ何ヲツケタノ？　吸ワレル感ジガスルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、離シテ……急ニ強クナルトビックリスルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソコハクスグッタイヨ。優シクシテ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……小サナ所ガ引ッ張ラレルミタイデ、変ナ感ジネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……ソコヲ吸ワレルト、体ガ勝手ニ跳ネルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲ見テ。声ガ出テモ笑ワナイデネ☆」
+			ENDIF
+		ENDIF
+	CASE 15	;二プルキャップ
+		; ※【コマンド】対象の乳首に吸引キャップを付ける
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「胸ガ引ッ張ラレル……%LOCALS%、コレ、少シ痛イヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコハ敏感ネ。急ニシナイデヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、優シク触レテ……私、マダ落チ着カナイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……胸ノ先ガ引ッ張ラレルタビ、息ガ詰マルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……ソコヲ刺激サレルト、背中マデゾクットスルヨ～」
+			ELSE
+				PRINTFORMW 「ン～？　%LOCALS%、モウ少シダケ続ケテ。私、感ジ方ヲ覚エタイネ～♪」
+			ENDIF
+		ENDIF
+	CASE 16	;搾乳機
+		; ※【コマンド】対象の胸に搾乳機を付けて吸引する
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「胸ニ何ヲツケタノ？　%LOCALS%、少シ変ナ感ジガスルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ……吸ワレルト、胸ノ奥ガキュットスルネ～」
+			ELSE
+				PRINTFORMW 「ワ～オ！　%LOCALS%、痛クナイヨウニシテ。私、驚イテルヨ～♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～……胸ガ引ッ張ラレテ、体ノ力ガ抜ケルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%、ソコカラ離サナイデ。熱ガ広ガルヨ」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%、私ノ体カラ出ルモノマデ欲シイノ？　不思議ネ」
+			ENDIF
+		ENDIF
+	CASE 17	;オナホール
+		; ※【コマンド】対象がオナホールを持ち、助手（ふたなり時等）に使う奉仕
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「コレヲ%LOCALS%ニ使ウノ？　私、ドコヲ持テバイイノカナ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、動カシ方ガ難シイネ……%LOCALS%、教エテヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ手ヲ導イテ。上手ニデキルヨウニナリタイヨ♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～？　%LOCALS%ノ顔ガ変ワッタネ。コレガ気持チイイノ？　私モ覚エタヨ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……コノ動キガ好キナノ？　%LOCALS%、チャント教エテネ～♪」
+			ELSE
+				PRINTFORMW 「ン～？　ン～？　%LOCALS%、ドノクライガ気持チイイノ？　私、%LOCALS%ノコトモット覚エタイヨ～♪」
+			ENDIF
+		ENDIF
+	CASE 18	;シャワー
+		; ※【コマンド】助手が対象の局部にシャワーの水圧を当てる
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「水ガ急ニ当タッテビックリシタヨ！　%LOCALS%、何シテルノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコニ強ク当テナイデ……クスグッタイネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、少シ弱クシテ。私、マダ慣レテナイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……水ノ勢イガ体ニ響クネ。%LOCALS%、位置ヲ変エテヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……ソコ、熱クナッテキタ。%LOCALS%ノ手デ確カメテネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ続ケテ。私、変ナ声ガ出テモ知ラナイヨ～」
+			ENDIF
+		ENDIF
+	CASE 19	;アナルビーズ
+		; ※【コマンド】助手が対象のアナルにビーズを挿れる
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「後ロニ何カ入ッタ……%LOCALS%、急ニ動カサナイデネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、奥ガ押サレルヨ……私、マダ慣レテナイノ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、痛クナイヨウニシテ。ユックリオ願イネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……動クタビニ奥ガ揺レルヨ。%LOCALS%、気ヲツケテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……少シズツナラ平気ネ。%LOCALS%ノ手ヲ感ジルヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソノママ続ケテ……私、ダンダン平気ニナッテキタヨ♪」
+			ENDIF
+		ENDIF
+	CASE 20	;正常位
+		; ※【コマンド】助手がふたなりキャラに正常位で挿入される、または助手がキャラに挿入する
+		; ※【キャラ受け／キャラ攻め】体位：正常位
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ……一気ニ来ルト息ガ止マルヨ。ユックリシテネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、私ノ手ヲ握ッテ……体ガコワバッテルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%ノ顔ガ近イネ……私、目ヲ閉ジテモイイ？」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ重サガ伝ワルヨ。少シズツ動イテネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……奥マデ熱ガ届クヨ。私、%LOCALS%ノ声ヲ聞イテイタイ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モット近クニイテ。私、%LOCALS%ニ抱カレタイネ～」
+			ENDIF
+		ENDIF
+	CASE 21	;後背位
+		; ※【コマンド】助手が後背位で挿入する、またはされる
+		; ※【体位：後背位】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「後ロカラダト%LOCALS%ノ顔ガ見エナイヨ……手ヲ握ラセテネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、急ニ奥マデ来タ……私、少シ待ッテヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今ドンナ顔シテルノ？　返事ヲ聞カセテ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ息ガ背中ニカカルネ。ユックリ続ケテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ手ガ腰ニアルト安心スルヨ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソノママ深ク……私、%LOCALS%ノ動キニ合ワセルネ」
+			ENDIF
+		ENDIF
+	CASE 22	;アナルセックス
+		; ※【コマンド】助手がキャラのアナルに挿入する
+		; ※【キャラ受け】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「オ尻ノ奥ガ押サレルヨ……%LOCALS%、急ガナイデネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコハ痛クナリヤスイヨ。私ノ声ヲ聞イテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、少シズツネ。大丈夫カ聞キナガラ動イテヨ♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　ンッ……奥ガキュットナルネ。%LOCALS%、止マッテクレテアリガトウ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ手ガ優シイト、力ヲ抜ケルヨ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今ハ怖クナイネ。モウ少シダケ続ケテ」
+			ENDIF
+		ENDIF
+	CASE 23	;逆レイプ
+		; ※【コマンド】TARGETがASSIに挿入する（逆レイプ）。
+		; ※【役割】TARGETが挿入側。ASSIは受け手。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ワッ!? 急ニ押シ倒スナンテ、%LOCALS%モ情熱的スギルヨ～ッ！」
+			ELSEIF A == 1
+				PRINTFORMW 「チョ、チョット待ッテヨ～ッ！ ソンナニ強ク抱キツカレタラ動ケナイヨ……っ！」
+			ELSE
+				PRINTFORMW 「乱暴ナノハ困ルヨォ……私、心ノ準備ガマダダヨ……っ！」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン、フゥ……♪ 強引ニ呑ミ込マレルノ……私ノ中マデ熱クナッテ痺レチャウヨ～ッ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハッ、上カラ迫ル%LOCALS%ノ顔……スッゴク綺麗デ、私トケチャイソウダヨ……♪」
+			ELSE
+				PRINTFORMW 「モット強ク抱キシメテネ♪ 二人デイッショニ、最高ノ場所マデ泳ギ切ッチャオウヨ……♪」
+			ENDIF
+		ENDIF
+	CASE 24	;対面座位
+		; ※【コマンド】助手がキャラと対面座位で交わる
+		; ※【キャラ受け】体位：対面座位
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「向カイ合ウト%LOCALS%ノ顔ガ近イネ……恥ズカシイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、目ヲ見タママ動クノ？　私、緊張シチャウ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、抱キシメテイテ。急ニ離レナイデネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ表情ガ見エルト、体ガ熱クナルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ手ヲ握ッタママ、モウ少シ続ケテネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ目ヲ見テ。今ノ気持チ、伝ワッテル？」
+			ENDIF
+		ENDIF
+	CASE 25	;背面座位
+		; ※【コマンド】助手がキャラと背面座位で交わる
+		; ※【キャラ受け】体位：背面座位
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「背中ヲ預ケルト少シ安心スルヨ……%LOCALS%、優シクシテネ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、後ロカラ抱イテ。私、%LOCALS%ヲ感ジテイタイ」
+			ELSE
+				PRINTFORMW 「アッ、急ニ動カナイデ……息ガ追イツカナイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　ンッ……%LOCALS%ノ胸ガ背中ニ触レテルネ。温カイヨ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ト同ジリズムニナッテキタヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、離レナイデ。私、%LOCALS%ノ腕ノ中ガ好キネ♪」
+			ENDIF
+		ENDIF
+	CASE 26	;正常位アナル
+		; ※【コマンド】助手がキャラのアナルに正常位で挿入する
+		; ※【キャラ受け】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「後ロガ押サレルト怖イヨ……%LOCALS%、ユックリオ願イ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコハマダ力ガ入ルネ。少シ待ッテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ手ヲ握ッテテ。急ニ動カナイデヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……奥マデ響クネ。%LOCALS%、優シク続ケテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……サッキヨリ力ガ抜ケタヨ。%LOCALS%ノオカゲネ～」
+			ELSE
+				PRINTFORMW 「ワ～オ！　%LOCALS%、ソコマデ届クノ不思議ヨ……モウ少シダケ☆」
+			ENDIF
+		ENDIF
+	CASE 27	;後背位アナル
+		; ※【コマンド】助手がキャラのアナルに後背位で挿入する
+		; ※【キャラ受け】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「後ロカラダト力ガ入ッチャウ……%LOCALS%、急ガナイデ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、私ノ腰ヲ支エテ。チョット怖イヨ」
+			ELSE
+				PRINTFORMW 「アッ、奥ガ押サレル……%LOCALS%、止マッタママデイテネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ手ガ腰ニアルト、少シ落チ着クヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……奥マデ熱ガ伝ワルネ。私、%LOCALS%ニ任セルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ続ケテ。私、今ハ逃ゲタクナイネ」
+			ENDIF
+		ENDIF
+	CASE 28	;対面座位アナル
+		; ※【コマンド】助手がキャラのアナルに対面座位で挿入する
+		; ※【キャラ受け】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「向カイ合ッテルノニ、後ロガ気ニナルヨ……変ナ感ジネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、%LOCALS%ノ顔ガ近イ……デモソコハユックリシテヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ手ヲ握ッテ。今ハ%LOCALS%ノ顔ヲ見タイネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ヲ見ナガラダト、息ガ乱レチャウヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ手モ腰モ近イネ。私、安心スルヨ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、目ヲソラサナイデ。私、%LOCALS%ニ合ワセルネ」
+			ENDIF
+		ENDIF
+	CASE 29	;背面座位アナル
+		; ※【コマンド】助手がキャラのアナルに背面座位で挿入する
+		; ※【キャラ受け】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「背中ヲ向ケルト%LOCALS%ノ顔ガ見エナイヨ……少シ不安ネ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、後ロハユックリネ。私、マダ力ガ抜ケナイヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、手ヲツナイデテ。声ガ聞コエルト安心スルネ～♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……後ロカラ%LOCALS%ノ息ガ聞コエルヨ。近イネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ腕ニ支エラレルト、体ヲ預ケラレルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モット深ク感ジルヨ……今ノ私、%LOCALS%ダケ見テルネ～」
+			ENDIF
+		ENDIF
+	CASE 30	;手淫
+		; ※【コマンド】キャラが助手の男根を手で愛撫する
+		; ※【キャラ奉仕】キャラが助手に奉仕する側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「私ノ手デイイノ？　%LOCALS%、痛クシナイヨウニスルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、コンナ風ニ動カスノ？　%LOCALS%ノ顔ヲ見テ覚エルヨ♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%、強サハコレクライ？　私、マダ探シテルネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ反応ガ手ニ伝ワルヨ。次ハ少シ速クスルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ガ声ヲ出スト、私モ嬉シクナルヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ手ハドウカナ？　%LOCALS%ノ好キナ感ジ、少シズツ知リタイネ♪」
+			ENDIF
+		ENDIF
+	CASE 31	;フェラチオ
+		; ※【コマンド】キャラが助手の男根を口で愛撫する
+		; ※【キャラ奉仕】キャラが助手に奉仕する側（4・38と混同注意）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「口デシテホシイノ？　%LOCALS%、私ニデキルカナ……」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、近イネ……%LOCALS%、ユックリ教エテヨ」
+			ELSE
+				PRINTFORMW 「私、%LOCALS%ノ反応ヲ見ナガラヤッテミル。急ニ動カナイデネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ息ガ変ワッタヨ。今ノ、気持チヨカッタ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ味、少シ分カッタネ。モット近クニイテ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ口デドンナ感ジガスルノ？　%LOCALS%、教エテネ♪」
+			ENDIF
+		ENDIF
+	CASE 32	;パイズリ
+		; ※【コマンド】キャラが助手の男根を胸で愛撫する
+		; ※【キャラ奉仕】キャラが助手に奉仕する側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「胸デ挟ムノ？　私、アマリ大キクナイケド大丈夫？♪」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、ソンナニ近クデ見ナイデ……恥ズカシイヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、胸ガ苦シクナイカ教エテネ。私、気ニナルノ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ……%LOCALS%ノ反応、胸ニ伝ワルヨ。面白イネ～☆」
+			ELSEIF A == 1
+				PRINTFORMW 「私ノ胸デモ%LOCALS%ガ気持チイイナラ、頑張リタイヨ♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モット強ク抱イテ。私ノ胸ゴト%LOCALS%ニ触レテネ」
+			ENDIF
+		ENDIF
+	CASE 33	;素股
+		; ※【コマンド】キャラが助手の男根を股間で挟んで愛撫する
+		; ※【キャラ奉仕】キャラが助手に奉仕する側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「太モモニ当タッテル……%LOCALS%、少シクスグッタイヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ココデ挟ムノ？　私、力加減ガ分カラナイネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ足ヲ動カシテミテ。ヤリ方ヲ覚エタイヨ☆」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ熱ガ太モモニ伝ワルネ。ユックリ動カスヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ガ気持チヨサソウダト、私モ楽シイヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、コレデイイノ？　私、力加減ガマダ分カラナイヨ～」
+			ENDIF
+		ENDIF
+	CASE 34	;騎乗位
+		; ※【コマンド】キャラが助手の上に跨がって挿入される、または跨がって助手に挿入する
+		; ※【体位：騎乗位】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ上ニ乗ルノ？　私、ドコニ手ヲ置ケバイイカナ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、入ッタ……%LOCALS%、動ク前ニ少シ待ッテネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ腰ヲ支エテ。マダ慣レナイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……私ガ動クト%LOCALS%ノ顔ガ変ワルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……コノ高サダト%LOCALS%ノ目ガヨク見エルヨ」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%、私ノ動キニ合ワセテ。今ハ私ガ頑張ルネ」
+			ENDIF
+		ENDIF
+	CASE 35	;泡踊り
+		; ※【コマンド】キャラが自らの体に泡をつけて助手に密着奉仕する
+		; ※【キャラ奉仕】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「泡ガクスグッタイヨ！　%LOCALS%、笑ワナイデネ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、体ヲ寄セルト滑ルネ……%LOCALS%、支エテ」
+			ELSE
+				PRINTFORMW 「私、ドウヤッテ洗エバイイノ？　%LOCALS%、教エテヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ……泡ガハジケルタビ、%LOCALS%ノ顔ガ近クナルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、気持チイイ？　私、モウ少シ体ヲ寄セルヨ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ背中モ洗ッテ。二人デ泡ダラケネ♪」
+			ENDIF
+		ENDIF
+	CASE 36	;騎乗位アナル
+		; ※【コマンド】キャラが助手の上に跨がってアナルに挿入される
+		; ※【キャラ受け】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ上デ動クノ、少シ怖イヨ……ユックリネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコニ力ヲ入レルト痛イネ。支エテヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ腰ヲ持ッテ。急ニ動カサナイデ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ反応ガ私ノ体ニ伝ワッテクルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……コノ感ジ、少シ分カッテキタネ。%LOCALS%ノ顔、見テイテイイ？」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ガ動クト%LOCALS%ハドンナ感ジ？　声デ教エテネ」
+			ENDIF
+		ENDIF
+	CASE 37	;足扱き
+		; ※【コマンド】キャラが足を使って助手の男根を愛撫する
+		; ※【キャラ奉仕】キャラが助手に足で奉仕する側（67と混同注意）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「足デ触レルノ？　%LOCALS%、滑ラナイヨウニ気ヲツケルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ドコヲ当テレバイイノ？　%LOCALS%、教エテヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%ガ動クト私ノ足モビックリスルネ……ユックリシテ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、足ノ裏ニ%LOCALS%ノ熱ガ伝ワルヨ。変ナ感ジネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ声ヲ聞キナガラ、足ヲ動カスヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ足ハドウ？　%LOCALS%ノ反応ヲ見ナガラ覚エテイキタイヨ～☆」
+			ENDIF
+		ENDIF
+	CASE 38	;尻素股
+		; ※【コマンド】キャラが臀部を使って助手の男根を愛撫する
+		; ※【キャラ奉仕】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「オ尻デ挟ムノ？　私、バランスガ難シイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、%LOCALS%ノ熱ガ近イ……急ニ動カナイデネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ腰ヲ支エテ。力ノ入レ方ガ分カラナイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……オ尻ニ%LOCALS%ノ動キガ伝ワルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ声デ、私モ動キヤスクナルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私カラ動クネ。%LOCALS%ノ反応ヲ感ジサセテ」
+			ENDIF
+		ENDIF
+	CASE 39	;オナホ手淫
+		; ※【コマンド】オナホールを使って助手の男根を愛撫する
+		; ※【キャラ奉仕】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「コレヲ使ッテ%LOCALS%ニ気持チヨクナッテモラウノ？　難シソウネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、持ツ場所ガ違ウ？　%LOCALS%、私ノ手ヲ導イテヨ～」
+			ELSE
+				PRINTFORMW 「私、力ヲ入レスギテナイ？　%LOCALS%、チャント教エテネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ反応ヲ見テ動カシ方ガ分カッテキタヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……コノ速サガ好キ？　私、%LOCALS%ノ顔ヲ見テ覚エテオクネ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ私ニ任セテ。%LOCALS%ノ顔ヲ見ナガラ続ケルヨ」
+			ENDIF
+		ENDIF
+	CASE 40	;スパンキング
+		; ※【コマンド】助手が対象の尻を平手で叩く
+		; ※される側（SM系）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ、今ノハ痛イヨ……%LOCALS%、手加減シテネ」
+			ELSEIF A == 1
+				PRINTFORMW 「オ尻ガ熱イ……%LOCALS%、次ハ先ニ教エテ♪」
+			ELSE
+				PRINTFORMW 「私、ビックリシテ声ガ出タヨ。モウ少シ優シクネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……痛イノニ、体ガ跳ネルネ。%LOCALS%、見テタ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……次ガ来ルッテ分カッテルノニ、体ガ震エルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ強クテモ大丈夫。私ノ顔ヲ見テテネ～♪」
+			ENDIF
+		ENDIF
+	CASE 41	;鞭
+		; ※【コマンド】助手が対象を鞭で打つ
+		; ※される側（SM系）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ソレ、当タルト痛イヨ……%LOCALS%、急ニ振ラナイデ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、背中ガ熱イ……少シ待ッテネ～♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ様子ヲ見テ。マダ驚イテルヨ～♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……背中ニ走ル感ジ、思ッタヨリ強イネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ手ガ上ガルタビ、次ヲ待ッチャウヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ一度ダケ……今度ハ私ガ息ヲ整エルネ～」
+			ENDIF
+		ENDIF
+	CASE 42	;針
+		; ※【コマンド】助手が対象の体に針を刺す
+		; ※される側（SM系）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「チクットシタヨ！　%LOCALS%、何ヲシタノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ……ソコ、刺サルト怖イネ。ユックリシテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲ見ナガラニシテ。急ニシナイデヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……小サナ痛ミガ残ルネ。%LOCALS%、ソット触レテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……痛イノニ、体ノ奥ガ熱クナルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、次ハドコ？　私、目ヲソラサナイネ～」
+			ENDIF
+		ENDIF
+	CASE 43	;アイマスク
+		; ※【コマンド】対象に目隠しをして視界を奪う
+		; ※付けられる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「見エナイヨ……%LOCALS%、ドコニイルノ？　返事シテネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、急ニ暗クナッタ……私、手ヲ握ッテイタイヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソバニイテ。声ガ聞コエレバ大丈夫ネ～♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ声、ソコニイルンダネ……私、少シ安心シタヨ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「ン～、見エナイト%LOCALS%ノ気配ガヨク分カルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今ハ私ノ耳元デ話シテ。%LOCALS%ヲ感ジタイヨ」
+			ENDIF
+		ENDIF
+	CASE 44	;縄
+		; ※【コマンド】対象を縄で縛って拘束する
+		; ※縛られる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、私ノ手ヲ動ケナクシナイデ……少シ怖イヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ホドケナイネ。%LOCALS%、近クニイテ」
+			ELSE
+				PRINTFORMW 「私、動ケナイト不安ニナルヨ……急ニ引ッ張ラナイデネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ガ触レル場所ダケ分カルネ。声ヲ聞カセテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……動ケナイノニ、%LOCALS%ノ手ヲ待ッテル私ガイルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ヲ支エテ。キツクナッタラスグ緩メテネ～」
+			ENDIF
+		ENDIF
+	CASE 45	;ボールギャグ
+		; ※【コマンド】対象に猿轡を噛ませて声を奪う
+		; ※口枷をはめられる側。台詞は唸りや抗議の断片になる
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ムグッ……ンンッ！　%LOCALS%、コレヲ外シテヨ！」
+			ELSEIF A == 1
+				PRINTFORMW 「ンム……ムグッ！　%LOCALS%、聞コエテル？」
+			ELSE
+				PRINTFORMW 「ンンッ……ヤッ、ムグ……私、シャベレナイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ムグッ……アッ、%LOCALS%ノ声ガ近イネ」
+			ELSEIF A == 1
+				PRINTFORMW 「ンッ……ムグ、%LOCALS%ガ触ルト体ガ跳ネチャウヨ」
+			ELSE
+				PRINTFORMW 「ンム……%LOCALS%、私ノ手ヲ握ッテ。ココニイテネ」
+			ENDIF
+		ENDIF
+	CASE 46	;浣腸器＋プラグ
+		; ※【コマンド】対象に浣腸してプラグで栓をする
+		; ※される側（浣腸）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「オ腹ノ奥ガ押サレルヨ……%LOCALS%、ユックリニシテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、何カ入ッテキタ……私、マダ準備デキテナイネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、急ニ動カサナイデ。痛クナリソウヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……中ガイッパイニナル感ジ、変ダネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ガ優シイト、力ガ抜ケテクルヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ユックリ続ケテ。私、チャント息ヲスルネ～」
+			ENDIF
+		ENDIF
+	CASE 47	;空気浣腸
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「オ腹ガ張ッテキタヨ……%LOCALS%、モウ少シ待ッテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、内側カラ押サレル感ジ……ビックリシタネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、急ニ広ゲナイデ。私、力ガ入ッチャウヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～……オ腹ノ奥ガ伸ビルミタイデ、変ナ感覚ネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ手ガアルト、怖サガ少シ減ルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、マダ大丈夫。私ノ声ヲ聞キナガラ続ケテネ♪」
+			ENDIF
+		ENDIF
+	CASE 48	;拡張バルーン
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッチモコッチモ震エルヨ……%LOCALS%、ドコニイルノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、同時ニ来ルト体ガ追イツカナイネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、少シズツニシテ……私、ビックリシテルヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……二ツノ波ガ重ナルト、息ガ乱レルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%、私ノ反応ヲ見テル？　体ガ止マラナイヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、コノママ続ケテ。私、全部感ジタイネ」
+			ENDIF
+		ENDIF
+	CASE 49	;アナル電極
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ビリットシタ！　%LOCALS%、急ニ何ヲシタノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコニ走ルト力ガ入ルヨ……少シ止メテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今ノハビックリシタネ。弱クシテ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……ピリピリスルノガ残ッテルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……刺激ガ走ルタビ、背中マデ震エルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、次ガ来ル前ニ声ヲカケテ。私、待ッテルヨ～」
+			ENDIF
+		ENDIF
+	CASE 50	;ローション
+		; ※【コマンド】対象の体にローションを塗り広げる
+		; ※塗られる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ手ガ滑ルヨ……何カ塗ッタノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、冷タイネ。%LOCALS%、急ニ広ゲナイデ」
+			ELSE
+				PRINTFORMW 「私、ヌルヌルシテ力ガ入ラナイヨ。ユックリネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、滑ル手ガ肌ヲ通ルト変ナ感ジネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ手、ドコマデモ動クヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ体ヲモット撫デテ。%LOCALS%ノ手ガ気持チイイネ～♪」
+			ENDIF
+		ENDIF
+	CASE 51	;媚薬
+		; ※【コマンド】対象に媚薬を使う
+		; ※飲まされる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、何カ飲マセタ？　胸ガ少シ熱イヨ☆」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ……急ニ体ガポカポカスルネ。%LOCALS%、大丈夫？」
+			ELSE
+				PRINTFORMW 「私、頭ガボンヤリスル……%LOCALS%、ソバニイテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、体ノ奥ガ熱クナルネ。%LOCALS%ノ声ガヨク聞コエルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ニ触レラレルト、イツモヨリ敏感カモネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今ハ%LOCALS%ノコトバカリ考エチャウヨ」
+			ENDIF
+		ENDIF
+	CASE 52	;利尿剤
+		; ※【コマンド】対象に利尿剤を使い排尿を促す
+		; ※飲まされる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、トイレニ行キタイヨ……少シ待ッテネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、マタオ腹ガ落チ着カナイ……%LOCALS%、困ッタヨ」
+			ELSE
+				PRINTFORMW 「私、今スグ行キタイノニ……%LOCALS%、見ナイデネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、我慢デキナクナリソウヨ。%LOCALS%、向コウヲ向イテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……コンナニ急ニ来ルナンテ思ワナカッタネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ無理カモ……私ノ手ヲ握ッテテヨ」
+			ENDIF
+		ENDIF
+	CASE 53	;ビデオカメラ
+		; ※【コマンド】対象をビデオカメラで撮影する
+		; ※撮られる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ソンナニジット見ナイデ……アトデ見返スノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、今ノ顔マデ残ルノ？　私、恥ズカシイヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ変ナトコロハ映サナイデネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ガ見テルト思ウト笑エナイヨ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……後デ二人デ見ルナラ、少シダケ許スネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ声モ残ッテル？　%LOCALS%、消サナイデヨ」
+			ENDIF
+		ENDIF
+	CASE 54	;野外プレイ
+		; ※【コマンド】屋外で対象と行為に及ぶ
+		; ※助手と野外で行為。晒される羞恥が軸
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「外ハ誰カ通ルカモシレナイヨ……%LOCALS%、少シ隠レテネ」
+			ELSEIF A == 1
+				PRINTFORMW 「風ガ冷タイヨ。%LOCALS%、私ヲ抱キシメテ」
+			ELSE
+				PRINTFORMW 「アッ、足音ガシタ！　%LOCALS%、静カニシテヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……外ノ風ガ当タルタビ、体ガゾクットスルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……誰カニ気ヅカレソウデ、%LOCALS%ノ手ヲ強ク握ッチャウヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ大胆ニシテ。見ツカル前ニネ～♪」
+			ENDIF
+		ENDIF
+	CASE 57	;羞恥プレイ
+		; ※【コマンド】人目や恥ずかしい格好で対象を晒す
+		; ※晒される側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ソンナニ見ラレタラ、私ドウシテイイカ分カラナイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、ソコマデ見セルノ？　私、恥ズカシイネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、笑ワナイデ……私、本気デ困ッテルヨ♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ、ミンナノ視線ガ集マル……%LOCALS%ダケ見テテネ」
+			ELSEIF A == 1
+				PRINTFORMW 「ン～、見ラレテルト思ウト声ガ小サクナルヨ～」
+			ELSE
+				PRINTFORMW 「アハ……誰カニ気ヅカレソウ。%LOCALS%、モット近クニ来テネ」
+			ENDIF
+		ENDIF
+	CASE 58	;お風呂場プレイ
+		; ※【コマンド】風呂場で対象と行為に及ぶ
+		; ※助手と入浴中の行為
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「オ湯ガ熱イヨ……%LOCALS%、急ニ触ラナイデネ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、濡レタ床デ滑リソウ……%LOCALS%、手ヲ貸シテ」
+			ELSE
+				PRINTFORMW 「湯気デ%LOCALS%ノ顔ガヨク見エナイネ……近クニイテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、オ湯ノ中ダト%LOCALS%ノ手ガイツモヨリ温カイヨ☆」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……水ノ音ニ声ガマギレルネ。%LOCALS%、モウ少シ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、湯冷メスル前ニ、私ヲ抱キシメテネ」
+			ENDIF
+		ENDIF
+	CASE 59	;新妻プレイ
+		; ※【コマンド】新妻プレイ。TARGETの裸エプロンを着用・解除する。
+		; ※【ASSIPLAY条件】助手プレイでは、着用済みの裸エプロンを解除する場合だけ実行可能。新規着用は不可。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「」
+			ELSEIF A == 1
+				PRINTFORMW 「」
+			ELSE
+				PRINTFORMW 「」
+			ENDIF
+		ENDIF
+	CASE 60	;助手にキスさせる
+		; ※【コマンド】対象から助手にキスさせる（対象が能動）
+		; ※キャラが助手にキスする側（能動）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「私カラキススルノ？　%LOCALS%、目ヲ閉ジテネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、私ノ方カラ近ヅイタラ驚イタ？　ゴメンヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%ニ教ワッタ挨拶、今度ハ私カラスルネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ唇ニ触レルト少シ緊張スルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノキス、前ヨリ落チ着イテ受ケ止メラレルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私カラモウ一度シテイイ？　今度ハユックリヨ」
+			ENDIF
+		ENDIF
+	CASE 61	;クンニ強制
+		; ※【コマンド】対象に助手の女性器を舐めさせる（対象の奉仕）
+		; ※【キャラ攻め】キャラが助手の女性器を舐める側。舐められる1と混同するな
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ソコヲ舐メルノ？　私、ドウシタライイカ分カラナイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、顔ガ近イネ……%LOCALS%、急ニ動カナイデ」
+			ELSE
+				PRINTFORMW 「私ノ舌、変ジャナイ？　%LOCALS%、教エテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ反応ガ近クテ、私マデドキドキスルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……ソコヲ舐メルト、%LOCALS%ノ体ガ震エルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ舌ハドウカナ？　%LOCALS%ノ反応ヲモット知リタイネ」
+			ENDIF
+		ENDIF
+	CASE 62	;ダブル素股
+		; ※【コマンド】キャラと助手の二人で主人の男根を股間で挟んで奉仕する
+		; ※【協力奉仕】助手と協力してマスターに奉仕
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ト一緒ニ動クノ、タイミングガ難シイネ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、急ニ動カナイデヨ。私、息ガ合ワナクナッチャウ」
+			ELSE
+				PRINTFORMW 「アッ、熱ガ近イ……二人デ合ワセルトコンナ感ジナノ？」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ反応ヲ見ナガラ動クト、私モ楽シクナルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……私トアノ子、同ジ動キヲシテルネ。%LOCALS%ハドウ？」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シコッチニ来テ。私タチ、息ヲ合ワセルヨ」
+			ENDIF
+		ENDIF
+	CASE 63	;貝あわせ
+		; ※【コマンド】対象ともう一人の女性器同士を擦り合わせる
+		; ※相互（女性器同士を合わせる）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「近イネ……%LOCALS%、ドウ動ケバイイノカナ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコガ触レルトクスグッタイヨ。ユックリネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、顔ヲ見テイテモイイ？　私、緊張シテル」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ温度ガ伝ワルヨ。私、ビックリネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……同ジリズムニナルト気持チイイネ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ続ケテ。%LOCALS%ト一緒ダト安心スルヨ♪」
+			ENDIF
+		ENDIF
+	CASE 64	;３Ｐ
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、アノ子モイルノ？　私、少シ緊張シテルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、二人ノ手ガ同時ニ来タ……ドッチヲ見レバイイネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、急ガナイデ。私、順番ニ感ジタイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ声ガ聞コエルト安心スルネ。ソバニイテ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……二人トモ優シイネ。私、笑ッチャウヨ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、%LOCALS%ト一緒ニ私ヲ困ラセルノ？　少シダケナライイヨ～♪」
+			ENDIF
+		ENDIF
+	CASE 65	;助手を犯させる
+		; ※【コマンド】TARGETがASSIを犯す（TARGETが挿入側）。
+		; ※【役割】ASSIは受け手。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、私カラ近ヅクヨ。急ニ動カナイデネ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲ見テ。今ハ私ガ動クカラ」
+			ELSE
+				PRINTFORMW 「アハ……%LOCALS%ノ反応、私ニモ聞カセテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ体ガ震エルノ、私ノ手ニ伝ワルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、私ノ腰ヲ支エテ。%LOCALS%ノ声ヲ聞キナガラ、動キヲ合ワセルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、最後マデ私ヲ見テテ。私、%LOCALS%ノコト離サナイネ～」
+			ENDIF
+		ENDIF
+	CASE 66	;Ｗフェラ
+		; ※【コマンド】キャラ一人が主人と助手の二本の男根に交互・同時に奉仕する
+		; ※【キャラ奉仕】キャラ一人が二本を相手に奉仕（68ダブルフェラと混同注意）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「君ト%LOCALS%、二人トモコッチヲ向イテネ。私、順番ガ分カラナイヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、二人ノ声ガ同時ニ聞コエル……私、ビックリシタネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、急ガナイデ。君モ、私ノペースニ合ワセテヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、君ノ反応モ%LOCALS%ノ声モ近イネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……二人ガ喜ンデクレルト、私モ嬉シイヨ～☆」
+			ELSE
+				PRINTFORMW 「君、%LOCALS%ト一緒ニ私ヲ褒メテネ。モット頑張ルヨ♪」
+			ENDIF
+		ENDIF
+	CASE 67	;足コキする
+		; ※【コマンド】助手がキャラの男根を足で愛撫する
+		; ※【キャラ受け】助手に足でされる側（37足扱きと混同注意）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「足デ触ラレルノ？　%LOCALS%、クスグッタイヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコハ敏感ネ……%LOCALS%、優シクシテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲ見テ。今ノ感覚、初メテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……足ガ動クタビニ体ガ震エルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ足、思ッタヨリ上手ダヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ反応ヲ見テ。ソコ、モウ一度シテネ」
+			ENDIF
+		ENDIF
+	CASE 68	;ダブルフェラ
+		; ※【コマンド】キャラと助手の二人で主人の男根を同時に口で愛撫する
+		; ※【協力奉仕】助手とキャラの二人でマスターに奉仕（66Ｗフェラと混同注意）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「君、アノ子モ一緒ニイルノ？　私、ドコヲ見レバイイノ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、二人ノ息ガ近イ……私、顔ガ熱クナッタヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、君ニ合ワセテユックリネ。私、マダ緊張シテル」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、君ノ声ヲ聞キナガラダト落チ着クネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……君ガ喜ンデクレルナラ、私モ頑張ルヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、君ト息ヲ合ワセテ。二人デ君ヲ喜バセルネ～」
+			ENDIF
+		ENDIF
+	CASE 69	;シックスナイン
+		; ※【コマンド】助手とキャラが互いの秘所を同時に愛撫し合う
+		; ※【相互奉仕】お互いに愛撫し合う関係
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「顔ガ近イヨ……%LOCALS%、少シ待ッテネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコニ舌ガ触レルトクスグッタイヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ声ガ聞コエル？　アノ子ノコトモ気ニシテネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……私ガ触レルタビ、%LOCALS%モ反応スルンダネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……オ互イニ近イト、%LOCALS%ノ顔ガヨク見エルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソノママ続ケテ。私モ%LOCALS%ニ返スネ～」
+			ENDIF
+		ENDIF
+	CASE 70	;罵倒
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「体ガ動カナイヨ……%LOCALS%、少シ怖イネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、私ノ腕マデ止マッテル……%LOCALS%、声ヲ聞カセテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ヲ見テルノ？　何モデキナイト恥ズカシイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、動ケナイノニ%LOCALS%ノ手ハ分カルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ニ任セテイルト、力ヲ抜イテイラレルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノソバニイテ。動ケナクテモ%LOCALS%ヲ感ジタイネ」
+			ENDIF
+		ENDIF
+	CASE 71	;秘貝開帳
+		; ※【コマンド】対象の女性器を手で広げて晒す
+		; ※自分の性器を開いて見せる側。晒す羞恥が軸
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ソコヲ開クノ？　私、見ラレルト恥ズカシイヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソンナニ見ナイデ……私、マダ慣レテナイネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ユックリネ。私ノ顔ヲ見ナガラニシテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ニ見セルノハ照レルケド、逃ゲタクナイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%、チャント見テテ。私カラ見セテアゲルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノコトモットヨク見テ。隠サナイヨ」
+			ENDIF
+		ENDIF
+	CASE 72	;サラシ
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッチモコッチモ同時ニ来ルト、私追イツカナイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、少シズツニシテ……体ガビックリシテルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ声ヲ聞イテ。急ニ強クシナイデヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……何カ所モ熱クナルト、息ガ乱レルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ手ガ重ナルタビ、体ガ震エルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、全部感ジタイカラ、止メナイデネ」
+			ENDIF
+		ENDIF
+	CASE 73	;制服プレイ
+		; ※【コマンド】制服など学生の格好で行為に及ぶ
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、イツモト雰囲気ガ違ウネ……私、チョット緊張スルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、役ニナリキルノ？　私、ドウ話セバイイカナ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、笑ワナイデネ。私モ真面目ニヤッテルヨ～♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ……%LOCALS%ガソノ気ナラ、私モ最後マデ付キ合ウネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、私ノコト先生ミタイニ見テル？　変ナ感ジヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今ダケハ%LOCALS%ノ言ウコト聞イテアゲルネ」
+			ENDIF
+		ENDIF
+	CASE 74	;公開野外ライブ
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「誰カニ見ラレルト思ウト、声ガ小サクナルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、私ノコト見テル？　他ノ人ノ目ガ怖イネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソバニイテ。私、ヒトリデ立ッテイラレナイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ、視線ガ集マッテル……%LOCALS%、私ヲ見失ワナイデ」
+			ELSEIF A == 1
+				PRINTFORMW 「ン～、恥ズカシイノニ体ガ熱イネ。私、変カナ♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ダケヲ見テ。ホカノ人ノ声ハ聞キタクナイヨ」
+			ENDIF
+		ENDIF
+	CASE 75	;言葉責め
+		; ※【コマンド】言葉で対象を辱め責める
+		; ※助手に言葉で責められる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ソンナ言イ方シナイデ……私、傷ツクヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「ン～？　%LOCALS%、私ヲ馬鹿ニシナイデ。何モ面白クナイネ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソノ言葉ハイヤヨ。モウ言ワナイデ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ……ソンナコト言ワレルト、顔ガ熱クナルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、モット優シクカラカッテ……私、聞イテルカラネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ガ困ル顔ヲ見タイノ？　モウ少シダケナライイヨ」
+			ENDIF
+		ENDIF
+	CASE 76	;双頭バイブ
+		; ※【コマンド】双頭バイブで対象ともう一人を繋ぐ
+		; ※相互（双頭バイブの両端を分け合う）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　中デ別ノ何カガ動ク……%LOCALS%、コレ不思議ヨ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、奥マデ引ッ張ラレル感ジ……私、力ガ入ルネ」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%、ユックリ動イテ。私、マダ驚イテルヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ワ～オ！　ンッ……動クタビニ%LOCALS%ニモ響クンダネ。不思議ネ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……同ジリズムデ揺レルヨ。私、%LOCALS%ヲ感ジテル」
+			ELSE
+				PRINTFORMW 「%LOCALS%、離レナイデ。二人デ一緒ニ感ジタイネ♪」
+			ENDIF
+		ENDIF
+	CASE 78	;母乳飲み
+		; ※【コマンド】助手がキャラの胸から分泌される母乳を吸い飲む
+		; ※【キャラ受け】母乳を飲まれる側（分泌状態前提）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ソコヲ飲ムノ？　私、チョットクスグッタイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、吸ワレルト胸ノ奥ガムズムズスルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソンナニ急ガナイデ……私、ビックリシテルヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ガ飲ムタビ、胸ガ張ル感ジガスルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ガ嬉シソウダト、私モ恥ズカシクナクナルヨ♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モット飲ンデモイイヨ。私、%LOCALS%ニアゲタイネ」
+			ENDIF
+		ENDIF
+	CASE 79	;乳搾り
+		; ※【コマンド】助手がキャラの胸を手で搾って母乳を出す
+		; ※【キャラ受け】母乳を搾られる側（分泌状態前提）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「胸ガ張ッテキタヨ……%LOCALS%、ドウシタライイノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコヲ押スト出テクルネ。私、驚イタヨ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、少シ優シクシテ。胸ガ敏感ニナッテルネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……強ク押サレルト体ガビクットスルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ手デ楽ニナルネ。私、助カッタヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シダケオ願イ。%LOCALS%ニ任セルネ～」
+			ENDIF
+		ENDIF
+	CASE 80	;イラマチオ
+		; ※【コマンド】助手が対象の喉奥まで男根を入れる
+		; ※【キャラ受け】口/喉を使われる側（イラマチオ）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ、%LOCALS%ノ息ガ近イヨ……急ニ奥マデ来ナイデネ」
+			ELSEIF A == 1
+				PRINTFORMW 「私、息ガ苦シイ……%LOCALS%、少シ待ッテヨ」
+			ELSE
+				PRINTFORMW 「ンッ、口ノ奥マデ入ルト声ガ出ナイネ……ユックリ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、私ノ頭ヲ押サナイデ。自分デ呼吸シタイヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……息ヲスルタビ、%LOCALS%ノ体ガ近イネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、奥マデ来テモイイヨ。私、%LOCALS%ヲ受ケ止メルネ」
+			ENDIF
+		ENDIF
+	CASE 81	;フィストファック
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「エエッ!? ウソデショ……手ガ丸ゴト入ルナンテ、私ノオ腹壊レチャウヨ～っ！」
+			ELSEIF A == 1
+				PRINTFORMW 「ヒィッ……アアッ……！ オ腹ノ中ガパンパンニ広ゲラレテ……息ガ苦シイヨ……っ！」
+			ELSE
+				PRINTFORMW 「ヤ、ヤメテ～ッ！ ソンナ大キイノ、私ノ体ニ入ルワケナイヨォ……っ！」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ハァ……ッ、ハァ……ッ！ オ腹ノ奥マデみっちり埋マル感覚……スゴイ、頭ガポワポワニナルヨ……♪」
+			ELSEIF A == 1
+				PRINTFORMW 「クゥッ……♪ 腕ガ動クタビニ中ガ熱クナッテ……壊レソウナノニ気持チイイヨ～ッ♪」
+			ELSE
+				PRINTFORMW 「アハッ、私ノ中、コンナニ広ゲラレチャッタネ……スッゴク深クテ、トケチャイソウダヨ……♪」
+			ENDIF
+		ENDIF
+	CASE 82	;アナルフィスト
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「チョット待ッテヨ～ッ！ お尻ニ手ナンテ、絶対ニ入ラナイヨ～ッ！」
+			ELSEIF A == 1
+				PRINTFORMW 「ウワァッ……！ お尻ガ裂ケチャイソウダヨ……痛クテ涙ガ出チャウ……っ！」
+			ELSE
+				PRINTFORMW 「ソンナ太イノ無理ダヨォ……ッ！ %LOCALS%、オ願イダカラ抜イテ……っ！」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン、グゥゥ……ッ！ お尻ノ奥マデ手デ抉ラレルノ……熱クテ痺レチャウヨ～ッ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「ア、アハァッ……♪ お尻ガコンナニ広ゲラレテルノニ……ゾクゾクシテ腰ガ勝手ニ動クヨ……ッ！」
+			ELSE
+				PRINTFORMW 「スゴイ……お尻ノ中、腕ノ形ガ分カルクライみっちりダヨ……モット奥マデ突イテェ……♪」
+			ENDIF
+		ENDIF
+	CASE 83	;両穴フィスト
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「リ、両方同時ナンテ無理ダヨ～ッ！ 私ノ体ガ二ツニ裂ケチャウヨ……っ！」
+			ELSEIF A == 1
+				PRINTFORMW 「ギャァァッ……！ 前モ後ロモ腕デ塞ガレテ……オ腹ガ破裂シチャウヨォ……ッ！」
+			ELSE
+				PRINTFORMW 「タ、助ケテヨ～ッ！ 息ガ出来ナイヨ、オ腹ノ中グチャグチャニサレチャウ……っ！」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ア、ハァァッ……！ 前モ後ロモオ腹ノ奥デ擦レ合ッテ……私、完全ニ狂ッチャイソウダヨ……♪」
+			ELSEIF A == 1
+				PRINTFORMW 「クゥゥ……ッ♪ 両穴ヲ腕デ抉ラレルノ……スゴスギテ、涙モヨダレモ止マラナイヨォ……ッ！」
+			ELSE
+				PRINTFORMW 「アハッ……オ腹ノ中、全部%LOCALS%ノ腕ニナッチャッタ……最高ニ気持チイイヨ……♪」
+			ENDIF
+		ENDIF
+	CASE 84	;Ｇスポット刺激
+		; ※【コマンド】助手が対象のGスポットを刺激する
+		; ※刺激される側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「オ腹ノ奥ヲ押サレルト、変ナ感ジガスルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、ソコハ強クシナイデ……私、マダ慣レテナイネ」
+			ELSE
+				PRINTFORMW 「アッ、押サレルタビニオ腹ガキュットナルヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……ソノ場所ヲ押サレルト、体ガ跳ネルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……ソコ、押サレルト奥マデ響クヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソコヲユックリ押シテ。私、モット感ジタイネ」
+			ENDIF
+		ENDIF
+	CASE 85	;放尿
+		; ※【コマンド】対象が助手の前で排尿する
+		; ※キャラが放尿する。見られる羞恥が軸
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、今ハ見ナイデ……私、トイレニ行キタイヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、急ニ我慢デキナクナッタネ。%LOCALS%、向コウヲ見テ」
+			ELSE
+				PRINTFORMW 「私、ココデ出チャウノ？　恥ズカシイヨ……」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ前ダト落チ着カナイネ。少シ待ッテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……出ルトコロマデ見テタノ？　%LOCALS%、変ワッテルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ我慢デキナイヨ……%LOCALS%ノ手ヲ握ラセテ」
+			ENDIF
+		ENDIF
+	CASE 86	;強制放尿
+		; ※【コマンド】対象を強制的に排尿させる
+		; ※放尿させられる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ヤメテ、私マダ行キタクナイヨ！」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、無理ニサセナイデ……怖イネ」
+			ELSE
+				PRINTFORMW 「アッ、止メテ！　私、コンナトコロデ嫌ヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……勝手ニ体ヲ押サエナイデ。イヤッテ言ッテルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「私ノ声ヲ聞イテ！　%LOCALS%、今スグ手ヲ離シテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ十分ヨ……オ願イ、止メテネ」
+			ENDIF
+		ENDIF
+	CASE 87	;岩清水
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「オ腹ノ中ニ入ッテクル……%LOCALS%、ユックリシテヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、押シ込マレルト苦シイネ。少シ待ッテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲ見テ。急ニ動カサナイデ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……オ腹ガイッパイニナル感ジ、変ダヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ガ優シクシテクレルト、力ガ抜ケルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シナラ大丈夫。私、息ヲ整エルヨ～♪」
+			ENDIF
+		ENDIF
+	CASE 88	;乱れ牡丹
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「胸ガ濡レテル……%LOCALS%、私ドウナッテルノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコヲ触ラレルトマタ出テクルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ胸ヲ見テルノ？　恥ズカシイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、胸ガ張ッテルノガ楽ニナルネ。%LOCALS%、続ケテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ガ受ケ止メテクレルト安心スルヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ体ノコト、%LOCALS%ニ任セテモイイネ～」
+			ENDIF
+		ENDIF
+	CASE 89	;女体盛り
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ソコハクスグッタイヨ……優シク洗ッテネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、背中ニ泡ガツイタ……%LOCALS%、手ガ届カナイ」
+			ELSE
+				PRINTFORMW 「私、自分デ洗エルヨ。%LOCALS%、ソンナニ見ナイデ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　ン～、%LOCALS%ノ手デ洗ワレルト温カイネ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%、ソコマデ丁寧ニシテクレルノ？」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今度ハ私ガ%LOCALS%ヲ洗ウネ。動カナイデヨ」
+			ENDIF
+		ENDIF
+	CASE 90	;アナル愛撫させる
+		; ※【コマンド】対象が助手のアナルを愛撫する（対象の奉仕）
+		; ※【キャラ攻め】キャラが助手のアナルを愛撫する側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ソコヲ舐メルノ？　私、少シ緊張スルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、急ニ動カナイデ。私ノ舌ガ当タッチャウネ」
+			ELSE
+				PRINTFORMW 「アッ、近イヨ……何ヲスレバイイカ教エテネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ反応ガ伝ワルト私モドキドキスルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ後ロ側、舐メルト変ナ感ジネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、力ヲ抜イテ。私ガユックリシテアゲルヨ～」
+			ENDIF
+		ENDIF
+	CASE 93	;アナル奉仕強制
+		; ※現行TRAIN.CSV非掲載：通常の助手調教では選択・到達しない。既存台詞は保持。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ビリットシタヨ！　%LOCALS%、ソコハ急ニシナイデネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、力ガ抜ケル……%LOCALS%、少シ弱クシテ」
+			ELSE
+				PRINTFORMW 「私、ビックリシテ声ガ出タヨ。次ハ教エテネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……小サナ刺激ガ奥マデ走ルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……ビリビリスルタビ、%LOCALS%ノ手ヲ強ク握ッチャウヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今ノ強サハ大丈夫ヨ。私、ソノ反応ヲ少シ分カッテキタネ～」
+			ENDIF
+		ENDIF
+	CASE 110	;クスコ
+		; ※【コマンド】助手が対象にクスコを挿れて開く（対象はされる側）
+		; ※【キャラ受け】クスコを挿入される側。攻めの203と混同するな
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ、ソコヲ開カレルト怖イヨ……ユックリネ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、何ヲ入レタノ？　私、マダ準備デキテナイネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ手ヲ握ッテ。急ニ広ゲナイデヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～……奥ガ開ク感ジ、不思議ネ。%LOCALS%、痛クナイカ聞イテ☆」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……少シズツナラ平気ヨ。%LOCALS%、私ヲ見テテネ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シダケ確カメテ。私、力ヲ抜クヨ～」
+			ENDIF
+		ENDIF
+	CASE 120	;キス正常位
+		; ※【コマンド】正常位で挿入しながらキスする
+		; ※挿入されながらキス（受け+相互）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ顔ガ近イヨ……中マデ響イテ、息ガ乱レルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ～ハ☆　アッ、キスシナガラ動カナイデ……私、驚イテルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、抱キシメテ。急ニ離レナイデネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ唇ト体、同時ニ感ジルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……目ヲ閉ジテモ%LOCALS%ガ近イネ。モットキスシテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、奥マデ来テ。%LOCALS%ノ口ヲ離サナイデネ」
+			ENDIF
+		ENDIF
+	CASE 121	;キス後背位
+		; ※【コマンド】後背位で挿入しながら振り向いてキスする
+		; ※挿入されながらキス（受け+相互）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　後ロカラナノニ、%LOCALS%ノ唇ガ触レルノ不思議ヨ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、振リ向イタラキス？　私、息ガ止マリソウネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、急ニ動カナイデ。%LOCALS%ノ顔ヲ見タイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……振リ向クタビ、%LOCALS%ガソコニイルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……後ロカラ抱カレテ、%LOCALS%ノキスモ近イヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲコッチニ向ケテ。モットキスシテネ」
+			ENDIF
+		ENDIF
+	CASE 122	;キス対面座位
+		; ※【コマンド】対面座位で挿入しながらキスする
+		; ※挿入されながらキス（受け+相互）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ト向キ合ウト、逃ゲラレナイクライ近イネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、腰ガ動クトキスガ途切レチャウヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ頬ニ触レテ。%LOCALS%ノ顔ヲ見テイタイ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ手ヲ握ルト、奥マデ熱クナルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ目ヲ見ナガラダト、モット感ジルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ヲ抱キシメテ。キスモ止メナイデヨ」
+			ENDIF
+		ENDIF
+	CASE 123	;キス背面座位
+		; ※【コマンド】背面座位で挿入しながら振り向いてキスする
+		; ※挿入されながらキス（受け+相互）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「振リ向イテキススルノ？　%LOCALS%、器用ダネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、背中カラ抱カレルト顔ガ熱イヨ♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲ見ツケテ。唇、ココニアルネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ガ後ロニイルノニ、口ハ近イヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ腕ノ中デ振リ向クノ、好キカモネ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今度ハモット深クキスシテヨ」
+			ENDIF
+		ENDIF
+	CASE 124	;キス騎乗位
+		; ※【コマンド】騎乗位で挿入しながらキスする
+		; ※挿入されながらキス（受け+相互）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ上ニイルト、キスマデ私ガ決メルノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、私ガ動クタビ唇ガズレルネ……%LOCALS%、待ッテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、腰ヲ支エテ。%LOCALS%ニキスシナガラ動キタイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノキスデ、私ノ動キガ止マリソウネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……私カラ深クシテアゲルヨ。目ヲ閉ジテネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノペースニ合ワセテ。キスモ離サナイデ」
+			ENDIF
+		ENDIF
+	CASE 160	;69クンニ
+		; ※【コマンド】向かい合って互いの局部を舐め合う
+		; ※相互（女性同士で舐め合う）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ舌ガ近イヨ……私、ドコヲ向ケバイイノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、同時ニ触レルト恥ズカシイネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲ見テ。急ニ離レナイデヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ舌ガ動クト、私モ返シタクナルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……近イママ一緒ニ感ジルノ、不思議デ楽シイヨ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ続ケテ。私モ%LOCALS%ニ返スネ」
+			ENDIF
+		ENDIF
+	CASE 181	;コンドーム
+		; ※【コマンド】挿入前にコンドームを装着する
+		; ※行為前の避妊の実務場面
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、コレヲ私ガ手伝ウノ？　少シ緊張スルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、手ガ滑リソウ……%LOCALS%、ジットシテテネ～」
+			ELSE
+				PRINTFORMW 「私、チャントデキテル？　%LOCALS%、痛クナイ？」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノタメナラコウイウ準備モ覚エルヨ～☆」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……私ノ手デ整エルト、%LOCALS%ノ顔ガ赤クナルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、コレデ大丈夫？　ヨシ、続ケテイイヨ～♪」
+			ENDIF
+		ENDIF
+	CASE 182	;コンドーム精飲(P)
+		; ※【コマンド】主人公の精液入りコンドームを対象に飲ませる
+		; ※キャラが飲む側（相手はプレイヤー）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「君ノモノヲ口ニスルノ？　私、少シ恥ズカシイヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、君ノ味ガ残ッテル……コレヲ飲ムンダネ～♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲ見ナイデ。今ハ緊張シテルヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～……君ノモノ、思ッタヨリ濃イネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……君ガクレタモノナラ、私チャント受ケ取ルヨ～」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%、モウ少シ欲シイ？　私、君ノタメナラ平気ネ」
+			ENDIF
+		ENDIF
+	CASE 183	;コンドーム精飲(A)
+		; ※【コマンド】助手の精液入りコンドームを対象に飲ませる
+		; ※キャラが飲む側（相手は助手）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ノジャナイ味ガスル……私、ドウシタライイノ？♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、%LOCALS%ノモノヲ飲ムノ？　少シビックリシタヨ」
+			ELSE
+				PRINTFORMW 「私、知ラナイ人ノモノミタイデ変ナ感ジネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～……%LOCALS%ノ熱ガ口ニ残ルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ、%LOCALS%ガ見テルト余計ニ恥ズカシイネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲ見テ。チャント飲ンダヨ」
+			ENDIF
+		ENDIF
+	CASE 186	;排卵誘発剤
+		; ※【コマンド】対象に排卵誘発剤を飲ませる
+		; ※薬を飲む/飲まされる場面
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「コレ、少シ苦イヨ……%LOCALS%、何ヲ飲マセタノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、喉ノ奥ガ熱クナッタネ。%LOCALS%、大丈夫？♪」
+			ELSE
+				PRINTFORMW 「私、体ノ中ガ落チ着カナイ……ソバニイテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、オ腹ノ奥ガジンワリ熱イネ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……体ノ変化、%LOCALS%ニモ分カル？　私、不思議ヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、%LOCALS%ガ見テテクレルナラ、少シ安心ネ♪」
+			ENDIF
+		ENDIF
+	CASE 187	;緊急避妊薬
+		; ※【コマンド】対象に緊急避妊薬を飲ませる
+		; ※薬を飲む/飲まされる場面
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%、コレハ何ノタメ？　私、急ニ飲ンデ驚イタヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「苦イネ……%LOCALS%、オ水ヲチョウダイ」
+			ELSE
+				PRINTFORMW 「私ノ体、コレデ大丈夫ナノ？　%LOCALS%、チャント教エテヨ～♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、飲ンダ後モ胸ガザワザワスルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ガソバニイルト、少シ安心デキルヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ落チ着イタネ。私、%LOCALS%ヲ信ジルヨ♪」
+			ENDIF
+		ENDIF
+	CASE 188	;相互挿入
+		; ※【コマンド】対象と助手が互いに挿入し合う
+		; ※相互（ふたなり同士が挿入し合う）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ体ガ近イ……ドコカラ動ケバイイノ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、同時ニ動クト体ガ引ッ張ラレルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、急ガナイデ。私、合ワセルノニ精一杯ヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ動キガ私カラモ返ッテクルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……一緒ニ動クト、ドッチノ熱カ分カラナイヨ☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、同ジリズムデ続ケテ。私、%LOCALS%ト繋ガッテルネ」
+			ENDIF
+		ENDIF
+	CASE 189	;69フェラ
+		; ※【コマンド】向かい合って互いの男根をくわえ合う
+		; ※相互（ふたなり同士が咥え合う）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「口ヲ近ヅケルノ？　%LOCALS%、私モドウスレバイイ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、息ガブツカルネ……%LOCALS%、少シ待ッテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%ノ顔ガ近イト、私、何ヲシテイイカ分カラナイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～……オ互イノ息ガ熱イネ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ、%LOCALS%ノ反応ヲ感ジルト私モ動キタクナルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、目ヲ閉ジテ。私モ%LOCALS%ニ返スネ～」
+			ENDIF
+		ENDIF
+	CASE 190	;優しくする
+		; ※【コマンド】助手が対象に優しく接して愛撫する
+		; ※助手に優しくされる側。甘やかされる安堵が軸
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%、今日ハ優シイネ……私、何カシテアゲタイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソンナニユックリ撫デルト眠クナルネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ顔ヲ見テテ。安心スルヨ～♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ手、落チ着クネ。モウ少シココニイテ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……甘ヤカサレルト、私モ素直ニナッチャウヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノコト全部任セルネ。%LOCALS%ノ手ガ好キヨ☆」
+			ENDIF
+		ENDIF
+	CASE 191	;手淫する
+		; ※【コマンド】キャラが助手の男根を手で愛撫する
+		; ※【キャラ奉仕】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ手ガ動クト、私ノ体マデ反応スルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコハ急ニ触ラナイデ……ビックリシタネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、力ヲ弱クシテ。私、マダ慣レテナイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ手ガ続クト、体ノ熱ガ上ガルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ手、モウ離サナイデヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソノママ続ケテ。私、%LOCALS%ニ触レラレルノ好キネ♪」
+			ENDIF
+		ENDIF
+	CASE 192	;パイズリする
+		; ※【コマンド】キャラが助手の男根を胸で愛撫する
+		; ※【キャラ奉仕】
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「胸ガ押サレルト変ナ感ジヨ……%LOCALS%、優シクシテネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、%LOCALS%ノ体ガ近イ……私、ドウ動ケバイイノ？」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ胸、苦シクナイ？　気ヲツケテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～……胸ノ間ニ熱ガ伝ワルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ反応ガ胸ニ返ッテクルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モット強ク抱キシメテ。私、%LOCALS%ヲ感ジタイネ」
+			ENDIF
+		ENDIF
+	CASE 193	;正常位させる
+		; ※【コマンド】TARGETがASSIに正常位で挿入する。
+		; ※【役割】TARGETが挿入側。ASSIは受け手。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「私カラ近ヅクヨ、%LOCALS%。怖カッタラ言ッテネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、急ニ動カナイデ。私ノ方カラ合ワセルヨ」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　アッ……私ガ%LOCALS%ニ入ルノ、少シ不思議ナ感ジネ♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ顔ヲ見ナガラ動クト楽シイヨ☆」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……私ノ動キ、%LOCALS%ニ届イテル？　モット教エテネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ハマダ慣レナイカラ、%LOCALS%ノ声デ教エテネ～」
+			ENDIF
+		ENDIF
+	CASE 194	;後背位させる
+		; ※【コマンド】TARGETがASSIに後背位で挿入する。
+		; ※【役割】TARGETが挿入側。ASSIは受け手。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「後ロカラ近ヅクネ……%LOCALS%、動カナイデヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、腰ヲ支エテ。私、ユックリ入ッテイクネ」
+			ELSE
+				PRINTFORMW 「アッ、%LOCALS%ノ背中ガ近イ……私、チョット緊張ヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……私ノ動キ、%LOCALS%ノ奥マデ伝ワッテル？」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ、%LOCALS%ノ声ガ聞コエルト力ガ出ルネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モット私ニ体ヲ預ケテ。%LOCALS%ヲ感ジタイヨ～」
+			ENDIF
+		ENDIF
+	CASE 195	;騎乗位する
+		; ※【コマンド】ASSIがTARGETのペニス（ふたなり／ペニバン）に上から騎乗する。
+		; ※【役割】TARGETが挿入側。ASSIは上から乗る受け手。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ガ私ノ上ニ乗ルノ？　私、ドウ動ケバイイネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、体ガ引ッ張ラレル……%LOCALS%、ユックリネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ腰ヲ支エテ。マダ動キニ慣レテナイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ重サガ伝ワルト、体ガ熱クナルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ動キ、私ノ中マデ届クヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソノママ動イテ。私、%LOCALS%ヲ受ケ止メルネ」
+			ENDIF
+		ENDIF
+	CASE 196	;ペニバン挿入
+		; ※【コマンド】助手がペニバンを装着して対象に挿入する（対象はされる側）
+		; ※【キャラ受け】助手がペニバンでキャラに挿入する側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ユックリ入ッテ……私、少シ怖イヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、奥マデ来タネ。%LOCALS%、少シ待ッテ」
+			ELSE
+				PRINTFORMW 「私ノ手ヲ握ッテ。急ニ動カナイデヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ガ動クト、奥マデ押サレルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……コノ感ジ、少シ分カッテキタヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今ノハ大丈夫ヨ。急ガナイデ続ケテネ♪」
+			ENDIF
+		ENDIF
+	CASE 197	;お風呂を楽しむ
+		; ※【コマンド】対象と助手が一緒に入浴して寛ぐ
+		; ※助手との恋人ごっこ（入浴）。相互・甘い空気
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「オ風呂ッテ広イネ。%LOCALS%、足ヲ伸バシテイイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、オ湯ガ熱イ……%LOCALS%、少シズツ入ロウネ～♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%ト静カニ湯ニ浸カルノ、故郷ノ湖ミタイヨ～♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、肩マデ温マルト力ガ抜ケルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ顔、湯気ノ向コウデモ分カルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ近クニ来テ。オ湯ヲ分ケヨウネ～」
+			ENDIF
+		ENDIF
+	CASE 198	;お外を楽しむ
+		; ※【コマンド】対象と助手が屋外で過ごす
+		; ※助手との恋人ごっこ（外出）。相互・甘い空気
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「外ノ風、気持チイイネ。%LOCALS%、ドコヘ行クノ？♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、足元気ヲツケテ……私、道ヲ間違エタカモヨ♪」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%、知ラナイ道ヲ歩クノ楽シイネ♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ト外ヲ歩クト、何デモ冒険ニ見エルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……風ガ冷タイネ。%LOCALS%、手ヲ貸シテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ遠クマデ行コウ。私、マダ帰リタクナイヨ～」
+			ENDIF
+		ENDIF
+	CASE 199	;お嫁さんで楽しむ
+		; ※【コマンド】対象が花嫁衣装などで過ごす
+		; ※助手との新婚ごっこ。相互・甘い空気
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、私ノコト本当ニ迎エテクレルノ？　ドキドキスルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、何テ言エバイイノカナ……%LOCALS%ノ隣ニイタイネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私、%LOCALS%ノ帰リヲ待ッテテイイ？」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ……%LOCALS%ガ隣ニイルト、胸ガイッパイニナルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「ワ～オ！　私、%LOCALS%ト暮ラシタラ毎日甘イモノヲ作ルネ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今日ハズット私ノソバニイテ。約束ヨ♪」
+			ENDIF
+		ENDIF
+	CASE 200	;乳の揉み合い
+		; ※【コマンド】対象と助手が互いの胸を揉み合う
+		; ※相互（乳同士を擦り合わせる）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ胸、私ノ胸ニ近イネ……チョットクスグッタイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、押シ合ウト息ガ合ワナイ……ユックリネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、%LOCALS%ノ顔ガ近イ。私、少シ照レルヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～……胸ガ触レルト温カイネ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ガ動クタビ、私モ合ワセタクナルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、コノママ抱キ合ッテイタイネ」
+			ENDIF
+		ENDIF
+	CASE 201	;指フェラ
+		; ※【コマンド】対象が助手の指を舐めしゃぶる（対象の奉仕）
+		; ※【キャラ奉仕】キャラが助手の指を舐めしゃぶる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ指ヲ舐メルノ？　私、変ナ感ジガスルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソンナニ奥マデ入レナイデ……クスグッタイネ」
+			ELSE
+				PRINTFORMW 「ン～？　%LOCALS%、指ヲ伸バシテ。私、ユックリ覚エルヨ♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～？　ン～、%LOCALS%ノ指ノ味ガスルネ……不思議ヨ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ反応、指先ニ伝ワルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モット私ニ舐メサセテ。%LOCALS%ノ声ヲ聞キタイネ」
+			ENDIF
+		ENDIF
+	CASE 202	;乳首合わせ
+		; ※【コマンド】対象と助手の乳首同士を擦り合わせる
+		; ※相互（乳首同士を合わせる）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノソコガ胸ニ触レルト、クスグッタイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、力ヲ入レナイデ……私、ビックリシタネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソット触レ合ワセテ。急ガナイデヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……胸ノ先ガ触レルタビ、息ガ詰マルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ反応ガ近クテ、私モ熱クナルヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シダケコノママ。離レナイデネ」
+			ENDIF
+		ENDIF
+	CASE 203	;クスコされる
+		; ※【コマンド】膣鏡（クスコ）で相手の膣を開く。
+		; ※【主導権分岐】TFLAG:45=0はASSIがTARGETに使用、1はTARGETがASSIに使用。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ中ヲ確カメルノ？　私、少シ怖イヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、急ニ開カナイデ……%LOCALS%、ユックリシテネ～」
+			ELSE
+				PRINTFORMW 「私ノ手デ%LOCALS%ヲ確カメテモイイ？　痛カッタラ言ッテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ中ッテ温カイネ。私、丁寧ニ見ルヨ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ反応ガ変ワルト、私モ慎重ニナルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、%LOCALS%ノ顔ヲ見テ、痛クナイカ聞キナガラ進メルネ」
+			ENDIF
+		ENDIF
+	CASE 204	;アナルに入れさせる
+		; ※【コマンド】ASSIがTARGETに命じ、ASSIのアナルに挿入させる。
+		; ※【役割】TARGETが挿入側。ASSIは受け手。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、後ロハ痛クナリヤスイヨ。急ガナイデネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、力ヲ抜イテ。私ガユックリ入ルカラ」
+			ELSE
+				PRINTFORMW 「アッ、ソコマデ届クト%LOCALS%モ驚クネ……私モ緊張ヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ声ガ聞コエルト、動キヤスイネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……私ノ動キ、%LOCALS%ニ伝ワッテルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私モ初メテデ少シ緊張シテルヨ。痛カッタラ教エテネ」
+			ENDIF
+		ENDIF
+	CASE 205	;自慰見せつけ
+		; ※【コマンド】ASSI（調教者）が自慰をし、TARGETに見せつける。
+		; ※【観察者】TARGETは自慰を見せられる側。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、私ニ見ラレテルノ分カッテル？　少シ恥ズカシイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソンナ顔スルンダネ……私、目ヲソラセナイネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、続ケテイイヨ。私、静カニ見テルカラ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ手ノ動キ、覚エチャイソウネ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……私ノ目ヲ見ナガラスルノ？　%LOCALS%、大胆ヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ニ見セテ。%LOCALS%ノコト、モット知リタイネ～」
+			ENDIF
+		ENDIF
+	CASE 255	;挿入Ｇスポ責め
+		; ※【コマンド】挿入しながら対象のGスポットを責める
+		; ※挿入されながら責められる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ソコヲ押スト奥マデ響クヨ……%LOCALS%、強クシナイデ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、今ノ場所ハ敏感ネ。%LOCALS%、ユックリ押シテ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ手ヲ握ッテテ。ソコヲ押サレルト力ガ入ルヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……押サレルタビニ奥ガ熱クナルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%、ソコヲ見ツケタノ？　ユックリ押シテヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ強ク押シテ。ソコガ気持チイイネ♪」
+			ENDIF
+		ENDIF
+	CASE 256	;挿入子宮口責め
+		; ※【コマンド】挿入しながら対象の子宮口を責める
+		; ※挿入されながら責められる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「奥ニ当タルト、オ腹ガギュットナルヨ……ユックリ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコハ少シ痛イネ。%LOCALS%、止マッテヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、無理ニ押シ込マナイデ。私、ビックリシテル」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……奥ニ響クト、足マデ力ガ抜ケルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ動キガ深ク伝ワルネ。私、息ガ乱レルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シダケソコヲ感ジサセテネ」
+			ENDIF
+		ENDIF
+	CASE 257	;剃毛プレイ
+		; ※【コマンド】対象の陰毛を剃る
+		; ※剃られる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ソコヲ剃ルノ？　クスグッタイカラ動ケナイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、肌ノ近クハ怖イネ……%LOCALS%、ユックリシテ」
+			ELSE
+				PRINTFORMW 「私、コンナニ見ラレルト思ワナカッタヨ。目ヲソラシテネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、肌ガツルツルニナッテイクノ、不思議ナ感ジヨ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ノ手ガ丁寧ダト、怖クナクナルネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、最後マデオ願イ。%LOCALS%ナラ安心シテ任セラレルヨ♪」
+			ENDIF
+		ENDIF
+	CASE 300	;一緒に勉強する
+		; ※【コマンド】対象と助手が並んで勉強する
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「コノ字、読ミ方ガ二ツアルノ？　%LOCALS%、教エテヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「私、覚エルノハ得意ダケド、書キ順ハトキドキ迷ウネ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%ノ言葉ハ、私ノ故郷ノ言イ方ト似テルトコロガアルヨ☆」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ガ教エテクレタコト、スグ覚エタヨ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「私、次ハ英語ヲ教エルネ。オ互イノ言葉、交換シヨウヨ」
+			ELSE
+				PRINTFORMW 「アッ、ココ間違エテタ？　%LOCALS%ニ聞イタラスグ分カッタネ」
+			ENDIF
+		ENDIF
+	CASE 301	;会話
+		; ※【コマンド】対象と助手が会話する
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ソノ話モット聞カセテ。知ラナイコトバカリヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ノ好キナ食ベ物ハ何？　私、甘イモノナラ何デモ好キネ～」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　ソノ言葉、私ノ故郷デハ別ノ意味ニ聞コエルヨ。面白イネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　私、マタコトワザヲ間違エタ？　今度ハ覚エルヨ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%ノ話、聞イテイルト知ラナイ国ヲ旅シテルミタイネ」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　私タチ、話スタビニ新シイコトヲ覚エルネ。次モ聞カセテヨ」
+			ENDIF
+		ENDIF
+	CASE 302	;プレゼント
+		; ※【コマンド】助手が対象に贈り物をする
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　コレ、私ノタメニ選ンダノ？　%LOCALS%、アリガトウヨ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ～ハ☆　ワア、キレイ！　%LOCALS%ガ選ンダモノ、私、スグ覚エチャウネ」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　何ガ入ッテルノカナ？　開ケテモイイヨ～？」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ガ私ノコトヲ考エテクレタノガ一番嬉シイネ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ～ハ☆　私、コレヲ故郷ノ友達ニモ見セタイヨ。%LOCALS%ノコト話スネ♪」
+			ELSE
+				PRINTFORMW 「エヘヘ♪　大事ニスルヨ。%LOCALS%ノ気持チ、忘レナイカラネ～」
+			ENDIF
+		ENDIF
+	CASE 303	;スキンシップ
+		; ※【コマンド】助手が対象に触れる他愛ないスキンシップ
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ手、温カイネ。私モ触ッテイイ？♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、急ニ近イトビックリスルヨ……デモ嫌ジャナイネ」
+			ELSE
+				PRINTFORMW 「私、マダコウイウ近サニハ慣レテナイヨ。ユックリネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ノ手、私ノ手ヨリ大キイネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、モウ少シココニイテ。私、安心スルヨ♪」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ガ笑ウト、私モツラレテ笑ッチャウネ」
+			ENDIF
+		ENDIF
+	CASE 304	;まったりする
+		; ※【コマンド】対象と助手がのんびり過ごす
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「てれびノ音、落チ着クネ。%LOCALS%、隣ニ来テヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、コレ見タコトアル？　私、続キガ気ニナルヨ～」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　コノ人、サッキト言ッテルコト逆ネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「私、甘イモノ持ッテキタヨ。半分コシヨウネ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「何モシナイデ一緒ニイルノモ、イイ時間ダネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%ガ笑ウト、てれびヨリソッチヲ見チャウヨ☆」
+			ENDIF
+		ENDIF
+	CASE 305	;掃除当番
+		; ※【コマンド】対象と助手が一緒に掃除する
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、コノ隅モキレイニスルノ？　私、手伝ウヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ホコリガ舞ッタネ。%LOCALS%、窓ヲ開ケテヨ～」
+			ELSE
+				PRINTFORMW 「私、掃除ノ順番覚エタヨ。次ハ任セテネ♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%トヤルト早イネ。私、床モピカピカニスルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、ココハ私ガ拭クネ。ソッチハオ願イヨ～」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　終ワッタネ。私タチ、イイちーむヨ～♪」
+			ENDIF
+		ENDIF
+	CASE 306	;髪梳き
+		; ※【コマンド】対象が助手の髪を手で梳く
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ髪、サラサラネ。私、触ッテモイイ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ココ絡マッテルヨ……ユックリホドクネ」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ノ髪、日ナタミタイナ色ダネ。私、好キヨ♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「エヘヘ♪　髪ヲ指デ梳クト、私マデ落チ着クネ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、コッチハ少シ跳ネテルヨ。直シテアゲルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%ノ髪ニ触レテルト、近クニイルッテ分カルヨ」
+			ENDIF
+		ENDIF
+	CASE 307	;櫛で梳かす
+		; ※【コマンド】対象が櫛で助手の髪を梳かす
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「コノ櫛、引ッカカラナイ？　%LOCALS%、痛カッタラ言ッテネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、後ロヲ向イテ。私ガ丁寧ニ梳カスヨ」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　アッ、髪ガ長イト時間カカルネ……デモ楽シイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　キレイニ整ッタネ。%LOCALS%、私、上手ダッタ？♪」
+			ELSEIF A == 1
+				PRINTFORMW 「エヘヘ♪　%LOCALS%ノ頭ニ触レルノ、少シ緊張シタヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ続ケテイイ？　私、コノ時間好キネ～☆」
+			ENDIF
+		ENDIF
+	CASE 309	;素材探し
+		; ※【コマンド】対象と助手が素材を探しに行く
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、何ヲ探シテルノ？　私、見ツケルノ得意ヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、変ワッタ形ノ葉ッパ！　%LOCALS%、持ッテ帰ル？」
+			ELSE
+				PRINTFORMW 「コノ石、海ノ波ミタイナ模様ネ。私、好キヨ～♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ガ見ツケタモノ、私ニモ見セテネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ～ハ☆　私、故郷デコウイウ石ヲ集メテタヨ。懐カシイネ♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ先モ見ヨウ。何カ見ツカリソウヨ」
+			ENDIF
+		ENDIF
+	CASE 310	;調合
+		; ※【コマンド】対象と助手が一緒に調合する
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「色ガ変ワッタヨ！　%LOCALS%、コレデ合ッテル？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、泡ガ出テキタネ。%LOCALS%、混ゼルノ止メタ方ガイイ？」
+			ELSE
+				PRINTFORMW 「私、手順覚エテルヨ。次ハコレヲ入レルンダネ～☆」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、思ッタヨリキレイナ色ニナッタヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%ノヤリ方ヲ見テタラ、コツガ分カッタネ」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　デキタヨ！　私、次モ同ジヨウニデキルネ」
+			ENDIF
+		ENDIF
+	CASE 312	;頭を撫でる
+		; ※【コマンド】対象が助手の頭を撫でる
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、疲レタ顔シテルネ。私ガ撫デテアゲルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、ヨク頑張ッタネ。少シ休ンデイイヨ～☆」
+			ELSE
+				PRINTFORMW 「アッ、髪ガフワフワ……%LOCALS%ノ頭、温カイネ♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　笑ッタヨ！　元気戻ッテキタカナ？」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、モウ少シ撫デテイイ？　%LOCALS%ノ顔ガ和ラグネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%ガ安心スルナラ、私、ココニイルヨ☆」
+			ENDIF
+		ENDIF
+	CASE 313	;願掛け
+		; ※【コマンド】対象が助手のために願掛けする
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ願イガ叶ウヨウニ、私モ祈ルヨ～☆」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、何ヲオ願イシタノ？　私、秘密ニスルネ～」
+			ELSE
+				PRINTFORMW 「故郷ノ海ニモオ願イシテオクヨ。届クトイイネ☆」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ノタメニ祈ルト、私マデ元気ニナルヨ～♪」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、%LOCALS%ノ願イ、キット誰カガ聞イテルネ～」
+			ELSE
+				PRINTFORMW 「私、%LOCALS%ノコトヲ考エナガラ手ヲ合ワセタヨ～」
+			ENDIF
+		ENDIF
+	CASE 314	;炬燵にあたる
+		; ※【コマンド】対象と助手が炬燵で温まる
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「コタツノ中デ足ガ当タッタヨ……%LOCALS%、%LOCALS%ダッタ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、暖カクテ出ラレナイネ。%LOCALS%、ミカンアル？」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　私、コタツハ初メテヨ。日本ノ冬ッテ気持チイイネ♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ガ隣ニイルトモット暖カイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ～ハ☆　ココデ眠ッタラ風邪ヒイチャウネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、%LOCALS%ノ手モ温メテアゲルヨ。コッチニ来テ」
+			ENDIF
+		ENDIF
+	CASE 315	;お散歩する
+		; ※【コマンド】対象と助手が散歩する
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、歩クノ速イネ。私、追イツクヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「コノ道、初メテ通ルヨ。%LOCALS%、ドコヘ行クノ？」
+			ELSE
+				PRINTFORMW 「アッ、花ガ咲イテル！　少シ見テイコウネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ト歩クト、道ニ迷ッテモ楽シイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%、風ガ気持チイイネ。モウ少シ遠クマデ歩コウヨ♪」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ト並ブ歩幅、前ヨリ合ッテキタネ」
+			ENDIF
+		ENDIF
+	CASE 316	;髪を梳いて貰う
+		; ※【コマンド】対象が助手に髪を梳いてもらう
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ、%LOCALS%ガ私ノ髪ヲ梳イテクレルノ？　アリガトウヨ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、少シ引ッカカルネ……優シクシテ」
+			ELSE
+				PRINTFORMW 「私ノ髪、変ナ寝グセアル？　%LOCALS%、直シテヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ手ガ髪ヲ通ルト気持チイイネ～☆」
+			ELSEIF A == 1
+				PRINTFORMW 「エヘヘ♪　梳イテモラウト、私、眠クナルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ続ケテ。私、目ヲ閉ジテルネ」
+			ENDIF
+		ENDIF
+	CASE 318	;頭を撫でてもらう
+		; ※【コマンド】対象が助手に頭を撫でてもらう
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、私ノ頭ヲ撫デテルノ？　何カアッタ？」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、急ニ撫デラレルトビックリスルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、髪ヲ乱サナイデネ……デモ、モウ少シナライイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、撫デラレルト眠クナルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ノ手、温カイヨ。ズットココニイテ♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ガ頑張ッタカラ？　エヘヘ、アリガトウネ～☆」
+			ENDIF
+		ENDIF
+	CASE 320	;学食に行く
+		; ※【コマンド】対象と助手が学食で食事する
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「学食ニハ見タコトナイ料理ガイッパイアルネ～！」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、%LOCALS%ハ何ヲ食ベルノ？　一口交換シタイヨ～」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　アッ、コノ匂イ甘イネ……オヤツモ買ッテイイ？♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ト一緒ニ食ベルト、イツモノゴ飯モ特別ヨ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「私、オ腹ペコペコダッタヨ。待ッテテクレテアリガトウネ☆」
+			ELSE
+				PRINTFORMW 「エヘヘ♪　食ベ終ワッタラ、デザートモ見ニ行コウヨ～」
+			ENDIF
+		ENDIF
+	CASE 321	;遊びに行く
+		; ※【コマンド】対象と助手が出かけて遊ぶ
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ドコニ行クノ？　私、何デモ楽シミヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%ガ選ンダ場所ナラ、知ラナイトコロデモ行ッテミタイネ～♪」
+			ELSE
+				PRINTFORMW 「アッ、アレ何？　寄ッテミテモイイ？」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　私、%LOCALS%ト出カケルノ好キヨ。新シイモノヲ見ツケラレルネ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%、次ハ私ガ行キ先決メテイイ？　面白イ所知ッテルヨ」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ト歩クダケデ、今日ハイイ日ニナッタネ」
+			ENDIF
+		ENDIF
+	CASE 323	;デート
+		; ※【コマンド】対象と助手がデートする
+		; ※助手とデートする場面
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、今日ハ私ト二人デ過ゴスノ？　ワクワクスルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、ドコヘ行クカ決メタ？　私ハ%LOCALS%トナラドコデモイイネ」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　アッ、%LOCALS%ガ近クニイルト少シ緊張スルヨ……デモ楽シイネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「エヘヘ♪　%LOCALS%ト過ゴス時間、今日ハ特別ニ感ジルヨ☆」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、手ヲツナイデイイ？　迷子ニナラナイヨウニネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今日ハ急イデ帰ラナイデ。モウ少シ一緒ニイタイヨ」
+			ENDIF
+		ENDIF
+	CASE 340	;バードキス
+		; ※【コマンド】軽く唇を触れ合うキス
+		; ※助手とのキス（軽い）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ、唇ガ触レタ……%LOCALS%、急ダッタヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「軽イキスッテコンナ感ジ？　私、少シビックリネ～」
+			ELSE
+				PRINTFORMW 「モウ一度スルノ？　%LOCALS%、ユックリニシテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　ン……%LOCALS%ノ唇、温カイネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ、今度ハ私カラ近ヅイテイイ？」
+			ELSE
+				PRINTFORMW 「%LOCALS%ノキス、前ヨリ落チ着イテ受ケ止メラレルヨ」
+			ENDIF
+		ENDIF
+	CASE 341	;ソフトキス
+		; ※【コマンド】優しいキス
+		; ※助手とのキス
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%、優シクシテクレテアリガトウ……私、緊張シテタヨ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソット触レルダケデモドキドキスルネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、少シ待ッテ……息ヲ整エテカラネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノキスハ柔ラカイネ。気持チガ落チ着クヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……モウ少シ長クシテモイイ？　私、目ヲ閉ジルネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私カラモ返シテイイ？　今度ハ離レナイヨ」
+			ENDIF
+		ENDIF
+	CASE 342	;ディープキス
+		; ※【コマンド】舌を絡める深いキス
+		; ※助手とのキス（深い）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「舌ガ触レルト、息ガ止マリソウヨ……%LOCALS%、ユックリ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、コンナニ深クスルノ？　私、慣レテナイネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、一度離レテ……私、呼吸シタイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ舌ガ動クト、頭ガボンヤリスルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……モット近クニ来テ。私、%LOCALS%ニ応エタイヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今度ハ私カラ深クスルネ。目ヲ閉ジテ」
+			ENDIF
+		ENDIF
+	CASE 360	;胸愛撫
+		; ※【コマンド】服の上から助手が対象の胸を揉む
+		; ※着衣のまま触られる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ、イマ胸ニ触レタヨ……%LOCALS%、何モ言ワナイカラ驚イタネ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「チョット待ッテ……マダ心ガ追イツイテナイヨ～」
+			ELSE
+				PRINTFORMW 「普通ニ話シテタノニ、急ニソンナトコロ……%LOCALS%、手ヲ止メテネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ……%LOCALS%ノ手ガ急ニ来ルト、声ガ漏レソウヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「今ココデ触レラレルト思ワナカッタ……私、顔ガ熱イネ♪」
+			ELSE
+				PRINTFORMW 「%LOCALS%、止メナイデ……何モ考エル間モナイノニ、体ガ反応シテルヨ」
+			ENDIF
+		ENDIF
+	CASE 361	;愛撫
+		; ※【コマンド】服の上から助手が対象の体を愛撫する
+		; ※着衣のまま触られる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「チョ、ソコハ急ニ触ラナイデ……私、話ガ続ケラレナイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、ドウシテ今……アッ、手ヲ離シテ。恥ズカシイネ」
+			ELSE
+				PRINTFORMW 「マダ気持チガ追イツカナイ……少シダケ待ッテヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ手ガ移ルタビ、声ヲ抑エルノガ難シクナルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「普通ノ顔ヲシヨウトシテルノニ、体ガツイテコナイヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ……%LOCALS%ニ顔ヲ見ラレルト、モット熱クナルネ」
+			ENDIF
+		ENDIF
+	CASE 362	;指挿入れ
+		; ※【コマンド】着衣のまま助手が対象の膣に指を挿れる
+		; ※着衣のまま入れられる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「入ッテキタ……%LOCALS%、急ニ動カナイデ。私、マダ息ガ整ッテナイヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、奥ニ触レテル……アンマリ深クシナイデネ～」
+			ELSE
+				PRINTFORMW 「待ッテ、今入レルノ？　私、心ノ準備ガデキテナイヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ノ指ガ奥ニ触レルト、声ガ止マラナクナルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、ユックリ動イテ……声ガ出タラ恥ズカシイネ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソノママ……今サラ離レラレナイヨ～」
+			ENDIF
+		ENDIF
+	CASE 363	;着衣挿入
+		; ※【コマンド】服を着たまま挿入する
+		; ※着衣のまま挿入される側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ、入ッテキタ……%LOCALS%、チョット待ッテ。気持チガ追イツイテナイヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「普通ニシテタノニ急ニ……ソンナニ動イタラ声ガ出ルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、今ハ待ッテ……息ヲ整エサセテネ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……奥マデ%LOCALS%ガ来ルト、私ノ息ガ乱レルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、モット近クニ……体ガ%LOCALS%ヲ求メテルネ」
+			ELSE
+				PRINTFORMW 「アハ……%LOCALS%ガ動クタビ、声ガ出ソウニナルヨ」
+			ENDIF
+		ENDIF
+	CASE 364	;着衣Ｇスポット刺激
+		; ※【コマンド】着衣のまま対象のGスポットを刺激する
+		; ※着衣のまま刺激される側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「奥ノソコヲ押サナイデ……急ニソンナトコロマデ来ルトビックリヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、ソコハ押サナイデ……私、息ガ乱レチャウネ～」
+			ELSE
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%、ユックリ押シテ。今ハマダ体ガ驚イテルヨ♪」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……ソコヲ押サレルト、声ガ漏レソウニナルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、ソコヲ押スノ……アハ、奥マデ響クヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ソノママ押シテ。私、モウ止メラレナイネ」
+			ENDIF
+		ENDIF
+	CASE 365	;着衣後背位
+		; ※【コマンド】着衣のまま後背位で交わる
+		; ※着衣のまま挿入される側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「背中側カラ急ニ来ルト、%LOCALS%ノ顔ガ見エナクテ怖イヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「待ッテ、腰ヲ止メテ……私、息ヲ整エタイネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、ユックリ。今ハ何モ考エラレナイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%ノ腕ガ腰ニ回ッタトキ、モウ逃ゲル間ガナカッタネ」
+			ELSEIF A == 1
+				PRINTFORMW 「ンッ……後ロカラ深ク来ルト、声ヲ抑エラレナイヨ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ強ク……%LOCALS%ノ手、離サナイデネ」
+			ENDIF
+		ENDIF
+	CASE 366	;着衣騎乗位
+		; ※【コマンド】着衣のまま騎乗位で交わる
+		; ※着衣のまま挿入される側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「私ガ動クノ？　%LOCALS%、急ニ支エナイデヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、%LOCALS%ノ上デ動クト体ガビックリスルネ」
+			ELSE
+				PRINTFORMW 「私、ドウ動ケバイイノ？　%LOCALS%、手ヲ貸シテヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……%LOCALS%ガ下カラ支エルト、奥マデ響クネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……私カラ動イテルノニ、%LOCALS%ニ夢中ニナルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、私ノ腰ヲ持ッテ。モット深ク感ジタイネ」
+			ENDIF
+		ENDIF
+	CASE 367	;着衣ローター
+		; ※【コマンド】服の上から対象にローターを当てる
+		; ※着衣のまま使われる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ……今、ソンナトコロニ触レルノ？　%LOCALS%、ビックリシタヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、待ッテ……サッキマデ普通ニ話シテタノニネ」
+			ELSE
+				PRINTFORMW 「私、返事ガデキナイヨ……声ガ変ニナッチャウ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ンッ……細カイ震エガ急ニ来ルト、体ガ固マルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……普通ノ顔ヲシテイタイノニ、%LOCALS%ノセイデ崩レソウヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、止メナイデ……今ハ%LOCALS%ノコトシカ考エラレナイネ」
+			ENDIF
+		ENDIF
+	CASE 370	;抱き合う
+		; ※【コマンド】対象と助手が抱き合う
+		; ※相互（抱き合う）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、抱キシメルノ？　私、少シビックリシタヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ノ腕、温カイネ……私モ抱キ返シテイイ？」
+			ELSE
+				PRINTFORMW 「アッ、コンナニ近イト顔ガ熱クナルヨ」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ胸ニ寄リカカルト安心スルネ☆」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ、抱キシメラレルト私マデ力ガ抜ケルヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ強ク抱イテ。今ハ離レタクナイネ」
+			ENDIF
+		ENDIF
+	CASE 371	;オムツ
+		; ※【コマンド】対象にオムツを履かせる
+		; ※オムツを履かされる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「コレ、少シ恥ズカシイヨ……%LOCALS%、見ナイデネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、コンナ風ニサレルト落チ着カナイヨ～」
+			ELSE
+				PRINTFORMW 「%LOCALS%、キツクナイカ教エテ。私、気ニナルネ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ガソバニイルト恥ズカシサガ減ルヨ」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%ガ世話シテクレルノ、不思議ナ気持チネ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ大丈夫ヨ。ソバニイテクレテアリガトウ♪」
+			ENDIF
+		ENDIF
+	CASE 372	;尻愛撫
+		; ※【コマンド】助手が対象の尻を撫でる
+		; ※尻を触られる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「オ尻ニ触ルノ？　%LOCALS%、ソコハクスグッタイヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アッ、急ニ撫デナイデ……ビックリシタネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、優シクシテ。マダ慣レテナイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ手ガ丸ク動クト、体ガ熱クナルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……%LOCALS%、ソコヲ撫デルノ上手ダネ～☆」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シ続ケテ。%LOCALS%ノ手、気持チイイヨ～♪」
+			ENDIF
+		ENDIF
+	CASE 381	;セックスさせる
+		; ※【コマンド】TARGETがASSIに着衣で挿入する。
+		; ※【キャラ攻め・能動】TARGETが挿入側。ASSIは受け手。
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、待ッテ。今、私カラ近ヅイテモイイ？　返事ヲ聞イテカラニスルネ」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、急ニ近ヅカレタラ驚クヨネ……私モ少シ緊張シテルヨ」
+			ELSE
+				PRINTFORMW 「アッ、%LOCALS%ノ息ガ止マッタネ。私カラ来ルト思ワナカッタ？」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、今ダケ私ニ任セテ。%LOCALS%ノ顔、チャント見テルヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「マダ心ノ準備ガ追イツカナイノニ、%LOCALS%カラ離レタクナイネ」
+			ELSE
+				PRINTFORMW 「急ニ近ヅイタラ%LOCALS%ノ肩ガ固マッタヨ……私モドキドキシテル」
+			ENDIF
+		ENDIF
+	CASE 390	;ゲームセンター
+		; ※【コマンド】対象と助手がゲームセンターで遊ぶ
+		; ※助手と遊びに行く場面
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「コノ音、故郷ノ遊ビ場ニモアッタヨ！　%LOCALS%、一緒ニヤロウ♪」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、ドレヲ選ブノ？　私、ドレモ面白ソウデ迷ウネ☆」
+			ELSE
+				PRINTFORMW 「アッ、アト少シデ取レタノニ……%LOCALS%、モウ一回挑戦シヨウヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アハ～ハ☆　%LOCALS%ト競争スルト、私、ツイ本気ニナルネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、%LOCALS%ノ番ヨ。私、後ロカラ応援シテル」
+			ELSE
+				PRINTFORMW 「勝ッタネ！　景品ヨリ%LOCALS%ノ笑顔ガ嬉シイヨ♪」
+			ENDIF
+		ENDIF
+	CASE 392	;衣装破り
+		; ※【コマンド】対象の衣装を破く
+		; ※衣装を破られる側
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「アッ、%LOCALS%、ソコハ気ニ入ッテタノニ……少シ待ッテヨ～」
+			ELSEIF A == 1
+				PRINTFORMW 「私ノ服ガ裂ケタ？　ドウシテ……%LOCALS%、止メテネ」
+			ELSE
+				PRINTFORMW 「ソコヲ破ラナイデ……私、マダ着テイタイヨ～」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ワ～オ、コンナニ大胆ニスルノ？　%LOCALS%、目ヲソラサナイネ☆」
+			ELSEIF A == 1
+				PRINTFORMW 「恥ズカシイケド、%LOCALS%ガ見テイルト隠レナクテモイイ気ガスルヨ」
+			ELSE
+				PRINTFORMW 「アハ……モウ直セナイネ。%LOCALS%、最後マデ私ヲ見テテ」
+			ENDIF
+		ENDIF
+	CASE 393	;見つめあう
+		; ※【コマンド】対象と助手が見つめ合う
+		; ※相互（見つめ合う）
+		IF ABL:9 <= 2
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「%LOCALS%、ドウシテソンナニ見ツメルノ？　私、変ナ顔シテル？」
+			ELSEIF A == 1
+				PRINTFORMW 「%LOCALS%、目ヲソラサナイネ……私モ見返シテイイ？」
+			ELSE
+				PRINTFORMW 「アッ、目ガ合ッタヨ。私、何カ言ワナクチャイケナイ？」
+			ENDIF
+		ELSE
+			A = RAND:3
+			IF A == 0
+				PRINTFORMW 「ン～、%LOCALS%ノ目ヲ見テルト、言葉ガ出テコナイネ～」
+			ELSEIF A == 1
+				PRINTFORMW 「アハ……目ヲソラシタラ負ケミタイヨ。私、負ケナイネ」
+			ELSE
+				PRINTFORMW 「%LOCALS%、モウ少シダケ見テイテ。%LOCALS%ノ目、落チ着クヨ」
+			ENDIF
+		ENDIF
+	CASEELSE
+		RETURN 0
+ENDSELECT
+RETURN 1
+
+;=========================================================
+; Part 13: 嫌悪分岐（追加分）
+; 好感度 CFLAG:2 <= -100 のとき、各ディスパッチから通常口上より先に呼ばれる。
+; 台詞を書いたら RETURN 1、書かない場面は RETURN 0（通常口上にフォールバック）。
+;=========================================================
+@KOJO_HATED_REFUSAL_K38
+; ▼状況: 注文系コマンドの実行を拒んだ瞬間（拒絶が成立した時）。
+; ◆書き方: コマンドを拒んだ時の一言。SELECTCOM で分ける。CASEELSE は全コマンド共通の拒絶。
+; ▼具体: 注文系コマンド（実行可否を注文で判定されるコマンド）を嫌悪で拒んだ時だけ呼ばれる。
+;  拒絶が成立するとコマンド自体は実行されない。SELECTCOM でコマンドごとに分ける。
+; 拒絶時
+SELECTCASE SELECTCOM
+CASE 6	; キス
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「今ハキスシタクナイヨ。君、近ヅカナイデネ」
+	ELSEIF A == 1
+		PRINTFORMW 「唇ニ触レナイデ……私、イヤダッテ言ッテルヨ」
+	ELSE
+		PRINTFORMW 「今日ハ君トキスデキナイヨ。少シ離レテネ」
+	ENDIF
+CASE 20, 21, 22, 23, 24, 25, 26, 27, 28, 29	; 挿入系
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「入レナイデ。私、君ヲ受ケ入レラレナイヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「ヤメテ、君。今ハ何モシタクナイネ」
+	ELSE
+		PRINTFORMW 「私ノ体ニ入ッテコナイデ……近ヅカナイデヨ」
+	ENDIF
+CASE 30, 31, 32, 191, 192	; 奉仕系
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「私ニサセナイデ。君ノタメニハ動ケナイヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「手ヲ離シテネ。私、今ハ君ニ触レタクナイ」
+	ELSE
+		PRINTFORMW 「口ニ近ヅケナイデ……私、怖イヨ」
+	ENDIF
+CASE 2	; アナル
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「ソコハ触ラナイデ。今ハイヤダヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「後ロハヤメテ……私、怖クテ力ガ入ルネ」
+	ELSE
+		PRINTFORMW 「今スグ手ヲ止メテ。痛クナル前ニヤメテヨ」
+	ENDIF
+CASE 11, 13, 19	; 拘束・道具
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「ソレヲ使ワナイデ……何ヲスルノカ分カラナクテ怖イヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「君、今ハ何モシナイデ。少シ待ッテネ」
+	ELSE
+		PRINTFORMW 「近ヅケナイデ。私、今ハ受ケ止メラレナイヨ」
+	ENDIF
+CASEELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「今日ハ何モシタクナイネ。私、一人ニシテ」
+	ELSEIF A == 1
+		PRINTFORMW 「今ハ何モ受ケ入レタクナイヨ。離レテネ」
+	ELSE
+		PRINTFORMW 「イヤダッテ言ッテルヨ。オ願イ、聞イテネ」
+	ENDIF
+ENDSELECT
+RETURN 1
+
+
+@KOJO_HATED_ORGASM_K38
+; ▼状況: 嫌悪状態のまま絶頂させられた瞬間。
+; ◆書き方: 絶頂した瞬間の一言。短く、乱れた声で。
+; ▼具体: 嫌悪状態のまま絶頂させられた瞬間。絶頂の種類（C/V/A/B/M）は問わない共通の受け口。
+; 強制絶頂時
+IF V
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「アッ……体ガ勝手ニ震エルヨ。私、コンナツモリジャナカッタネ」
+	ELSEIF A == 1
+		PRINTFORMW 「イヤ……君ニ見ラレルト、ドウシテイイカ分カラナイヨ」
+	ELSE
+		PRINTFORMW 「止メテ……声ガ出テモ、喜ンデルワケジャナイネ」
+	ENDIF
+ELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「アッ……君ノ顔ヲ見タクナイヨ。目ヲソラシテ」
+	ELSEIF A == 1
+		PRINTFORMW 「体ガ熱クナッテモ、私ハマダ怖イネ」
+	ELSE
+		PRINTFORMW 「君、モウ触ラナイデ……私ノ気持チヲ聞イテヨ」
+	ENDIF
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_SHOOT_K38
+; ▼状況: 射精の瞬間（相手の射精・自分の射精の両方）。
+; ◆書き方: 射精への反応。相手の射精は TFLAG:703（1,2=中出し 4=口内 他=体外）、自分の射精は TFLAG:10 で分ける。
+; ▼具体: 相手（主人公・助手）の射精への反応と、彼女自身の射精（ふたなり時）への反応の両用。
+; 射精時
+IF TFLAG:10
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「体ガ勝手ニ反応シタ……私、今ノコトヲ望ンデナイヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「終ワッタノ？　君、モウ近ヅカナイデネ」
+	ELSE
+		PRINTFORMW 「私、何モ言エナカッタ……デモ、イヤダッタヨ」
+	ENDIF
+ELSEIF TFLAG:703 == 1 || TFLAG:703 == 2
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「中ニ出シタノ……？　君、私ノ話ヲ聞イテナカッタノ？」
+	ELSEIF A == 1
+		PRINTFORMW 「抜イテ……オ腹ノ中ニ残ルノガ怖イヨ」
+	ELSE
+		PRINTFORMW 「君ノ子カモシレナイッテ、今ハ考エタクナイネ」
+	ENDIF
+ELSEIF TFLAG:703 == 4
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「口ニ入レナイデ……私、飲ミタクナイヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「アッ……気持チ悪イネ。君、少シ離レテ」
+	ELSE
+		PRINTFORMW 「オ願イ、吐キ出サセテヨ。見ナイデネ」
+	ENDIF
+ELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「体ニ付イタモノヲ、君ノ手デ触ラナイデヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「拭カナイデ……今ハ自分デデキルネ」
+	ELSE
+		PRINTFORMW 「私、汚レタ気ガスル……一人ニシテホシイヨ」
+	ENDIF
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_MILK_K38
+; ▼状況: 噴乳した瞬間。
+; ◆書き方: 噴乳した瞬間の一言。
+; 搾乳時
+A = RAND:3
+IF A == 0
+	PRINTFORMW 「体ガ勝手ニ……私、ドウシテイイカ分カラナイヨ」
+ELSEIF A == 1
+	PRINTFORMW 「君、見ナイデ。胸ガ張ッテ苦シイネ」
+ELSE
+	PRINTFORMW 「今ハ触ラナイデ……私、恥ズカシクテ怖イヨ」
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_LEAVE_K38
+; ▼状況: パートナーを外された（交代させられた）時。
+; ◆書き方: パートナーを外された時の一言。
+; ▼具体: 交代や終了でパートナーを外された瞬間。一日の終わりの @KOJO_HATED_END とは別場面。
+; パートナー解除時
+A = RAND:3
+IF A == 0
+	PRINTFORMW 「モウ行ッタノ？　私、ヤット息ガデキルネ」
+ELSEIF A == 1
+	PRINTFORMW 「君ト離レラレテモ、サッキノコトガ消エナイヨ」
+ELSE
+	PRINTFORMW 「今ハ戻ッテコナイデ……私、一人デ落チ着キタイネ」
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_APPOINT_K38
+; ▼状況: パートナーに選ばれた（指名された）時。
+; ◆書き方: パートナーに選ばれた時の一言（昼・夜共通での指名）。
+; ▼具体: 昼の開始で、パートナーに指名された瞬間。通常口上でのパートナー指名より優先。
+; パートナー指名時
+A = RAND:3
+IF A == 0
+	PRINTFORMW 「私ヲ呼ンダノ？　君ノソバニ行クノ、怖イヨ」
+ELSEIF A == 1
+	PRINTFORMW 「何度呼バレテモ、気持チハスグニ戻ラナイネ」
+ELSE
+	PRINTFORMW 「君、今日ハ他ノ人ニ頼ンデ……私、今ハ無理ヨ」
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_MORNING_K38
+; ▼状況: 朝、パートナーとしての一日開始の場面。
+; ◆書き方: 朝、パートナーとしての一日開始の一言。
+; ▼具体: 朝の開始時に、パートナーとして主人公に挨拶する場面。通常口上の朝挨拶より優先。
+; 朝の嫌悪時
+A = RAND:3
+IF A == 0
+	PRINTFORMW 「朝ニナッテモ君ガイル……私、マダ夢ヲ見テルミタイヨ」
+ELSEIF A == 1
+	PRINTFORMW 「君ノ顔ヲ見ルト、昨日ノコトヲ思イ出スネ」
+ELSE
+	PRINTFORMW 「オハヨウッテ言エナイヨ……今ハ黙ッテイタイネ」
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_REST_K38
+; ▼状況: 休憩（休み）させられた時。
+; ◆書き方: 休憩（休み）させられた時の一言。
+; ▼具体: 休憩（休み）で、その場を離れる直前の一言。
+; 休憩時
+A = RAND:3
+IF A == 0
+	PRINTFORMW 「休マセテクレルノ？　アリガトウ……デモ近ヅカナイデネ」
+ELSEIF A == 1
+	PRINTFORMW 「今ハ一人デイタイヨ。君ノ声ヲ聞クト落チ着カナイ」
+ELSE
+	PRINTFORMW 「休ム時間ガホシイネ……何モ聞カナイデイテヨ」
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_TAIKI_K38
+; ▼状況: 待機時のつぶやき。
+; ◆書き方: 待機時の気のない一言。
+; ▼具体: 待機に選ばれた時の一言。通常 TAIKI と違い、申告 TFLAG:120 表示は不要（専用ディスパッチ）。
+; 待機時
+A = RAND:3
+IF A == 0
+	PRINTFORMW 「君ノ足音ガスル……私、少シ離レテイタイヨ」
+ELSEIF A == 1
+	PRINTFORMW 「話シカケナイデネ。今ハ自分ノ気持チヲ整理シタイ」
+ELSE
+	PRINTFORMW 「君ガ近クニイルト息ガ詰マルヨ……一人ニシテネ」
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_EVENTCOM_K38
+; ▼状況: コマンド終了時の一言。
+; ◆書き方: コマンド終了時の一言。SELECTCOM で分ける。
+; ▼具体: 各コマンドの終了時。SELECTCOM で分ける。通常 @KOJO_EVENT_COM と同じ位置で呼ばれる。
+; イベント終了時
+A = RAND:3
+IF A == 0
+	PRINTFORMW 「今日ハコレデ終ワリニシテ……私、モウ疲レタヨ」
+ELSEIF A == 1
+	PRINTFORMW 「君、今ハ何モ言ワナイデ。声ヲ聞キタクナイネ」
+ELSE
+	PRINTFORMW 「コノ後ハ近ヅカナイデヨ。少シ時間ヲチョウダイ」
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_COUNTER_K38
+; ▼状況: カウンター行動の瞬間。
+; ◆書き方: カウンター行動への咄嗟の一言。短く。
+; ▼具体: 通常版 @COUNTER_KOJO と同じ逆調教イベントの瞬間。嫌悪側が先に試され、RETURN 1 すると通常版は呼ばれない。
+; カウンター時
+A = RAND:3
+IF A == 0
+	PRINTFORMW 「離シテ……私、君ノ近クニイタクナイヨ」
+ELSEIF A == 1
+	PRINTFORMW 「アッ、急ニ動カナイデ……私、怖イネ」
+ELSE
+	PRINTFORMW 「君、私ヲ見ナイデ。今ハ何モデキナイヨ」
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_FAINT_K38, ARG
+; ▼状況: 気絶の前後（発覚・療養・復帰を含む）。
+; ◆書き方: 気絶まわりの一言。ARG で分ける（0,5=気絶時 6=療養から復帰 1=純潔喪失の発覚 2=中出しの発覚 3=行為の発覚 4=妊娠中の気絶）。
+; 気絶・消耗時
+SELECTCASE ARG
+CASE 0, 5
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「君……私、少シ休ムネ……近ヅカナイデ」
+	ELSEIF A == 1
+		PRINTFORMW 「目ガ回ルヨ……誰カ、ソバニイテ……デモ君ハ来ナイデ」
+	ELSE
+		PRINTFORMW 「体ガ動カナイ……私、ドウシタライイノ……」
+	ENDIF
+CASE 1
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「目ガ覚メタラ、何ガアッタカ教エテヨ……今ハ怖イネ」
+	ELSEIF A == 1
+		PRINTFORMW 「君ニ渡シタカッタノニ……私、何モ覚エテイナイヨ」
+	ELSE
+		PRINTFORMW 「誰カ、ココニ来テ……君、今ハ私ニ触レナイデ」
+	ENDIF
+CASE 2
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「君、中ニ何ヲシタノ？　私、覚エテナイノニ怖イヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「オ腹ノ奥ガ変ナ感ジ……君、何ガアッタノ？」
+	ELSE
+		PRINTFORMW 「私、知ラナイウチニコンナコトニ……誰カ教エテヨ」
+	ENDIF
+CASE 3
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「体ノアチコチガ痛イネ……君、私ニ何ヲシタノ？」
+	ELSEIF A == 1
+		PRINTFORMW 「私ガ寝テイル間ニ？　ソンナノ、信ジラレナイヨ」
+	ELSE
+		PRINTFORMW 「跡ガツイテル……私、何モ覚エテナイネ」
+	ENDIF
+CASE 4
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「私ガ妊娠？　イツノ間ニ……君、話ヲ聞カセテヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「赤チャンガデキタノ？　私、マダ何モ分カラナイネ」
+	ELSE
+		PRINTFORMW 「ドウシタライイノ……私、急ニハ受ケ止メラレナイヨ」
+	ENDIF
+CASE 6
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「私、君ニ助ケテホシカッタ……デモ君ガ怖イネ」
+	ELSEIF A == 1
+		PRINTFORMW 「妊娠シタッテ言ワレテモ、頭ガ追イツカナイヨ」
+	ELSE
+		PRINTFORMW 「今ハ赤チャンノコトヲ考エラレナイ……一人ニシテネ」
+	ENDIF
+CASEELSE
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「目ガ覚メテモ体ガ重イヨ。君、少シ離レテイテ」
+	ELSEIF A == 1
+		PRINTFORMW 「私、マダ立テナイ……声ヲカケナイデネ」
+	ELSE
+		PRINTFORMW 「休マセテ……君ノ顔ヲ見ルノハ、モウ少シ後ニシタイヨ」
+	ENDIF
+ENDSELECT
+RETURN 1
+
+
+@KOJO_HATED_NINSIN_K38
+; 意: 妊娠まわりの各場面。
+; 意: 妊娠系の場面。TFLAG:13 で分岐（20,94=妊娠発覚 98=他者の妊娠発覚 25=臨月 21=出産 23=育児 22=産褥）。
+SELECTCASE TFLAG:13
+CASE 20, 94	; 妊娠発覚
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「妊娠シタノ？　私、聞イテナカッタヨ……ドウシタライイノ」
+	ELSEIF A == 1
+		PRINTFORMW 「君ノ子ナノ？　私、マダ気持チガ追イツカナイネ」
+	ELSE
+		PRINTFORMW 「私ノ体ニ新シイ命ガイルノ……怖イケド、ドウカ無事デイテヨ」
+	ENDIF
+CASE 98	; 他者の妊娠発覚
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「アノ人ガ妊娠シタノ？　私、今ハ何モ言エナイネ」
+	ELSEIF A == 1
+		PRINTFORMW 「君、私ニソノ話ヲシナイデホシカッタ……胸ガ苦シイヨ」
+	ELSE
+		PRINTFORMW 「私モアノ人モ、ドウシテコンナコトニ……分カラナイネ」
+	ENDIF
+CASE 25	; 臨月
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「モウスグ生マレルノ？　私、チャント息ヲ整エタイヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「オ腹ガ重クテ歩クノモ大変ネ……ソバニイテヨ」
+	ELSE
+		PRINTFORMW 「コレカラドウナルノカナ……私、マダ準備デキテナイネ」
+	ENDIF
+CASE 21	; 出産
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「痛イ……君、私ノ手ヲ握ッテテヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「赤チャン、大丈夫？　私モ怖イ……誰カ教エテネ」
+	ELSE
+		PRINTFORMW 「モウ少シデ会エルノ？　私、何モ考エラレナイヨ」
+	ENDIF
+CASE 23	; 育児
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「赤チャンガ泣イテル……私、ドウ抱ケバイイノ？」
+	ELSEIF A == 1
+		PRINTFORMW 「コノ子、私ノコト分カルノカナ……少シ不安ネ」
+	ELSE
+		PRINTFORMW 「泣カナイデネ……私、ユックリヤッテミルヨ」
+	ENDIF
+CASE 22	; 産褥
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「体ガ痛イネ……今日ハ誰カニ手伝ッテホシイヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「少シ休マセテ……赤チャンノ声ガ聞コエルトコロニイテネ」
+	ELSE
+		PRINTFORMW 「私、何モ忘レナイヨ……デモ今ハ静カニシテイタイ」
+	ENDIF
+CASEELSE
+	RETURN 1
+ENDSELECT
+RETURN 1
+
+
+@KOJO_HATED_SELF_K38
+; ▼状況: SELF系イベント（ふたなり発生等）の最中。
+; ◆書き方: イベント場面（SELF_KOJO_ADD と同じ TFLAG:13 で分ける）。対象の場面だけ書く。
+;---------------------------------------------------------
+; Part 13追加: 嫌悪時の脱衣（服を脱がされた時）
+; CFLAG:1299==0 が人生初回。表示後に呼び出し側で 1 になる。
+; SELF時
+A = RAND:3
+IF A == 0
+	PRINTFORMW 「君、私ノ体ガ変ワッテル……ドウシテナノ？　今ハ触ラナイデネ」
+ELSEIF A == 1
+	PRINTFORMW 「アッ……何ガ起キタノ？　私、怖イヨ。少シ離レテ」
+ELSE
+	PRINTFORMW 「私ノ体ニ何ヲシタノ？　答エテ、君。今ハ一人ニシテネ」
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_UNDRESS_K38
+; ▼状況: 嫌悪状態で服を脱がされた時。
+; ◆書き方: 服を脱がされた時の一言。初回と2回目以降で分ける。
+;---------------------------------------------------------
+; Part 13追加: 嫌悪時の脱衣（服を脱がされた時）
+; CFLAG:1299==0 が人生初回。表示後に呼び出し側で 1 になる。
+;---------------------------------------------------------
+IF CFLAG:1299 == 0
+	; 初回
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「待ッテ、今ハ脱ガセナイデ……私、怖イヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「君、手ヲ止メテ。見ラレタクナイネ」
+	ELSE
+		PRINTFORMW 「急ニ引ッ張ラナイデ……私、ドウシタライイノ？」
+	ENDIF
+ELSE
+	; 2回目以降
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「マタ脱ガスノ？　私、毎回怖クナルヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「君、私ノ服ニ触ル前ニ話ヲ聞イテネ」
+	ELSE
+		PRINTFORMW 「オ願イ……コレ以上、体ヲ見ナイデヨ」
+	ENDIF
+ENDIF
+RETURN 1
+
+
+@KOJO_NOCONSENT_COM20_K38
+; ▼状況: 実行判定で合意を得られなかったが、非合意のまま正常位を実行した時。
+; ◆書き方: 非合意で正常位をされた時の一言。嫌悪時（好感度-100以下）とそれ以外で分ける。
+;---------------------------------------------------------
+; Part 13追加: 非合意の正常位（実行値不足のまま正常位を実行した時）
+; 通常の正常位口上より先に呼ばれる。
+;---------------------------------------------------------
+IF CFLAG:2 <= -100	; 【[好感度]<=-100】
+	RETURN 0
+ELSE
+	RETURN 0
+ENDIF
+
+@KOJO_NOCONSENT_COM2_K38
+; ▼状況: 実行判定で合意を得られなかったが、非合意のまま尻を触られた時。
+; ◆書き方: 非合意でされた時の一言。嫌悪時（好感度-100以下）とそれ以外で分ける。
+;---------------------------------------------------------
+; Part 13追加: 非合意のアナル愛撫（実行値不足のまま実行した時）
+; 通常の口上より先に呼ばれる。
+;---------------------------------------------------------
+IF CFLAG:2 <= -100	; 【[好感度]<=-100】
+	RETURN 0
+ELSE
+	RETURN 0
+ENDIF
+
+@KOJO_NOCONSENT_COM6_K38
+; ▼状況: 実行判定で合意を得られなかったが、非合意のままキスをされた時。
+; ◆書き方: 非合意でされた時の一言。嫌悪時（好感度-100以下）とそれ以外で分ける。
+;---------------------------------------------------------
+; Part 13追加: 非合意のキス（実行値不足のまま実行した時）
+; 通常の口上より先に呼ばれる。
+;---------------------------------------------------------
+IF CFLAG:2 <= -100	; 【[好感度]<=-100】
+	RETURN 0
+ELSE
+	RETURN 0
+ENDIF
+
+@KOJO_NOCONSENT_COM11_K38
+; ▼状況: 実行判定で合意を得られなかったが、非合意のままバイブを挿入された時。
+; ◆書き方: 非合意でされた時の一言。嫌悪時（好感度-100以下）とそれ以外で分ける。
+;---------------------------------------------------------
+; Part 13追加: 非合意のバイブ（実行値不足のまま実行した時）
+; 通常の口上より先に呼ばれる。
+;---------------------------------------------------------
+IF CFLAG:2 <= -100	; 【[好感度]<=-100】
+	RETURN 0
+ELSE
+	RETURN 0
+ENDIF
+
+@KOJO_NOCONSENT_COM13_K38
+; ▼状況: 実行判定で合意を得られなかったが、非合意のままアナルバイブを挿入された時。
+; ◆書き方: 非合意でされた時の一言。嫌悪時（好感度-100以下）とそれ以外で分ける。
+;---------------------------------------------------------
+; Part 13追加: 非合意のアナルバイブ（実行値不足のまま実行した時）
+; 通常の口上より先に呼ばれる。
+;---------------------------------------------------------
+IF CFLAG:2 <= -100	; 【[好感度]<=-100】
+	RETURN 0
+ELSE
+	RETURN 0
+ENDIF
+
+@KOJO_NOCONSENT_COM22_K38
+; ▼状況: 実行判定で合意を得られなかったが、非合意のままアナルセックスをされた時。
+; ◆書き方: 非合意でされた時の一言。嫌悪時（好感度-100以下）とそれ以外で分ける。
+;---------------------------------------------------------
+; Part 13追加: 非合意のアナルセックス（実行値不足のまま実行した時）
+; 通常の口上より先に呼ばれる。
+;---------------------------------------------------------
+IF CFLAG:2 <= -100	; 【[好感度]<=-100】
+	RETURN 0
+ELSE
+	RETURN 0
+ENDIF
+
+@KOJO_NOCONSENT_UNDRESS_K38
+; ▼状況: 通常状態で、合意を得ずに服を脱がされた時。
+; ◆書き方: 合意を得ずに服を脱がされた時の一言。初回と2回目以降で分ける。
+;---------------------------------------------------------
+; Part 13追加: 合意なしの脱衣（[850]で合意値に届かず脱がせた時）
+; 通常の脱衣口上より先に呼ばれる。CFLAG:1299==0 が人生初回。
+;---------------------------------------------------------
+IF CFLAG:1299 == 0
+	; 初回
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「ヤメテ……私ハイイッテ言ッテナイヨ」
+	ELSEIF A == 1
+		PRINTFORMW 「ドウシテ勝手ニスルノ？　私、怖イネ」
+	ELSE
+		PRINTFORMW 「手ヲ止メテ……誰カ、ココニ来テヨ」
+	ENDIF
+ELSE
+	; 2回目以降
+	A = RAND:3
+	IF A == 0
+		PRINTFORMW 「私ガイヤダッテ言ッテルノ、聞イテネ」
+	ELSEIF A == 1
+		PRINTFORMW 「君、私ニ触ラナイデ。今スグ離レテヨ」
+	ELSE
+		PRINTFORMW 「見ナイデ……コンナフウニサレタクナカッタネ」
+	ENDIF
+ENDIF
+RETURN 1
+
+
+@KOJO_HATED_CMDFAIL_K38
+; ▼状況: コマンドが条件不足で実行できなかった時。
+; ◆書き方: 条件不足でコマンドが実行できなかった時に言う一言。冷たい拒絶で。
+;=========================================================
+; コマンドが実行条件を満たせず失敗した時に呼ばれる（嫌悪時は拒絶口上の次に試される）。
+; コマンド失敗時
+A = RAND:3
+IF A == 0
+	PRINTFORMW 「止マッタノ……？　アリガトウ、デモ今ハ近ヅカナイデヨ」
+ELSEIF A == 1
+	PRINTFORMW 「君ガデキナカッタノナラ、ソノママヤメテオイテネ」
+ELSE
+	PRINTFORMW 「私ハマダ怖イヨ。失敗シタカラッテ、気持チハ戻ラナイネ」
+ENDIF
+RETURN 1
+
+
+;=========================================================
+; 記憶消去用 @KOJO_MEMORY_ERASE_K
+; アイテム98 使用時に呼ばれる。呼び出し時点では消去前の素質
+; 呼び出し時点で消去前に獲得した素質は保持されている。判定は消去前の好感度（-100以下）で判定する。
+; ▼状況: 記憶消去薬で主人公との記憶を消された直後。薬が効き始める間。
+; ◆書き方: 記憶を消す恐怖と共に、直前の関係性の「名残」で分ける。
+;   本人は理屈で理解できない（消去台詞で言及するのは方法論ではない）。
+; 出力する場合は RETURN 1、未執筆の場合は RETURN 0。
+;=========================================================
+@KOJO_MEMORY_ERASE_K38
+; 【執筆テンプレート】
+;
+;--- 親愛・相愛 ---
+IF TALENT:TARGET:88 || TALENT:TARGET:89
+	PRINTFORMW 「私、君ヲ知ラナイハズナノニ……ドウシテ体ガコワバルノ？」
+	RETURN 1
+;--- 恋慕・恋人 ---
+ELSEIF TALENT:TARGET:85 || TALENT:TARGET:153
+	PRINTFORMW 「名前ヲ思イ出セナイ……デモ、君ノ近クニ行キタクナイヨ」
+	RETURN 1
+;--- 淫乱 ---
+ELSEIF TALENT:TARGET:76
+	PRINTFORMW 「胸ガザワザワスルネ。君、私ニ何カシタノ？」
+	RETURN 1
+;--- 嫌悪（好感度-100以下） ---
+ELSEIF CFLAG:TARGET:2 <= -100
+	PRINTFORMW 「君ノ顔ヲ見ルト悲シクナル……理由ガ分カラナイヨ」
+	RETURN 1
+;--- その他・通常 ---
+ELSE
+	PRINTFORMW 「近ヅカナイデ。私、君ヲ知ラナイノニ怖イネ」
+	RETURN 1
+ENDIF

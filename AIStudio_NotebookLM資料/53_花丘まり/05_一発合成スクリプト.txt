@@ -1,0 +1,86 @@
+$build = @'
+import subprocess, re
+from pathlib import Path
+
+CHAR_NO = 53
+CHAR_FILE_NAME = 'CHAR_53_花丘まり_デート新設.ERB'
+
+raw = subprocess.check_output(['powershell', '-NoProfile', '-Command', '[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Clipboard -Raw'])
+chat = raw.decode('utf-8', errors='ignore')
+
+def clean(s):
+    # CP932で化けやすい記号を安全な全角文字へ自動正規化
+    return (
+        s.replace('\u301c', '\uff5e')  # 波ダッシュ 〜 -> 全角チルダ ～
+         .replace('\u2014', '\u2015')  # EM DASH — -> HORIZONTAL BAR ―
+         .replace('\u2212', '\uff0d')  # MINUS SIGN − -> 全角マイナス －
+         .replace('\u2665', '\u2661')  # 黒ハート ♥ -> 白ハート ♡ (CP932対応)
+         .replace('~', '～')
+    )
+
+sections = [
+    'PART1_GO',
+    'PART2_RETURN',
+    'PART3_MOVE',
+    'PART4_COM_1',
+    'PART4_COM_2',
+    'PART4_COM_3',
+    'PART4_COM_4',
+    'PART5_END_UFUFU',
+]
+
+parts = []
+for sec in sections:
+    pattern = rf';;===SECTION_START:{sec}===\r?\n(.*?)\r?\n;;===SECTION_END:{sec}==='
+    matches = list(re.finditer(pattern, chat, flags=re.DOTALL))
+    if matches:
+        parts.append(matches[-1].group(1).strip())
+    else:
+        print(f'[警告] セクション {sec} が見つかりません')
+
+full_erb = clean('\r\n'.join('\n'.join(parts).splitlines()) + '\r\n')
+
+# CP932厳密チェック（非対応文字による ? 化けを事前検知）
+bad_chars = []
+for idx, line in enumerate(full_erb.splitlines(), 1):
+    try:
+        line.encode('cp932')
+    except UnicodeEncodeError:
+        for ch in line:
+            try:
+                ch.encode('cp932')
+            except UnicodeEncodeError:
+                bad_chars.append((idx, ch, f'U+{ord(ch):04X}'))
+
+if bad_chars:
+    print(f'[警告] CP932非対応文字が {len(bad_chars)} 箇所あります（? に置換されます）:')
+    for ln, ch, cp in bad_chars[:20]:
+        print(f'  L{ln}: {ch} ({cp})')
+else:
+    print('[OK] CP932非対応文字なし（文字化けリスク 0）')
+
+out_path = Path.home() / 'Downloads' / CHAR_FILE_NAME
+b = full_erb.encode('cp932', errors='replace')
+out_path.write_bytes(b)
+
+lines = full_erb.splitlines()
+ifs = sum(1 for l in lines if re.match(r'^\s*IF\b', l))
+endifs = sum(1 for l in lines if re.match(r'^\s*ENDIF\b', l))
+sels = sum(1 for l in lines if re.match(r'^\s*SELECTCASE\b', l))
+endsels = sum(1 for l in lines if re.match(r'^\s*ENDSELECT\b', l))
+prints = [l.strip() for l in lines if l.strip().startswith('PRINTFORMW ')]
+empties = [l for l in prints if '「」' in l]
+lf_only = b.count(b'\n') - b.count(b'\r\n')
+dup_cnt = len(prints) - len(set(prints))
+
+print('====================================')
+print(f'出力先          : {out_path}')
+print(f'1. CP932/CRLF   : bytes={len(b):,}, 単独LF={lf_only}')
+print(f'2. 構文バランス : IF/ENDIF={ifs}/{endifs} (目標843/843), SELECT/ENDSELECT={sels}/{endsels} (目標244/244)')
+print(f'3. 台詞枠・空枠 : 総枠={len(prints)} (目標2593), 空枠={len(empties)}')
+print(f'4. 内部完全重複 : {dup_cnt} 件')
+print('====================================')
+'@
+[System.IO.File]::WriteAllText("$env:TEMP\_build_kojo.py", $build, [System.Text.Encoding]::UTF8)
+Read-Host "`n>>> ブラウザのチャット画面を [Ctrl + A] → [Ctrl + C] でコピーしてから [Enter] を押してください"
+python "$env:TEMP\_build_kojo.py"

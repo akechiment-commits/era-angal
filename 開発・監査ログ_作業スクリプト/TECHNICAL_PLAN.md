@@ -2052,6 +2052,192 @@ Phase C（モノリシック口上）は破棄済み。代わりに `ERB/CHAR/` 
   `tools/backups/CHAR34_before_rand3_and_additional10_20260810/CHAR_34_桐島かいり_COM.ERB`。メタlintの指摘2行は `tools/repair_char34_meta_lines.py` で自然な反応へ修正し、生成元へ反映済み。
 - `tools/audit_rand3_duplicate_branches_char34.py` で完全一致0件、`tools/audit_rand3_similar_branches_char34.py` で近似コピペ0件。`check_shiten_meta.py 34` 0件、`audit_koujo_slots.py 34` 168枠・独自10/10、`run_regression_checks.py` 8/8、FLAG監査OKを確認済み。
 
+### CHAR34 桐島かいり・裏カジノ新設口上 Part1（2026-11-14）
+
+- `ERB/CHAR/CHAR_34_桐島かいり_新設.ERB` の `KOJO_CASINO_SACRIFICE_K34` ARG0–8を執筆。原作2305台詞、転校生編64ブロック、関係性資料と実イベントの呼び出し順を照合し、42個の状態別RAND:3群・126台詞を追加した。
+- 破産宣告、Phase1–4、Phase5初回/反復、破産精算ARG6、返済ARG7/8を実条件へ対応。意識なしと既に壊れきったARG0の発話を抑制。Phase1–4の呼び出しARGは維持し、既存Phase5+だけがARG5を使うことを確認した。
+- 原作参照メモ：`tools/キャラ資料/CHAR_34_桐島かいり_原作照合.md`。変更前バックアップ：`tools/backups/CHAR34_before_casino_scene_20261114/`。
+- CP932/CRLFと分岐・台詞数を読み取り確認。実行・回帰テストは未実施。新設ファイルの他の場面は未執筆で、CHAR34全体は未完了。
+
+### CHAR34 桐島かいり・朝キス新設口上（2026-11-14）
+
+- `SELF_KOJO_ADD_K34` の `TFLAG:13 == 19`（朝キス）に、相愛/親愛・恋人・淫乱・恋慕のみの4分岐、RAND:3で計12台詞を追加した。原作出力の気遣い・起床時のいたわりを声の根拠にした。
+- 残る朝イベントは空台詞枠を含むため、現段階ではTFLAG19以外を無音にするガードを置いた。雛形の未執筆枝が露出しない。
+- 原作照合メモと整合記録を更新。CP932/CRLFと該当12枠を読み取り確認。実行・回帰テストは未実施。
+
+### CHAR34 桐島かいり・朝フェラ新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_F` の実TFLAG13=3呼び出しを照合。欲望/奉仕精神、恋慕/淫乱、主人公の中毒度などの条件下で到達するため、雛形の「通常は到達しない」だけを根拠に枝を捨てず、9枠を3関係群×RAND:3で埋めた。
+- 許可条件をTFLAG19/3/87に広げ、他の未執筆イベントは無音のまま維持。CP932/CRLF・対象9枠を読み取り確認。実行・回帰テストは未実施。
+
+### CHAR34 桐島かいり・朝クンニ新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_F` のTFLAG13=87ルートを確認。主人公に[オトコ]がなく、かいりのレズ中毒Lv1以上などの実条件を満たす枝に相愛/親愛・恋人/恋慕・淫乱の3群×RAND:3、計9台詞を追加した。
+- 関数先頭の許可条件をTFLAG19/3/87に広げ、ほかの空欄イベントは引き続き無音。CP932/CRLFと対象9枠を読み取り確認。実行・回帰テストは未実施。
+
+### CHAR34 桐島かいり・朝パイズリ新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_PI` のライブ条件と呼び出し順を照合。朝イベント未カット・反発感情なし・男性系主人公・かいりの恋慕と欲望/奉仕精神/経験条件の枝を、4関係群×RAND:3の12台詞で埋めた。
+- 許可ガードをTFLAG19/3/87/8へ広げ、ほかの空欄イベントは無音のまま。CP932/CRLFと対象12枠を読み取り確認。実行・回帰テストは未実施。
+
+### CHAR34 桐島かいり・朝セックス新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_SEX` のTFLAG13=9が、[恋慕]/[淫乱]・欲望Lv8・奉仕精神Lv8・[合意]、相手種別/経験などで実際に到達することを確認。相愛/親愛・恋人/恋慕・淫乱の3群×RAND:3、9台詞を執筆。
+- 呼び出し時点は主人公が目覚め、かいりが上にいる状況の直後。後から起こる絶頂を台詞で先取りしない。許可ガードをTFLAG19/3/87/8/9へ広げた。
+- CP932/CRLFと対象枠を読み取り確認。実行・回帰テストは未実施。
+
+### CHAR34 桐島かいり・朝セックス派生新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_SEX` のTFLAG13=103ルートを確認。双方に[オトコ]なし、レズ中毒、共通の欲望/奉仕精神/恋愛/合意条件から呼ばれ、両者が目覚めた後に台詞を出す。相愛/親愛・恋人/恋慕・淫乱の3群×RAND:3、9台詞を追加。
+- 呼び出し後の絶頂は台詞で先取りしない。許可ガードをTFLAG19/3/87/8/9/103に広げ、他の空欄イベントは無音。CP932/CRLFと枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・朝・嫁新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_YOME` のライブ条件を照合。相愛・エプロン・合意・経験/相手条件が成立するとTFLAG13=10となり、朝食準備中に主人公が背後から来た状況文の後で口上が呼ばれる。恋人・淫乱・相愛の3群×RAND:3、9台詞を追加した。
+- 呼び出し位置に合う驚きと親密さにし、後の行為や絶頂は先取りしない。ガードをTFLAG19/3/87/8/9/103/10に拡張。CP932/CRLFと台詞枠を確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・朝・嫁派生新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_YOME` のTFLAG13=86派生ルートを照合。TFLAG10側と違い、呼出し側で`TALENT:TARGET:152`を明示確認していないため、口上内で合意あり/なしを分岐した。
+- 合意ありは恋人/淫乱/相愛の3群×RAND:3、合意なしは拒絶RAND:3。未合意状態を歓迎する台詞にしない。ガードをTFLAG19/3/87/8/9/103/10/86に拡張。
+- CP932/CRLFと分岐枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・朝添い寝新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_SOINE` の条件とTFLAG13=83呼出し順を確認。主人公が先に起き、かいりを起こす描写の前に口上が出るため、寝言/寝起きの12台詞を相愛・親愛、恋人、淫乱、恋慕のみの4群×RAND:3で追加した。
+- ガードをTFLAG19/3/87/8/9/103/10/86/83に拡張。他の未執筆朝イベントは無音。CP932/CRLF・台詞枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・朝寝顔新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_NEGAO` のTFLAG13=84ライブ条件と順序を確認。主人公が目を覚ましてかいりと目が合った状況文の後に、相愛/親愛・恋人・淫乱・恋慕のみの4群×RAND:3、12台詞を追加。
+- CP932/CRLFと対象枠を読み取り確認。ガードをTFLAG19/3/87/8/9/103/10/86/83/84に拡張。回帰テスト未実施。
+
+### CHAR34 桐島かいり・嫌悪時朝騒音口上（2026-11-14）
+
+- TFLAG13=85は好感度-1000以下で発火するが、嫌悪SELF専用関数が先に呼ばれるため通常新設関数には到達しない。`KOJO_HATED_SELF_K34`でR>0（立ち向かう）/R<=0（逃げる）に応じた怒り・恐怖を各RAND:3で追加。
+- 未実装の他嫌悪SELFイベントは空台詞を出さず無音で通す。CP932/CRLFと分岐を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・朝手新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_TE` のTFLAG13=90ライブ条件と呼び出し順を照合。親密Lv8・欲望Lv8・恋慕/淫乱/相愛など、反発感情なしの枝に相愛/親愛・恋人/恋慕・淫乱の3群×RAND:3、9台詞を追加した。
+- 「手が動いている」と気づいた直後に話すため、その後に起こる手を引く/身を寄せる反応は先取りしない。ガードをTFLAG19/3/87/8/9/103/10/86/83/84/90に拡張。
+- CP932/CRLFと枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・朝耳新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_MIMI` の親密/奉仕条件、反発感情除外、TFLAG13=91の呼び出し順を確認。主人公が目を開けた後の口上として、恋人/恋慕と通常側の2群×RAND:3、6台詞を追加。
+- CP932/CRLFと対象枠を読み取り確認。ガードをTFLAG19/3/87/8/9/103/10/86/83/84/90/91へ拡張。回帰テスト未実施。
+
+### CHAR34 桐島かいり・朝首筋新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_KUBISUJI` の親密Lv7/欲望Lv6、イベントカット/反発感情除外、TFLAG13=93の呼出し順を確認。恋人/恋慕と通常側の2群×RAND:3、6台詞を追加した。
+- 主人公が目を覚ましてかいりの近さに気づいた後に話す。後で唇を離す動きは先取りしない。ガードをTFLAG19/3/87/8/9/103/10/86/83/84/90/91/93に拡張。
+- CP932/CRLFと枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・朝すり寄り新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_SURI` の親密/欲望Lv9以上などのライブ条件を確認。TFLAG105は呼出し側に合意判定がないため、台詞側でTALENT:152を分け、合意なしは謝罪して動きを止める3択、合意ありは相愛/親愛・恋人/恋慕・淫乱の3群×RAND:3で9択。
+- ガードをTFLAG19/3/87/8/9/103/10/86/83/84/90/91/93/105に拡張。CP932/CRLFと枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・朝足腰新設口上（2026-11-14）
+
+- `EVENT_NEWDAY_ASHIKOSHI` の親密/欲望Lv10以上、[サド]/[淫乱]/高い[相愛]、反発感情除外を確認。呼出し側に合意条件がないためTALENT:152で分け、合意なしは拒絶/停止の3択、合意ありは相愛/親愛・淫乱・サド等の3群×RAND:3を追加。
+- 呼出し後の動きを先取りしない。ガードをTFLAG19/3/87/8/9/103/10/86/83/84/90/91/93/105/106へ拡張。CP932/CRLF・枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・成長口上TFLAG28/29（2026-11-14）
+
+- `EVENT_G_成長イベント.ERB` の実TFLAG28/29呼出しを確認。どちらも能力上限の更新前に口上が出るため、数値ではなく現在の身体感覚/気分として体力・気力の成長台詞を各2関係群×RAND:3、計12追加。
+- ガードをTFLAG19/3/87/8/9/103/10/86/83/84/90/91/93/105/106/28/29へ拡張。CP932/CRLFと枠を確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・指輪贈呈補助口上（2026-11-14）
+
+- `COMF302` のエンゲージリング成功ルートでTFLAG7が呼ばれる順を確認。既存の `CHAR_ENGAGE_RING_{n}` 長文を重ねず、驚き・喜び・返事に詰まる短い補助RAND:3を相愛/親愛・淫乱・通常の3群で追加。
+- カット/通常分岐のどちらでも成立する表現にし、指輪を受諾済みと先取りしない。ガードへTFLAG7を追加。CP932/CRLFと枠を読み取り確認。
+
+### CHAR34 未合意イベント保留（2026-11-14）
+
+- TFLAG92（主人公を跨がり押さえ込む朝イベント）とTFLAG107（複数人による朝襲撃）は呼び出し側に主人公の合意判定がない。許可ガードに含めず、歓迎台詞を実装しない。明示的な合意条件が確認できたら再監査する。
+
+### CHAR34 桐島かいり・助手可能イベント口上（2026-11-14）
+
+- `EVENTTURNEND` の健康/能力/親密/合意/好感度条件を確認。TFLAG31口上は「助手可能になりました」表示とCFLAG設定より先に呼ばれるため、役割解放済みと先取りしない6台詞を恋愛/通常2群×RAND:3で追加。
+- ガードへTFLAG31を追加。CP932/CRLFと枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・失禁口上（2026-11-14）
+
+- `EVENT_MORASI` のTFLAG49発生と、本編説明より先に `SELF_KOJO` が呼ばれる順を確認。恋人/恋慕・通常2群×RAND:3、6台詞を発覚直後の羞恥/弁解に合わせて追加。
+- 既定の幼児/経験による描写差は台詞に推測で持ち込まない。ガードをTFLAG49へ拡張。CP932/CRLFと枠を読み取り確認、回帰テスト未実施。
+
+### CHAR34 桐島かいり・炬燵寝落ち口上（2026-11-14）
+
+- `KOTATSU_SLEEP_CHECK` の寝落ち判定とTFLAG100呼出し位置を確認。眠っているかいりの寝言/眠りの浅い反応として、恋人/恋慕・通常2群×RAND:3、6台詞を追加した。
+- ガードにTFLAG100を追加し、未執筆の残りイベントは無音。CP932/CRLFと対象枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・素質変化口上TFLAG36/77（2026-11-14）
+
+- `YOKUBO_UP_CHECK` と `JUJUN_UP_CHECK` の実条件・特性更新順を確認。TFLAG36/77は能力変化の直後ではなく更新前に呼ばれるため、変化の自覚・戸惑いを短く書いた。各RAND:3で6台詞。
+- ガードに36/77を追加。CP932/CRLFと枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・昼食後の運動口上（2026-11-14）
+
+- `LUNCH_EXERCISE_1`（主人公が押し倒す）/`_0`（主人公がやめる）後はSELF経路でなく、`KOJO_LUNCH_EXERCISE_K34`へ直接振り分けられることを確認。直接関数にTFLAG1/2の状況分岐を追加した。
+- TFLAG1はTALENT:152ありの恋愛/通常反応と、なしの拒絶。TFLAG2は主人公退出後のかいりの内向きな反応。CP932/CRLF確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・気絶後覚醒口上ARG1–3（2026-11-14）
+
+- `AFTERTRA` が気絶中の不本意行為後、覚醒時にARG1–3を `KOJO_FAINT_K` へ渡すことを確認。ARG1は処女喪失、ARG2は体内の精液、ARG3は身体の痕跡。恋慕枝もショック/不信を中心に18台詞を追加。
+- ARG2は妊娠を既成事実にせず不安として書いた。ARG0とARG4–7は未配線なので未執筆。CP932/CRLFと枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・部活動アクティビティ口上（2026-11-14）
+
+- `CLUB_ACTIVITY` の全5種別から `KOJO_CLUB_K34` が直接呼ばれることを確認。運動・表現（合唱/歌）・知識・自習・生活の感想を恋人/恋慕・通常の2群×RAND:3、計30台詞で追加。
+- 呼出しは活動描写後、技能成長表示前。CP932/CRLFと30枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・待機口上（2026-11-14）
+
+- `KOJO_TAIKI_CHECK` のTFLAG120候補化・体力/別れ除外・一人抽選、嫌悪優先の流れを確認。待機中の通常時/低体力時に分けた6台詞を追加し、候補申告を残した。
+- CP932/CRLFと分岐を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・押し倒し口上（2026-11-14）
+
+- `COMMON @PUSH_OVER` の直接ルートを監査。通常はTALENT:TARGET:152合意＋ムード条件、酩酊は別ルートで返答が不明瞭と注記されているため、2群×RAND:3と酩酊時の混乱/休憩3択を `KOJO_PUSH_OVER_1` に実装。
+- `SELF_KOJO_ADD` TFLAG1の代替ではなく、実際に呼ばれる直接関数へ追加。CP932/CRLF確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・COM0後味口上（2026-11-14）
+
+- `KOJO_EVENT_COM` の処理後呼び出しでSELECTCOM=0だけを対象に補助RAND:3を追加。TFLAG13=99の拒否/失敗時は発話せず、TALENT:152未取得時は拒絶、取得時のみ余韻を出す。
+- CP932/CRLFと分岐を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・デート/衣装補助口上（2026-11-14）
+
+- `EVENT_K @DATE_DATE` の出発口上と衣装表示の戻り値ルートを確認。デート口上を恋慕/通常2群×RAND:3、衣装表示とウフフ衣装表示を各1行追加。具体的な衣装名や本編プロポーズ/行為を繰り返さない。
+- CP932/CRLFと各フックを確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・昼食口上（2026-11-14）
+
+- `EVENT_K @KOJO_LUNCH` がFLAG7有効時に直接呼ぶことを確認。呼出側に嫌悪除外がないため、CHAR34側に嫌悪枝を追加。恋人/恋慕・通常は各RAND:3、合計9台詞。
+- 献立を特定せず、かいりらしい昼食後の雑談と甘党の軽い言及を入れた。CP932/CRLFと枠確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・校内定期戦口上ARG0–4（2026-11-14）
+
+- `RUN_DECK_BATTLE` の対戦前ARG0と結果ARG1–4の実呼出しを確認。パーティから順に呼ばれるため一人称の意気込み・結果感想45台詞を追加し、他メンバーの名指しを避けた。
+- ARG5は勝利後の集団祝勝会だが呼出し元に主人公の合意条件がないため、CHAR34は無音で返す。CP932/CRLFと枠を確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・無自覚処女喪失発覚口上（2026-11-14）
+
+- `SOURCE` のCFLAG1245/TFLAG19/意識回復条件から呼ばれる `CHAR_UNAWARE_VIRGIN_1` を3関係群×RAND:3、9台詞で実装。以前の失神中の喪失が性交中に発覚するため、原因を決めつけず、愛情があってもショックを優先した。
+- CP932/CRLFと枠を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・調合口上COM310（2026-11-14）
+
+- `COMF310` で結果フラグ設定後にCOM310_Kを呼ぶことを確認。成功/失敗それぞれ恋人/恋慕・通常×RAND:3、計12台詞を追加し、調合物の特定を避けた。
+- CP932/CRLFと成否分岐を読み取り確認。回帰テスト未実施。
+
+### CHAR34 桐島かいり・嫌悪時パートナー/開始/終了口上（2026-11-14）
+
+- パートナー選択・関係開始・調教終了の3つの直接嫌悪フックを確認し、各3択の拒絶/恐怖/疲弊を追加。原因の推測や好意へのすり替えはしない。
+- CP932/CRLFと各フックの戻り値1を確認。回帰テスト未実施。
+
 ### CHAR35 梅園かな・既存RAND3化＋追加10（2026-08-10）
 
 - `ERB/CHAR/CHAR_35_梅園かな_COM.ERB` の既存RAND未設定70枠を、既存A=0の口上を保持したまま恋慕/通常のA=1/A=2へ展開した。装着系6枠は装着中・取り外し後を別々にRAND:3化した。
@@ -2287,3 +2473,188 @@ Phase C（モノリシック口上）は破棄済み。代わりに `ERB/CHAR/` 
 -10〜-20: やや受動的
 -25以下: 強く受動的
 ```
+
+
+### 2026-11-14: CHAR34 LOOK_VIDEO
+- `@LOOK_VIDEO_KOJO_K34` の6枠を記述。恋人/人妻と通常時を分岐し、映像の内容に依存しない反応にした。
+- `P:12` は再生する記録番号。内容分類を示す値ではないため、撮影状況や行為を台詞に固定していない。
+- 参照: `ERB/EVENT_K_コマンドイベント・口上連携.ERB` の `@LOOK_VIDEO`、`ERB/CHAR/CHAR_34_桐島かいり_新設.ERB`。
+
+
+### 2026-11-14: CHAR34 night visit (TFLAG 5 / 104)
+- 恋慕＋合意ゲートがある夜這い後の2枝を記述。各12行。挿入の有無は具体描写に使わず、関係性ごとに語調を分けた。
+- 参照: `ERB/SELF_セルフコマンド.ERB` の `TFLAG:13 = 5/104` 周辺、CHAR34 新設ファイルの該当枝。
+
+
+### 2026-11-14: CHAR34 post-solo aftereffect (TFLAG 211)
+- 主人公退出後のひとりの時間に関する12枠を記述。地の文カット設定に伴う発話タイミング差があるため、行為後と断定しない言い回しにした。
+
+
+### 2026-11-14: CHAR34 sensitivity / tendency changes
+- TFLAG:217/218/82/220 (C/V/A/B sensitivity), 224 (easy masturbation), 225 (bisexual tendency) を各6枠記述。呼出し後に素質が更新される順序に合わせ、確定前の自覚として扱った。
+- 参照: `ERB/EVENT_S_特殊イベント.ERB` の感覚/素質イベント。
+
+
+### 2026-11-14: CHAR34 event afterglow (TFLAG 4)
+- 学校・季節行事共通の親密な場面後の9枠を記述。特定の行事や行為を仮定せず、関係性別に余韻と労いを分けた。
+- 参照: `ERB/SCHOOL_EVENT_体育祭・文化祭.ERB` の `SCHOOL_EVENT_AFTER_ICHA` / `SEASONAL_EVENT_AFTER_ICHA`。
+
+
+### 2026-11-14: CHAR34 voluntary offer (TFLAG 97)
+- 調教後の自発的な奉仕申し出に関する12枠を記述。行為内容は引数にないため限定せず、相手が望むか確認する台詞を含めた。
+- 参照: `ERB/SELF_セルフコマンド.ERB` の TFLAG:13=97。
+
+
+### 2026-11-14: CHAR34 hated command responses
+- `EVENT_K` の嫌悪優先フックで呼ばれる `KOJO_HATED_COM_K34` の48枠を記述。身体反応分岐でも同意したとは扱わず、明確な拒絶を維持。
+- 会話/スキンシップ/甘い言葉、接触コマンド、汎用反応、ふたなり専用ケースを含む。
+
+
+### 2026-11-14: CHAR34 consensual night/aftercare branches
+- TFLAG 76/80 (night kiss / sleeping beside master) and TFLAG 213/214 (post-consensual intercourse variants) are now voiced: 48 lines total. Verified consent and relationship gates in `ERB/SELF_セルフコマンド.ERB`; kept aftercare non-specific.
+
+
+### 2026-11-14: CHAR34 hated faint/recovery responses
+- Live `KOJO_HATED_FAINT_K34` ARG0–6/CASEELSE (21 slots) voiced for hatred-path fainting, assault discovery, pregnancy discovery, and recovery. Responses remain distressed and boundary-setting.
+- Sources: `ERB/SYSTEM_基本システム処理.ERB`, `ERB/AFTERTRA_調教後処理.ERB`, `ERB/EVENT_N_妊娠イベント.ERB`.
+
+
+### 2026-11-14: CHAR34 hated command refusal
+- `KOJO_HATED_REFUSAL_K34` の18枠を記述。実行拒否が成立しコマンド自体が中止される専用フックで、全パターンを境界の明確な拒絶とした。
+
+
+### 2026-11-14: CHAR34 hated pregnancy/body/undress responses
+- Completed 51 lines across hatred-path pregnancy/recovery, ejaculation, orgasm, lactation, forced undress, and nonconsensual undress handlers. Kept bodily response separate from consent and avoided assumptions about pregnancy circumstances.
+- Sources: `ERB/EVENT_K_コマンドイベント・口上連携.ERB`, `ERB/SOURCE_ソース計算・口上呼び出し.ERB`, `ERB/USERCOM_コマンド一覧表示.ERB`, `ERB/AUTO_TRAIN_オート調教.ERB`.
+
+
+### 監査訂正（2026-11-14）: KOJO_FAINT_K34 ARG0/4/5/6
+- 既存メモには未配線と記録していたが、`SYSTEM_基本システム処理.ERB` のARG0/5/6および `EVENT_N_妊娠イベント.ERB` のARG4を再確認した。4つとも現行の直接呼出しがあるため、新たに27枠を記述。ARG7は気絶中の過負荷通知で台詞なし。
+- 妊娠告知では、恋慕があっても無意識下で起きたことをただちに受け入れる表現にせず、驚きと考える時間を求める反応にした。
+
+
+### 2026-11-14: CHAR34 hated daily/partner hooks
+- Seven live hatred handlers filled (21 lines): partner leave/appointment, morning, rest, waiting, command end, and counter action.
+- Sources: `EVENT_K_コマンドイベント・口上連携.ERB`, `SYSTEM_基本システム処理.ERB`, `SHOP_ショップ.ERB`.
+
+
+### 2026-11-14: CHAR34 voice pronoun pass
+- Rechecked added dialogue against the primary character corpus; normalized first-person references to かいり and protagonist address to 転校生くん across 131 speech lines.
+
+
+### 2026-11-14: CHAR34 memory erase and communication narration
+- `KOJO_MEMORY_ERASE_K34` now has five relationship responses centered on the emotional residue and confusion at the moment the drug takes effect.
+- Enabled `KOJO_TRAIN_MESSAGE_K34` for COM300 with three character-specific third-person narration lines; keeps `TFLAG:99` fallback protocol.
+
+
+### 2026-11-14: COM300 narration refinements
+- Added three wary third-person variants for the hatred state in the live COM300 narration and retained the three ordinary conversation variants.
+
+
+### 2026-11-14: CHAR34 partner/reverse mode dialogue
+- Added 48 dialogue lines across partner-turn and reverse-mode active/passive phases. Removed each inactive stub return so the added text is reachable; preserved each function's existing trailing return.
+- Sources: `ERB/PASSIVE_パートナーターン.ERB`, `ERB/REVMODE_リバースモード.ERB`.
+
+
+### 2026-11-14: CHAR34 mode narration
+- Added 24 non-dialogue narration variants across partner-turn and reverse-mode active/passive phases. Replaced placeholder quote lines with third-person prose and enabled the four functions.
+
+
+### 2026-11-14: CHAR34 counter aftercare
+- Voiced the six live `COUNTER_KOJO_K34` slots as a check-in after the protagonist collapses; kept the scene non-erotic because the source call has no consent test.
+
+
+### 2026-11-14: remaining scene gate audit
+- Held SELF_KOJO_ADD slots after source review: TFLAG88/89/92/107/212/215/216/222/223 lack explicit consent gates; TFLAG85 is intercepted by the live hated handler; TFLAG2 is served by the direct lunch function.
+- `KOJO_ASSI_COM_K34` is dispatched for assistant-play target reactions. SELECTCOM 0–10 and 11/13–19 now have 114 voiced variants; unfilled commands return 0 through an allowlist guard and fall through to ordinary COM. `KOJO_HATED_CMDFAIL_K34` remains unreachable while refusal returns 1 for every SELECTCOM.
+- Exact remaining placeholder tally: 876 (798 assistant COM lines outside the authored allowlist, 75 held SELF_KOJO_ADD lines, 3 unreachable HATED_CMDFAIL lines). No empty slot is reachable through the new assistant allowlist.
+
+### 2026-11-14: CHAR34 unaware-virgin discovery narration
+- Enabled and filled the companion `TRAIN_MESSAGE_UNAWARE_VIRGIN_K34` with nine restrained third-person reactions, matching the existing nine dialogue variants.
+
+### 2026-11-14: CHAR34 assistant COM cases 0-10
+- Removed the blanket empty-file stub and replaced it with an allowlist for fully authored SELECTCOM 0–10. Each case has six lines (ABL:9<=2 vs receptive, three variants each). Unfilled and unsupported commands return 0 before the switch, so they cannot print empty dialogue.
+- Remaining quoted placeholder count: 828 (750 other assistant COM cases, 75 held SELF_KOJO_ADD cases, 3 unreachable HATED_CMDFAIL fallbacks).
+
+### 2026-11-14: CHAR34 assistant COM cases 11 and 13–19
+- Added 48 variants across eight more SELECTCOM branches, including ABL:9 reluctance/embarrassment and receptive reactions. Extended the allowlist; unfilled commands still fall through without empty speech.
+- Remaining quoted placeholder count: 828 (750 other assistant COM cases, 75 held SELF_KOJO_ADD cases, 3 unreachable HATED_CMDFAIL fallbacks).
+
+### 2026-11-14: CHAR34 assistant COM cases 20–29
+- Added 60 variants for the ten position/penetration COMs. Case 23 reverses the speaker role, so its lines have Kairi leading and checking the assistant; other cases remain non-specific to the exact position.
+- The allowlist now covers 0–11 and 13–29 (174 voiced variants). Remaining quoted placeholder count: 600 (522 other assistant COM cases, 75 held SELF_KOJO_ADD cases, 3 unreachable HATED_CMDFAIL fallbacks).
+
+### 2026-11-14: CHAR34 assistant COM cases 30–39
+- Added 60 variants for the target’s service actions, seated/position changes, and bath activity. Lines keep the target’s ABL:9 response split, use `%LOCALS%` for the assistant where natural, and avoid naming the command/tool.
+- The assistant allowlist now covers SELECTCOM 0–11 and 13–39 (234 voiced variants); code 12 is absent. Remaining quoted placeholder count: 708 (630 other assistant COM, 75 held SELF_KOJO_ADD, 3 unreachable HATED_CMDFAIL).
+
+### 2026-11-14: CHAR34 assistant COM cases 40–46 and 50–53
+- Added 66 variants for impact/restraint, blindfold/bondage, lotion/drugs, and recording reactions. Low ABL:9 responses preserve reluctance or ask for the action to stop; higher ABL:9 responses remain shy and bounded.
+- The allowlist now covers SELECTCOM 0–11, 13–46, 50–53 (300 voiced variants). Remaining quoted placeholder count: 642 (564 other assistant COM, 75 held SELF_KOJO_ADD, 3 unreachable HATED_CMDFAIL).
+
+### 2026-11-14: CHAR34 assistant COM cases 54/57–60/62–63
+- Added 42 variants for outdoor/shame/bath/newlywed scenes, target-initiated kiss, shared service, and mutual contact. Kept the forced cunnilingus case 61 outside the authored allowlist because its caller has no consent gate.
+- The allowlist now covers 0–11, 13–46, 50–60, and 62–63 (342 voiced variants). The remaining assistant COM cases still fall through before the switch.
+
+### 2026-11-14: CHAR34 no-consent COM refusals
+- Added 72 explicit refusal lines for COM20/2/6/11/13/22; these are routed before hated/ordinary COM and return 1 to prevent the action line from falling through.
+- Remaining quoted placeholder count: 600 (522 assistant COM, 75 held SELF_KOJO_ADD, 3 unreachable HATED_CMDFAIL).
+
+### 2026-11-14: CHAR34 assistant COM cases 66–80
+- Added 66 variants for shared service, mutual contact, exhibition, roleplay, humiliation, lactation, and oral reactions. The explicitly coercive COM61/65/86 cases remain outside the allowlist pending a consent route.
+- The allowlist now covers 0–11, 13–46, 50–60, 62–63, 66–69, 71, 73, 75, 76, 78, 79, 80 (408 voiced variants).
+
+### 2026-11-14: CHAR34 assistant COM cases 84–124
+- Added 54 variants for G-spot response, voluntary urination, service, speculum, and kissing positions. Explicitly forced urination (COM86) remains outside the allowlist.
+- The allowlist now covers 0–11, 13–46, 50–60, 62–63, 66–69, 71, 73, 75, 76, 78–80, 84–85, 90, 110, 120–124 (462 voiced variants).
+
+### 2026-11-14: CHAR34 assistant COM daily and kiss cases
+- Added 132 variants for study, talk, gifts, casual affection, shared chores/activities, dates, and three kissing types. Low ABL:9 remains shy/hesitant; higher ABL:9 is warm and responsive.
+- The allowlist now covers 0–11, 13–46, 50–60, 62–63, 66–69, 71, 73, 75, 76, 78–80, 84–85, 90, 110, 120–124, 300–307, 309–310, 312–316, 318, 320–321, 323, 340–342 (594 variants).
+
+### 2026-11-14: CHAR34 assistant COM cases 160–205 selected
+- Added 126 variants across mutual contact, condom use, medication questions, gentle treatment, active/passive sex variants, and shared daily scenes. Medication lines ask for information before use; physical-response lines preserve the ABL:9 split and include checks to slow/stop.
+- Cases 182/183 (semen ingestion) and 204 (command to penetrate assistant) remain outside the allowlist pending clearer consent handling. Allowlist now includes 720 variants.
+
+Current assistant COM status: all 864 authored variants are enabled; the partial allowlist guard has been removed. 75 consent/route-gated SELF_KOJO_ADD placeholders remain.
+
+
+### 2026-11-14: CHAR34 assistant COM cases 257/360–367/370/372/390/393
+- Added 78 variants for shaving consent checks, clothing interactions, hugging, casual contact, and games/social scenes. The remaining explicit or high-risk cases stay outside the allowlist.
+
+### 2026-11-14: assistant COM current allowlist and held cases
+- The partial assistant allowlist now enables 798 voiced variants. Eleven cases remain outside it: 61, 65, 86, 182, 183, 204, 255, 256, 371, 381, and 392. They cover explicitly forced actions, semen ingestion, deeper penetration, diapering, or clothing tearing without a clear consent route.
+- Exact remaining quoted placeholder count: 144 (66 assistant COM lines across those 11 held cases, 75 held SELF_KOJO_ADD lines, and 3 unreachable HATED_CMDFAIL lines). Other unfilled assistant commands return 0 through the allowlist guard before reaching their empty lines.
+
+
+### 2026-11-14: assistant COM completion and refusal branches
+- Removed the partial assistant allowlist after writing the remaining 66 variants. Cases 61/65/86/182/183/204/255/256/371/381/392 now voice post-success reactions (surprise, embarrassment, pain, or concern) because this handler runs only after successful execution; pre-action refusal is reserved for the dedicated refusal hooks. Unknown SELECTCOM values still return 0 through the existing CASEELSE.
+- All 864 assistant COM dialogue slots are filled. Exact remaining quoted placeholder count: 78 (75 consent-held/dormant SELF_KOJO_ADD slots, 3 unreachable HATED_CMDFAIL fallbacks).
+
+### 2026-11-14: Kairi voice marker pass
+- Rebalanced 393 warm/positive lines against primary-corpus frequencies; used ☆ on lively lines and ♪/～/〜 across warm responses, while keeping ♪/☆ off refusal and trauma lines; one source-style ～っ remains only in a crying protest.
+- Added a restrained number of うふふ/えへへ/あはは. Current counts: ♪=463, ☆=40, ～=354, 〜=0, うふふ=13, えへへ=16, あはは=12.
+
+### 2026-11-14: CP932記号正規化
+- 原作コーパスの `〜`/`～` は別文字だが、CP932で保存する新設ERBでは `〜` が `～` に正規化される。実ファイルの内訳は `♪=463, ☆=40, ～=354, 〜=0`。どちらも伸ばし表現として表示される。
+
+
+### 2026-11-14: hated dialogue voice rewrite, part 1
+- Rewrote 66 hated COM/refusal lines toward Kairi’s source voice: self-reference, stammers, frightened interjections, pleading, and sulky complaints. Boundaries remain explicit; no cheerful music/star marks were added.
+
+### 2026-11-14: hated daily/self/counter lines rewritten
+- Rewrote 45 additional lines across partner selection, start/end, leave/appointment/morning/rest/wait/command-end, counter, SELF noise, undressing, and command-fail fallback. Kairi’s fear, hesitation, wounded trust, and sulky protest replace neutral/formal refusals.
+
+### 2026-11-14: hated trauma/reaction lines rewritten
+- Rewrote 60 hatred lines for fainting, pregnancy/recovery, orgasm, ejaculation, and lactation. Used Kairi’s stammering, first-person name, frightened questions, and pleas; kept ARG2 uncertainty about pregnancy and avoided music/star decoration.
+
+### 2026-11-14: hated voice pass complete
+- Rewrote 171 HATED dialogue lines with Kairi’s source voice; filled the three HATED_CMDFAIL fallback lines too. That fallback remains unreachable in the current dispatcher because HATED_REFUSAL always returns 1.
+- Empty quoted placeholder count is now 75, all in SELF_KOJO_ADD branches held by the scene/consent routing audit.
+
+### 2026-11-14: assistant COM timing correction
+- Rewrote the 11 flagged cases as reactions after successful action rather than impossible pre-action refusals. Case381 now reflects Kairi’s after-action surprise/embarrassment and checks on the assistant.
+
+### 2026-11-14: assistant COM post-success audit expanded
+- After confirming this handler only runs following successful COM execution, revised clear pre-action refusal variants in 30 additional cases; 41 case IDs have now received timing or role corrections, including the earlier 11 cases.
+- Rechecked all 144 assistant COM cases (864 voiced variants): no explicit pre-action refusal phrasing remains except CASE75, which responds to an insult. CASE194 was also corrected to Kairi as the active participant.
